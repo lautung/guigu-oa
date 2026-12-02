@@ -5,7 +5,7 @@ set -eu
 
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 
-npm --prefix "$repo_root/client/guigu-oa-client" run coverage
+npm --prefix "$repo_root/web" run coverage
 
 (
   cd "$repo_root/server/lautung-oa-parent"

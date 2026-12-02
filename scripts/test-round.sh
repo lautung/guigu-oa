@@ -38,7 +38,7 @@ ZAP_HOME=${ZAP_HOME:-/tmp/zap/ZAP_2.17.0}
 PERF_TARGET=${PERF_TARGET:-10000}
 PERF_FINISHED=${PERF_FINISHED:-4000}
 FORCE=${FORCE:-0}
-client=client/guigu-oa-client
+web_dir=web
 timings="$OUT/timings.tsv"
 
 usage() {
@@ -100,7 +100,7 @@ preflight() {
   need curl
   need jq
   docker compose version > /dev/null 2>&1 || die "Docker Compose v2 不可用"
-  [ -d "$client/node_modules" ] || die "缺少 $client/node_modules：先 cd $client && npm ci"
+  [ -d "$web_dir/node_modules" ] || die "缺少 $web_dir/node_modules：先 cd $web_dir && npm ci"
 }
 
 require_k6() {
@@ -156,25 +156,25 @@ phase_api() {
   preflight
   refresh_stack
   require_stack_origin
-  step "api: round 1" env DEMO_ORIGIN="$DEMO_ORIGIN" npm --prefix "$client" run test:api
-  step "api: round 2" env DEMO_ORIGIN="$DEMO_ORIGIN" npm --prefix "$client" run test:api
+  step "api: round 1" env DEMO_ORIGIN="$DEMO_ORIGIN" npm --prefix "$web_dir" run test:api
+  step "api: round 2" env DEMO_ORIGIN="$DEMO_ORIGIN" npm --prefix "$web_dir" run test:api
   mkdir -p "$OUT/api"
-  cp "$client/test-results/api/junit.xml" "$OUT/api/junit.xml"
+  cp "$web_dir/test-results/api/junit.xml" "$OUT/api/junit.xml"
   # raw report.json 按大件规范不入仓（#122），蒸馏成 stats+用例清单：76 例已 103KB 超限。
   jq '{stats: .stats, tests: [.. | objects | select(has("ok")) | {title: .title, ok: .ok}]}' \
-    "$client/test-results/api/report.json" > "$OUT/api/summary.json"
+    "$web_dir/test-results/api/report.json" > "$OUT/api/summary.json"
 }
 
 phase_functional() {
   preflight
   refresh_stack
   require_stack_origin
-  step "functional: e2e-stack" env DEMO_ORIGIN="$DEMO_ORIGIN" npm --prefix "$client" run test:e2e:stack
+  step "functional: e2e-stack" env DEMO_ORIGIN="$DEMO_ORIGIN" npm --prefix "$web_dir" run test:e2e:stack
   # e2e-stack 的 config 在 tests/e2e-stack 下，JSON/JUnit 相对 config 目录落盘。
   mkdir -p "$OUT/functional"
-  cp "$client/tests/e2e-stack/test-results/e2e-stack/report.xml" "$OUT/functional/junit.xml"
+  cp "$web_dir/tests/e2e-stack/test-results/e2e-stack/report.xml" "$OUT/functional/junit.xml"
   jq '{stats: .stats, tests: [.. | objects | select(has("ok")) | {title: .title, ok: .ok}]}' \
-    "$client/tests/e2e-stack/test-results/e2e-stack/report.json" > "$OUT/functional/summary.json"
+    "$web_dir/tests/e2e-stack/test-results/e2e-stack/report.json" > "$OUT/functional/summary.json"
 }
 
 phase_perf() {
@@ -226,9 +226,9 @@ security_suite() {
     mv "$OUT/security/zap-full" "$zap_full/zap-full"
     say "完整 ZAP 报告：$zap_full/zap-full/zap-report.html"
   fi
-  step "security: stored xss" env DEMO_ORIGIN="$DEMO_ORIGIN" npm --prefix "$client" run test:security
-  cp "$client/tests/security/test-results/xss-report.json" "$OUT/security/xss-report.json"
-  cp "$client/tests/security/test-results/xss-report.xml" "$OUT/security/junit-xss.xml"
+  step "security: stored xss" env DEMO_ORIGIN="$DEMO_ORIGIN" npm --prefix "$web_dir" run test:security
+  cp "$web_dir/tests/security/test-results/xss-report.json" "$OUT/security/xss-report.json"
+  cp "$web_dir/tests/security/test-results/xss-report.xml" "$OUT/security/junit-xss.xml"
 }
 
 phase_security() {
@@ -256,7 +256,7 @@ compat_matrix() {
   started=$(date +%s)
   say "开始：compat: mock matrix"
   (
-    cd "$client"
+    cd "$web_dir"
     PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/compatibility/report.json \
       PLAYWRIGHT_JUNIT_OUTPUT_NAME=test-results/compatibility/report.xml \
       E2E_BASE_URL="$E2E_ORIGIN" npx playwright test --reporter="$reporters"
@@ -266,9 +266,9 @@ compat_matrix() {
   printf '%s\t%s\t%s\n' "$(date +%Y-%m-%dT%H:%M:%S)" "compat: mock matrix" "$seconds" >> "$timings"
   say "完成：compat: mock matrix（${seconds}s）"
 
-  # 先归档截图与控制台日志：后续套件会清理默认 outputDir（client/test-results）。
+  # 先归档截图与控制台日志：后续套件会清理默认 outputDir（web/test-results）。
   mkdir -p "$OUT/compat"
-  cp -a "$client/test-results/compatibility/." "$OUT/compat/"
+  cp -a "$web_dir/test-results/compatibility/." "$OUT/compat/"
 }
 
 phase_compat() {
@@ -277,8 +277,8 @@ phase_compat() {
   require_stack_origin
   compat_matrix
 
-  step "compat: e2e-stack" env DEMO_ORIGIN="$DEMO_ORIGIN" npm --prefix "$client" run test:e2e:stack
-  cp "$client/tests/e2e-stack/test-results/e2e-stack/report.xml" "$OUT/compat/e2e-stack-junit.xml"
+  step "compat: e2e-stack" env DEMO_ORIGIN="$DEMO_ORIGIN" npm --prefix "$web_dir" run test:e2e:stack
+  cp "$web_dir/tests/e2e-stack/test-results/e2e-stack/report.xml" "$OUT/compat/e2e-stack-junit.xml"
 }
 
 phase_ci_stack() {
@@ -319,7 +319,7 @@ esac
 
 # verify 常在生成证据之前跑过；这里在每轮收尾立刻查体积/链接，避免超大证据到下一轮才红。
 if [ -d "$OUT" ]; then
-  step "evidence: check-docs" node "$client/scripts/check-docs.mjs"
+  step "evidence: check-docs" node "$web_dir/scripts/check-docs.mjs"
 fi
 
 say "耗时汇总：$timings"

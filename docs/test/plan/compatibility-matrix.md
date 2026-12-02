@@ -12,7 +12,7 @@
   Edge 与 Chromium 同内核不单列。
 - **被测对象**：Compose 栈里客户端 nginx 提供**生产构建**（`docker compose up -d --build --wait`），
   不是 Vite dev server。mock e2e 继续拦截 `/dev-api`，静态资源来自生产构建，保证确定性与真实产物的平衡。
-- **全量行为**：`client/guigu-oa-client/tests/e2e/` 的 7 个既有 mock 文件在每个格子里全量执行；
+- **全量行为**：`web/tests/e2e/` 的 7 个既有 mock 文件在每个格子里全量执行；
   兼容性自身只补六页扫描，不重写既有用例。
 - **真实栈补点**：真实后端 + 真实数据的手机审批链 smoke 在 WebKit 上补一条
   （`tests/e2e-stack/p0-7-mobile-approval.spec.ts` 的 `stack-webkit-mobile` project）。
@@ -67,7 +67,7 @@
 ## 6. 命令
 
 ```bash
-cd client/guigu-oa-client
+cd web
 npm ci
 npx playwright install chromium webkit        # 本机；CI 用 --with-deps
 
