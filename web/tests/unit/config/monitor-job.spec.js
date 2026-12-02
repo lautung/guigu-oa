@@ -156,7 +156,8 @@ describe('执行记录行投影', () => {
   })
 
   it('keeps multiline failure messages intact for the expand row', () => {
-    const message = 'java.lang.IllegalStateException: boom\n\tat com.lautung.oa.Demo.execute'
+    const message =
+      'java.lang.IllegalStateException: boom\n\tat com.lautung.lingshu.oa.Demo.execute'
     expect(presentJobLogRow({ status: 2, message }).message).toBe(message)
   })
 

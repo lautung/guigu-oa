@@ -101,8 +101,8 @@
                         </goals>
                         <configuration>
                             <excludes>
-                                <exclude>com/lautung/oa/demo/**</exclude>
-                                <exclude>com/lautung/oa/model/**</exclude>
+                                <exclude>com/lautung/lingshu/oa/demo/**</exclude>
+                                <exclude>com/lautung/lingshu/oa/model/**</exclude>
                             </excludes>
                         </configuration>
                     </execution>
