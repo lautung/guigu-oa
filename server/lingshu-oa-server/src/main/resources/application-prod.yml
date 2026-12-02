@@ -1,6 +1,43 @@
+server:
+  port: ${SERVER_PORT:8800}
+
+# prod 不加载 dev（弱默认密钥、本地库/缓存地址、失败即暴露的接口文档都在 dev），
+# 因此 dev 里那些「运行时必需但与环境无关」的装配项必须在这里给出一份，否则生产
+# 启动时 mapper XML 扫不到、时间格式退回 ISO、Flowable 不建引擎表（#313）。
+mybatis-plus:
+  # auth / process 的 mapper XML 随各自模块的 jar 发布：classpath* 才会扫遍所有 jar 根。
+  mapper-locations: classpath*:com/lautung/oa/*/mapper/xml/*.xml
+
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: ${HIKARI_MAXIMUM_POOL_SIZE:25}
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+
 lautung:
   jwt:
+    # 无弱默认：缺失直接启动失败；长度不足 64 字节由 JwtHelper 拒绝。
     secret: ${JWT_SECRET}
+
+lingshu:
+  oa:
+    attachments:
+      # 生产没有本地 MinIO 默认值：五个必填项缺失即启动失败，交给部署编排校验。
+      endpoint: ${S3_ENDPOINT}
+      public-endpoint: ${S3_PUBLIC_ENDPOINT}
+      region: ${S3_REGION:us-east-1}
+      bucket: ${S3_BUCKET}
+      access-key: ${S3_ACCESS_KEY}
+      secret-key: ${S3_SECRET_KEY}
+
+flowable:
+  # 首次部署由引擎建 ACT_/FLW_ 引擎表；建好后可置 false 交给 DBA 管理。
+  database-schema-update: ${FLOWABLE_DATABASE_SCHEMA_UPDATE:true}
+  db-history-used: true
+  history-level: full
+  check-process-definitions: false
 
 # prod 不加载 dev，这里再显式关一次（#140）。profile 是后加载者覆盖前者：要留痕就把 prod
 # 放在列表末尾（dev,prod）；反过来写成 prod,dev 会让 dev 的开启重新生效。
