@@ -1,12 +1,12 @@
-package com.lautung.oa.attendance.service;
+package com.lautung.lingshu.oa.attendance.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.lautung.oa.model.system.DataScope;
-import com.lautung.oa.vo.attendance.AttendanceLeaveBalanceVo;
-import com.lautung.oa.vo.attendance.AttendanceLedgerGrantRequest;
-import com.lautung.oa.vo.attendance.AttendanceLedgerQueryVo;
-import com.lautung.oa.vo.attendance.AttendanceLedgerVo;
+import com.lautung.lingshu.oa.model.system.DataScope;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceLeaveBalanceVo;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceLedgerGrantRequest;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceLedgerQueryVo;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceLedgerVo;
 
 import java.util.List;
 

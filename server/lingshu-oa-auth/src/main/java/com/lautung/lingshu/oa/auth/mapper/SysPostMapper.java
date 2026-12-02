@@ -1,6 +1,6 @@
-package com.lautung.oa.auth.mapper;
+package com.lautung.lingshu.oa.auth.mapper;
 
-import com.lautung.oa.model.system.SysPost;
+import com.lautung.lingshu.oa.model.system.SysPost;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 
 /**

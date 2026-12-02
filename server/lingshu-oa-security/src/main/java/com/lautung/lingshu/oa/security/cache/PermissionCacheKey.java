@@ -1,4 +1,4 @@
-package com.lautung.oa.security.cache;
+package com.lautung.lingshu.oa.security.cache;
 
 /**
  * 权限缓存键的唯一构造点（#237，ADR 0060）：{@code perm:cache:<username>}。

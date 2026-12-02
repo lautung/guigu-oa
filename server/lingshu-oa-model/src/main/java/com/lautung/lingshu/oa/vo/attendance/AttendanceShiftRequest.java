@@ -1,7 +1,7 @@
-package com.lautung.oa.vo.attendance;
+package com.lautung.lingshu.oa.vo.attendance;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import com.lautung.oa.model.attendance.AttendanceShift;
+import com.lautung.lingshu.oa.model.attendance.AttendanceShift;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;

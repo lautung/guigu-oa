@@ -1,4 +1,4 @@
-package com.lautung.oa.observability;
+package com.lautung.lingshu.oa.observability;
 
 import java.util.UUID;
 
@@ -78,7 +78,7 @@ class ObservabilityContractTest {
     @Test
     @ExtendWith(OutputCaptureExtension.class)
     void structuredConsoleOutputMasksPhoneNumbersInMessages(CapturedOutput output) {
-        LoggerFactory.getLogger("com.lautung.oa.masking-contract").info(
+        LoggerFactory.getLogger("com.lautung.lingshu.oa.masking-contract").info(
                 "login audit event=failed username=13800138000 source=203.0.113.5 failures=1");
 
         String logs = output.toString();
@@ -90,7 +90,7 @@ class ObservabilityContractTest {
     @Test
     @ExtendWith(OutputCaptureExtension.class)
     void structuredConsoleOutputMasksPhoneNumbersInStackTrace(CapturedOutput output) {
-        LoggerFactory.getLogger("com.lautung.oa.masking-contract").warn(
+        LoggerFactory.getLogger("com.lautung.lingshu.oa.masking-contract").warn(
                 "Business request failed with code 201", new RuntimeException("rejected value [13912345678]"));
 
         String logs = output.toString();

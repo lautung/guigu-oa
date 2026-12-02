@@ -1,6 +1,6 @@
-package com.lautung.oa.security;
+package com.lautung.lingshu.oa.security;
 
-import com.lautung.oa.security.config.PublicApiPaths;
+import com.lautung.lingshu.oa.security.config.PublicApiPaths;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;

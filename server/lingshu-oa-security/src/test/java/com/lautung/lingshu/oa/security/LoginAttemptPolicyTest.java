@@ -1,6 +1,6 @@
-package com.lautung.oa.security;
+package com.lautung.lingshu.oa.security;
 
-import com.lautung.oa.security.login.LoginAttemptPolicy;
+import com.lautung.lingshu.oa.security.login.LoginAttemptPolicy;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;

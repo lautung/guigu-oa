@@ -1,10 +1,10 @@
-package com.lautung.oa.monitor;
+package com.lautung.lingshu.oa.monitor;
 
-import com.lautung.oa.auth.LoginAuthContractTest;
-import com.lautung.oa.auth.mapper.SysUserMapper;
-import com.lautung.oa.common.jwt.JwtHelper;
-import com.lautung.oa.support.ContractFixtures;
-import com.lautung.oa.support.InMemoryRedisTemplate;
+import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
+import com.lautung.lingshu.oa.auth.mapper.SysUserMapper;
+import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.ContractFixtures;
+import com.lautung.lingshu.oa.support.InMemoryRedisTemplate;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -93,7 +93,7 @@ class SlowSqlBufferDataContractTest {
                     "缓冲条目字段集合钉死：出现参数字段即违反 ADR 0060/0039");
             assertTrue(entry.get("timestamp").asLong() > 0, "timestamp 是 epoch 毫秒");
             assertTrue(entry.get("sql").asString().length() <= 1024, "SQL 已截断到 1024");
-            if ("com.lautung.oa.auth.mapper.SysUserMapper.selectById".equals(entry.get("statementId").asString())) {
+            if ("com.lautung.lingshu.oa.auth.mapper.SysUserMapper.selectById".equals(entry.get("statementId").asString())) {
                 sawTarget = true;
             }
         }

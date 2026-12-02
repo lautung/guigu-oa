@@ -1,4 +1,4 @@
-package com.lautung.oa.audit.support;
+package com.lautung.lingshu.oa.audit.support;
 
 import org.junit.jupiter.api.Test;
 

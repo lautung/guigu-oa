@@ -1,13 +1,13 @@
-package com.lautung.oa.attendance.mapper;
+package com.lautung.lingshu.oa.attendance.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.lautung.oa.model.attendance.AttendanceLeaveLedger;
-import com.lautung.oa.model.system.DataScope;
-import com.lautung.oa.vo.attendance.AttendanceLeaveBalanceVo;
-import com.lautung.oa.vo.attendance.AttendanceLedgerQueryVo;
-import com.lautung.oa.vo.attendance.AttendanceLedgerVo;
+import com.lautung.lingshu.oa.model.attendance.AttendanceLeaveLedger;
+import com.lautung.lingshu.oa.model.system.DataScope;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceLeaveBalanceVo;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceLedgerQueryVo;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceLedgerVo;
 import org.apache.ibatis.annotations.Param;
 
 import java.time.LocalDateTime;

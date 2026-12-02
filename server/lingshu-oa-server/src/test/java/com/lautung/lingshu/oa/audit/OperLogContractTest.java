@@ -1,7 +1,7 @@
-package com.lautung.oa.audit;
+package com.lautung.lingshu.oa.audit;
 
-import com.lautung.oa.auth.LoginAuthContractTest;
-import com.lautung.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
+import com.lautung.lingshu.oa.common.jwt.JwtHelper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -85,7 +85,7 @@ class OperLogContractTest {
         Map<String, Object> row = onlyRow();
         assertEquals("用户管理·新增用户", row.get("title"));
         assertEquals(1, intValue(row, "business_type"));
-        assertEquals("com.lautung.oa.auth.controller.SysUserController#save", row.get("method"));
+        assertEquals("com.lautung.lingshu.oa.auth.controller.SysUserController#save", row.get("method"));
         assertEquals("POST", row.get("request_method"));
         assertEquals(1L, longValue(row, "oper_id"));
         assertEquals("管理员", row.get("oper_name"));

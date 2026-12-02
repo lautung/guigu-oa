@@ -1,4 +1,4 @@
-package com.lautung.oa.audit.mapper;
+package com.lautung.lingshu.oa.audit.mapper;
 
 import lombok.Data;
 

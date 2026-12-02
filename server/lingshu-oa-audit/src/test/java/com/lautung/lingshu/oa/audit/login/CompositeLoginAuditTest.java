@@ -1,9 +1,9 @@
-package com.lautung.oa.audit.login;
+package com.lautung.lingshu.oa.audit.login;
 
-import com.lautung.oa.audit.service.LoginLogWriter;
-import com.lautung.oa.security.login.LoginAudit;
-import com.lautung.oa.security.login.LoginEvent;
-import com.lautung.oa.security.login.LoginEventType;
+import com.lautung.lingshu.oa.audit.service.LoginLogWriter;
+import com.lautung.lingshu.oa.security.login.LoginAudit;
+import com.lautung.lingshu.oa.security.login.LoginEvent;
+import com.lautung.lingshu.oa.security.login.LoginEventType;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;

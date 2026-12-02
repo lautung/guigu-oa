@@ -1,10 +1,10 @@
-package com.lautung.oa.auth.service;
+package com.lautung.lingshu.oa.auth.service;
 
-import com.lautung.oa.model.system.SysUser;
-import com.lautung.oa.model.system.SysUserRole;
-import com.lautung.oa.model.system.SysRoleMenu;
+import com.lautung.lingshu.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.model.system.SysUserRole;
+import com.lautung.lingshu.oa.model.system.SysRoleMenu;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.lautung.oa.security.cache.PermissionCacheKey;
+import com.lautung.lingshu.oa.security.cache.PermissionCacheKey;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;

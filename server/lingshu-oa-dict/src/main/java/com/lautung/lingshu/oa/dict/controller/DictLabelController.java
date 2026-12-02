@@ -1,7 +1,7 @@
-package com.lautung.oa.dict.controller;
+package com.lautung.lingshu.oa.dict.controller;
 
-import com.lautung.oa.common.result.Result;
-import com.lautung.oa.dict.service.SysDictService;
+import com.lautung.lingshu.oa.common.result.Result;
+import com.lautung.lingshu.oa.dict.service.SysDictService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;

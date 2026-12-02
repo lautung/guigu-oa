@@ -1,4 +1,4 @@
-package com.lautung.oa.auth;
+package com.lautung.lingshu.oa.auth;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;

@@ -1,17 +1,17 @@
-package com.lautung.oa.attendance.controller;
+package com.lautung.lingshu.oa.attendance.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.lautung.oa.attendance.service.AttendanceShiftService;
-import com.lautung.oa.common.result.Result;
-import com.lautung.oa.framework.operlog.BusinessType;
-import com.lautung.oa.framework.operlog.OperLog;
-import com.lautung.oa.framework.page.PageWindow;
-import com.lautung.oa.model.attendance.AttendanceShift;
-import com.lautung.oa.vo.attendance.AttendanceShiftQueryVo;
-import com.lautung.oa.vo.attendance.AttendanceShiftSaveRequest;
-import com.lautung.oa.vo.attendance.AttendanceShiftUpdateRequest;
+import com.lautung.lingshu.oa.attendance.service.AttendanceShiftService;
+import com.lautung.lingshu.oa.common.result.Result;
+import com.lautung.lingshu.oa.framework.operlog.BusinessType;
+import com.lautung.lingshu.oa.framework.operlog.OperLog;
+import com.lautung.lingshu.oa.framework.page.PageWindow;
+import com.lautung.lingshu.oa.model.attendance.AttendanceShift;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceShiftQueryVo;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceShiftSaveRequest;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceShiftUpdateRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

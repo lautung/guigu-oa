@@ -1,6 +1,6 @@
-package com.lautung.oa.model.process;
+package com.lautung.lingshu.oa.model.process;
 
-import com.lautung.oa.model.base.BaseEntity;
+import com.lautung.lingshu.oa.model.base.BaseEntity;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -12,7 +12,7 @@ import lombok.EqualsAndHashCode;
  * 单选审批人来源。未发布可改；发布时随产物冻结成 {@code oa-approvers.json}，
  * 此后运行期不读这张表决定已发布模板的审批人。
  *
- * <p>来源类型见 {@code com.lautung.oa.process.approval.ApproverSourceType}；
+ * <p>来源类型见 {@code com.lautung.lingshu.oa.process.approval.ApproverSourceType}；
  * {@code target_id} 只对角色/岗位有意义（部门负责人按发起人所在部门解析，不指定目标）。
  */
 @Data

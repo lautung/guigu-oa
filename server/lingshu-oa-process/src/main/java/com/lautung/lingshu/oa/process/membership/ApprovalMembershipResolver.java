@@ -1,9 +1,9 @@
-package com.lautung.oa.process.membership;
+package com.lautung.lingshu.oa.process.membership;
 
-import com.lautung.oa.model.process.Process;
-import com.lautung.oa.model.system.SysUser;
-import com.lautung.oa.process.pending.HandlerEntry;
-import com.lautung.oa.process.pending.PendingWorklist;
+import com.lautung.lingshu.oa.model.process.Process;
+import com.lautung.lingshu.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.process.pending.HandlerEntry;
+import com.lautung.lingshu.oa.process.pending.PendingWorklist;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 

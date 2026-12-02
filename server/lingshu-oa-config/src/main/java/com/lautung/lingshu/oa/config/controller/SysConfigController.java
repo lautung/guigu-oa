@@ -1,17 +1,17 @@
-package com.lautung.oa.config.controller;
+package com.lautung.lingshu.oa.config.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.lautung.oa.common.result.Result;
-import com.lautung.oa.config.service.SysConfigService;
-import com.lautung.oa.framework.operlog.BusinessType;
-import com.lautung.oa.framework.operlog.OperLog;
-import com.lautung.oa.framework.page.PageWindow;
-import com.lautung.oa.model.system.SysConfig;
-import com.lautung.oa.vo.system.SysConfigQueryVo;
-import com.lautung.oa.vo.system.SysConfigSaveRequest;
-import com.lautung.oa.vo.system.SysConfigUpdateRequest;
+import com.lautung.lingshu.oa.common.result.Result;
+import com.lautung.lingshu.oa.config.service.SysConfigService;
+import com.lautung.lingshu.oa.framework.operlog.BusinessType;
+import com.lautung.lingshu.oa.framework.operlog.OperLog;
+import com.lautung.lingshu.oa.framework.page.PageWindow;
+import com.lautung.lingshu.oa.model.system.SysConfig;
+import com.lautung.lingshu.oa.vo.system.SysConfigQueryVo;
+import com.lautung.lingshu.oa.vo.system.SysConfigSaveRequest;
+import com.lautung.lingshu.oa.vo.system.SysConfigUpdateRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

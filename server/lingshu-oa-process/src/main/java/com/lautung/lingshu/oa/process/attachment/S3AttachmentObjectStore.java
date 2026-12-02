@@ -1,6 +1,6 @@
-package com.lautung.oa.process.attachment;
+package com.lautung.lingshu.oa.process.attachment;
 
-import com.lautung.oa.storage.StorageS3Properties;
+import com.lautung.lingshu.oa.storage.StorageS3Properties;
 import org.springframework.http.ContentDisposition;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.services.s3.S3Client;

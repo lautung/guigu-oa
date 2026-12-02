@@ -1,4 +1,4 @@
-package com.lautung.oa.model.monitor;
+package com.lautung.lingshu.oa.model.monitor;
 
 /**
  * 一个在线的登录会话（ADR 0060）：一行 = 一次登录，同一账号多端各占一行。

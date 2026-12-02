@@ -1,8 +1,8 @@
-package com.lautung.oa.process.service.impl;
+package com.lautung.lingshu.oa.process.service.impl;
 
-import com.lautung.oa.model.process.ProcessType;
-import com.lautung.oa.process.mapper.OaProcessTypeMapper;
-import com.lautung.oa.process.service.OaProcessTypeService;
+import com.lautung.lingshu.oa.model.process.ProcessType;
+import com.lautung.lingshu.oa.process.mapper.OaProcessTypeMapper;
+import com.lautung.lingshu.oa.process.service.OaProcessTypeService;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import org.springframework.stereotype.Service;
 

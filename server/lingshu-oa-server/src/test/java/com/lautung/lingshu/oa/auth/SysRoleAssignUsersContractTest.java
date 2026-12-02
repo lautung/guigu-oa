@@ -1,7 +1,7 @@
-package com.lautung.oa.auth;
+package com.lautung.lingshu.oa.auth;
 
 import com.jayway.jsonpath.JsonPath;
-import com.lautung.oa.security.cache.PermissionCacheKey;
+import com.lautung.lingshu.oa.security.cache.PermissionCacheKey;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -320,7 +320,7 @@ class SysRoleAssignUsersContractTest {
         Map<String, Object> row = normalized(rows.get(0));
         assertEquals("角色·分配用户", row.get("title"));
         assertEquals(4, intValue(row, "business_type"));
-        assertEquals("com.lautung.oa.auth.controller.SysRoleController#doAssignUsers", row.get("method"));
+        assertEquals("com.lautung.lingshu.oa.auth.controller.SysRoleController#doAssignUsers", row.get("method"));
         assertEquals("POST", row.get("request_method"));
         assertEquals(200, intValue(row, "result_code"));
         assertEquals(0, intValue(row, "status"));

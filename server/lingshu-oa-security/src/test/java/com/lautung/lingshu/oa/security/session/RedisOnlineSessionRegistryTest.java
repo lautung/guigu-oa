@@ -1,9 +1,9 @@
-package com.lautung.oa.security.session;
+package com.lautung.lingshu.oa.security.session;
 
-import com.lautung.oa.common.jwt.JwtHelper;
-import com.lautung.oa.model.monitor.OnlineSession;
-import com.lautung.oa.model.monitor.SessionTime;
-import com.lautung.oa.security.revocation.TokenRevocation;
+import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.model.monitor.OnlineSession;
+import com.lautung.lingshu.oa.model.monitor.SessionTime;
+import com.lautung.lingshu.oa.security.revocation.TokenRevocation;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;

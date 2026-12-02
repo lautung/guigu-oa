@@ -1,4 +1,4 @@
-package com.lautung.oa.vo.system;
+package com.lautung.lingshu.oa.vo.system;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;

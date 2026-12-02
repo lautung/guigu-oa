@@ -1,7 +1,7 @@
-package com.lautung.oa.observability;
+package com.lautung.lingshu.oa.observability;
 
-import com.lautung.oa.auth.mapper.SysUserMapper;
-import com.lautung.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.auth.mapper.SysUserMapper;
+import com.lautung.lingshu.oa.model.system.SysUser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.slf4j.MDC;

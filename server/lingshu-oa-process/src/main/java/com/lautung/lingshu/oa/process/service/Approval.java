@@ -1,12 +1,12 @@
-package com.lautung.oa.process.service;
+package com.lautung.lingshu.oa.process.service;
 
-import com.lautung.oa.model.process.Process;
-import com.lautung.oa.model.system.SysUser;
-import com.lautung.oa.process.cc.CarbonCopyRecipient;
-import com.lautung.oa.vo.process.AddSignVo;
-import com.lautung.oa.vo.process.ApprovalVo;
-import com.lautung.oa.vo.process.ProcessFormVo;
-import com.lautung.oa.vo.process.TransferVo;
+import com.lautung.lingshu.oa.model.process.Process;
+import com.lautung.lingshu.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.process.cc.CarbonCopyRecipient;
+import com.lautung.lingshu.oa.vo.process.AddSignVo;
+import com.lautung.lingshu.oa.vo.process.ApprovalVo;
+import com.lautung.lingshu.oa.vo.process.ProcessFormVo;
+import com.lautung.lingshu.oa.vo.process.TransferVo;
 
 import java.util.List;
 import java.util.Map;
@@ -14,7 +14,7 @@ import java.util.Map;
 /**
  * 办事动作。调用方传入用户；本 interface 不读 ThreadLocal。
  * 写入动作成功时返回 outcome；失败仍抛 {@code BusinessException}，不改变 HTTP 响应形状。
- * 列表读不在这里：五种审批列表走 {@link com.lautung.oa.process.read.ApprovalListReader}（#181）。
+ * 列表读不在这里：五种审批列表走 {@link com.lautung.lingshu.oa.process.read.ApprovalListReader}（#181）。
  */
 public interface Approval {
 
@@ -25,7 +25,7 @@ public interface Approval {
     /**
      * Return an approval after checking that the user is its applicant, active/past approver, or CC recipient.
      * Related capabilities such as attachment credential issuance must use the same
-     * {@link com.lautung.oa.process.membership.ApprovalMembership}.
+     * {@link com.lautung.lingshu.oa.process.membership.ApprovalMembership}.
      */
     Process requireApprovalMember(Long processId, SysUser user);
 

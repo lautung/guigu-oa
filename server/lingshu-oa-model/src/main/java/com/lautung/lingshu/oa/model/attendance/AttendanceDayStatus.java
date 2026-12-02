@@ -1,4 +1,4 @@
-package com.lautung.oa.model.attendance;
+package com.lautung.lingshu.oa.model.attendance;
 
 /**
  * 逐日考勤状态（#281，ADR 0073 §统计口径）：读时推导的九种合法结果。

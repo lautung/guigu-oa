@@ -1,11 +1,11 @@
-package com.lautung.oa.monitor.service;
+package com.lautung.lingshu.oa.monitor.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.lautung.oa.model.monitor.SysJob;
-import com.lautung.oa.model.monitor.SysJobLog;
-import com.lautung.oa.monitor.job.MonitorJob;
-import com.lautung.oa.monitor.mapper.SysJobLogMapper;
-import com.lautung.oa.monitor.mapper.SysJobMapper;
+import com.lautung.lingshu.oa.model.monitor.SysJob;
+import com.lautung.lingshu.oa.model.monitor.SysJobLog;
+import com.lautung.lingshu.oa.monitor.job.MonitorJob;
+import com.lautung.lingshu.oa.monitor.mapper.SysJobLogMapper;
+import com.lautung.lingshu.oa.monitor.mapper.SysJobMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;

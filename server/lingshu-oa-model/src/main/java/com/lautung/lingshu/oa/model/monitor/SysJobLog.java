@@ -1,4 +1,4 @@
-package com.lautung.oa.model.monitor;
+package com.lautung.lingshu.oa.model.monitor;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;

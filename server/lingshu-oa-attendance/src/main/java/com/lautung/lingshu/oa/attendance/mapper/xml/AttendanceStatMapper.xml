@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.lautung.oa.attendance.mapper.AttendanceStatMapper">
+<mapper namespace="com.lautung.lingshu.oa.attendance.mapper.AttendanceStatMapper">
 
     <!--
       月度统计行集合（#283，ADR 0073）：组内启用账号 ∪ 当月有考勤流水的账号。
@@ -55,12 +55,12 @@
         </where>
     </sql>
 
-    <select id="selectStatPage" resultType="com.lautung.oa.vo.attendance.AttendanceStatVo">
+    <select id="selectStatPage" resultType="com.lautung.lingshu.oa.vo.attendance.AttendanceStatVo">
         <include refid="statRowSet"/>
         order by u.username asc, u.id asc
     </select>
 
-    <select id="selectScopedStatUser" resultType="com.lautung.oa.vo.attendance.AttendanceStatVo">
+    <select id="selectScopedStatUser" resultType="com.lautung.lingshu.oa.vo.attendance.AttendanceStatVo">
         <include refid="statRowSet"/>
         and u.id = #{userId}
     </select>

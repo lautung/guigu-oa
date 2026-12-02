@@ -1,4 +1,4 @@
-package com.lautung.oa.model.monitor;
+package com.lautung.lingshu.oa.model.monitor;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;

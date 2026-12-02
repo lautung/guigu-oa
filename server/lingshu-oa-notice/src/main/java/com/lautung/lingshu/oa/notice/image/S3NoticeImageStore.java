@@ -1,6 +1,6 @@
-package com.lautung.oa.notice.image;
+package com.lautung.lingshu.oa.notice.image;
 
-import com.lautung.oa.storage.StorageS3Properties;
+import com.lautung.lingshu.oa.storage.StorageS3Properties;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;

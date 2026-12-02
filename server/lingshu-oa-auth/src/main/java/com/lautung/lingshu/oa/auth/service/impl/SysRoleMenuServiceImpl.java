@@ -1,8 +1,8 @@
-package com.lautung.oa.auth.service.impl;
+package com.lautung.lingshu.oa.auth.service.impl;
 
-import com.lautung.oa.model.system.SysRoleMenu;
-import com.lautung.oa.auth.mapper.SysRoleMenuMapper;
-import com.lautung.oa.auth.service.SysRoleMenuService;
+import com.lautung.lingshu.oa.model.system.SysRoleMenu;
+import com.lautung.lingshu.oa.auth.mapper.SysRoleMenuMapper;
+import com.lautung.lingshu.oa.auth.service.SysRoleMenuService;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import org.springframework.stereotype.Service;
 

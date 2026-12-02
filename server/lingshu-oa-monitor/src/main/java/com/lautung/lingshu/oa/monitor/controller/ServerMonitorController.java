@@ -1,7 +1,7 @@
-package com.lautung.oa.monitor.controller;
+package com.lautung.lingshu.oa.monitor.controller;
 
-import com.lautung.oa.common.result.Result;
-import com.lautung.oa.monitor.service.ServerMonitorService;
+import com.lautung.lingshu.oa.common.result.Result;
+import com.lautung.lingshu.oa.monitor.service.ServerMonitorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;

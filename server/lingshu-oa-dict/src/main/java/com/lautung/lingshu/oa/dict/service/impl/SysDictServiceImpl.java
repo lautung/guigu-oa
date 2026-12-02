@@ -1,17 +1,17 @@
-package com.lautung.oa.dict.service.impl;
+package com.lautung.lingshu.oa.dict.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
-import com.lautung.oa.dict.cache.DictCacheKey;
-import com.lautung.oa.dict.mapper.DictDataMapper;
-import com.lautung.oa.dict.mapper.DictTypeMapper;
-import com.lautung.oa.dict.service.SysDictService;
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.model.system.SysDictData;
-import com.lautung.oa.model.system.SysDictType;
-import com.lautung.oa.vo.system.DictDataVo;
+import com.lautung.lingshu.oa.dict.cache.DictCacheKey;
+import com.lautung.lingshu.oa.dict.mapper.DictDataMapper;
+import com.lautung.lingshu.oa.dict.mapper.DictTypeMapper;
+import com.lautung.lingshu.oa.dict.service.SysDictService;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.model.system.SysDictData;
+import com.lautung.lingshu.oa.model.system.SysDictType;
+import com.lautung.lingshu.oa.vo.system.DictDataVo;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.redis.core.Cursor;
 import org.springframework.data.redis.core.RedisTemplate;

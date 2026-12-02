@@ -1,16 +1,16 @@
-package com.lautung.oa.attendance.service.impl;
+package com.lautung.lingshu.oa.attendance.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
-import com.lautung.oa.attendance.mapper.AttendanceGroupMapper;
-import com.lautung.oa.attendance.mapper.AttendanceShiftMapper;
-import com.lautung.oa.attendance.service.AttendanceShiftService;
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.model.attendance.AttendanceGroup;
-import com.lautung.oa.model.attendance.AttendanceShift;
-import com.lautung.oa.vo.attendance.AttendanceShiftSaveRequest;
-import com.lautung.oa.vo.attendance.AttendanceShiftUpdateRequest;
+import com.lautung.lingshu.oa.attendance.mapper.AttendanceGroupMapper;
+import com.lautung.lingshu.oa.attendance.mapper.AttendanceShiftMapper;
+import com.lautung.lingshu.oa.attendance.service.AttendanceShiftService;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.model.attendance.AttendanceGroup;
+import com.lautung.lingshu.oa.model.attendance.AttendanceShift;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceShiftSaveRequest;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceShiftUpdateRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 

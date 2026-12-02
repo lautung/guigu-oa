@@ -1,9 +1,9 @@
-package com.lautung.oa.attendance.service;
+package com.lautung.lingshu.oa.attendance.service;
 
 import com.baomidou.mybatisplus.spring.service.IService;
-import com.lautung.oa.model.attendance.AttendanceShift;
-import com.lautung.oa.vo.attendance.AttendanceShiftSaveRequest;
-import com.lautung.oa.vo.attendance.AttendanceShiftUpdateRequest;
+import com.lautung.lingshu.oa.model.attendance.AttendanceShift;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceShiftSaveRequest;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceShiftUpdateRequest;
 
 /**
  * 班次 CRUD（#278，ADR 0073）：可建多个班次定义；时刻必须同一天内

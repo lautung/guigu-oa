@@ -1,4 +1,4 @@
-package com.lautung.oa.process.membership;
+package com.lautung.lingshu.oa.process.membership;
 
 /**
  * 判定审批成员资格所需的账本证据（#288，ADR 0068 修订 ADR 0011，ADR 0076）。历史处理人

@@ -1,8 +1,8 @@
-package com.lautung.oa.process;
+package com.lautung.lingshu.oa.process;
 
-import com.lautung.oa.model.process.Process;
-import com.lautung.oa.process.service.ApprovalTemplate;
-import com.lautung.oa.process.service.OaProcessService;
+import com.lautung.lingshu.oa.model.process.Process;
+import com.lautung.lingshu.oa.process.service.ApprovalTemplate;
+import com.lautung.lingshu.oa.process.service.OaProcessService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

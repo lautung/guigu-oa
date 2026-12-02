@@ -1,18 +1,18 @@
-package com.lautung.oa.attendance.application;
+package com.lautung.lingshu.oa.attendance.application;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.lautung.oa.attendance.mapper.AttendanceLeaveLedgerMapper;
-import com.lautung.oa.attendance.mapper.AttendanceLeaveTypeMapper;
-import com.lautung.oa.attendance.mapper.AttendanceOvertimeMapper;
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.model.attendance.AttendanceApplyStatus;
-import com.lautung.oa.model.attendance.AttendanceBusinessTypes;
-import com.lautung.oa.model.attendance.AttendanceLeaveLedger;
-import com.lautung.oa.model.attendance.AttendanceLeaveType;
-import com.lautung.oa.model.attendance.AttendanceOvertime;
-import com.lautung.oa.vo.attendance.AttendanceOvertimeVo;
-import com.lautung.oa.vo.process.BusinessApprovalSummary;
+import com.lautung.lingshu.oa.attendance.mapper.AttendanceLeaveLedgerMapper;
+import com.lautung.lingshu.oa.attendance.mapper.AttendanceLeaveTypeMapper;
+import com.lautung.lingshu.oa.attendance.mapper.AttendanceOvertimeMapper;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.model.attendance.AttendanceApplyStatus;
+import com.lautung.lingshu.oa.model.attendance.AttendanceBusinessTypes;
+import com.lautung.lingshu.oa.model.attendance.AttendanceLeaveLedger;
+import com.lautung.lingshu.oa.model.attendance.AttendanceLeaveType;
+import com.lautung.lingshu.oa.model.attendance.AttendanceOvertime;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceOvertimeVo;
+import com.lautung.lingshu.oa.vo.process.BusinessApprovalSummary;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;

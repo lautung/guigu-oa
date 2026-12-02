@@ -1,9 +1,9 @@
-package com.lautung.oa.process.deployment;
+package com.lautung.lingshu.oa.process.deployment;
 
 /**
  * 模板发布 / 切库恢复对流程引擎的部署 port。本 interface 不暴露 Flowable 类型：
  * 部署与流程定义查询收在唯一实现里，实现是部署动作的 Flowable 触点
- * （审批运行时的 Flowable 调用点仍是 {@code com.lautung.oa.process.ProcessEngineApproval}）。
+ * （审批运行时的 Flowable 调用点仍是 {@code com.lautung.lingshu.oa.process.ProcessEngineApproval}）。
  */
 public interface ProcessDeploymentEngine {
 

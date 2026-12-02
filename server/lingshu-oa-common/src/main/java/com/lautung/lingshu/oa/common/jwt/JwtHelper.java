@@ -1,4 +1,4 @@
-package com.lautung.oa.common.jwt;
+package com.lautung.lingshu.oa.common.jwt;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jws;

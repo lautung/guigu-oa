@@ -1,6 +1,6 @@
-package com.lautung.oa.security.session;
+package com.lautung.lingshu.oa.security.session;
 
-import com.lautung.oa.model.monitor.SessionTime;
+import com.lautung.lingshu.oa.model.monitor.SessionTime;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;

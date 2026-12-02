@@ -1,4 +1,4 @@
-package com.lautung.oa.framework.operlog;
+package com.lautung.lingshu.oa.framework.operlog;
 
 /**
  * 操作日志的业务类型（ADR 0054）。{@code code} 是落库的稳定小整数，不随枚举顺序变化：

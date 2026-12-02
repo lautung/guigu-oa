@@ -1,7 +1,7 @@
-package com.lautung.oa.framework.config.mp;
+package com.lautung.lingshu.oa.framework.config.mp;
 
-import com.lautung.oa.framework.observability.SlowSqlCollector;
-import com.lautung.oa.framework.observability.SlowSqlLoggingInterceptor;
+import com.lautung.lingshu.oa.framework.observability.SlowSqlCollector;
+import com.lautung.lingshu.oa.framework.observability.SlowSqlLoggingInterceptor;
 import org.apache.ibatis.plugin.Interceptor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;

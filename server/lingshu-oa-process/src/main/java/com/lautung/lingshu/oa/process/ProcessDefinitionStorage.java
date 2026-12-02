@@ -1,4 +1,4 @@
-package com.lautung.oa.process;
+package com.lautung.lingshu.oa.process;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;

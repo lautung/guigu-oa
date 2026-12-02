@@ -1,4 +1,4 @@
-package com.lautung.oa.process;
+package com.lautung.lingshu.oa.process;
 
 import org.junit.jupiter.api.Test;
 
@@ -8,24 +8,24 @@ public class WechatCapabilityAbsentTest {
 
     @Test
     public void wechatOauthControllerMustStayAbsent() {
-        assertNull(load("com.lautung.oa.process.controller.api.WechatController"));
+        assertNull(load("com.lautung.lingshu.oa.process.controller.api.WechatController"));
     }
 
     @Test
     public void officialAccountMenuControllerMustStayAbsent() {
-        assertNull(load("com.lautung.oa.wechat.controller.MenuController"));
+        assertNull(load("com.lautung.lingshu.oa.wechat.controller.MenuController"));
     }
 
     @Test
     public void templateMessageServiceMustStayAbsent() {
-        assertNull(load("com.lautung.oa.process.service.MessageService"));
-        assertNull(load("com.lautung.oa.process.service.impl.MessageServiceImpl"));
+        assertNull(load("com.lautung.lingshu.oa.process.service.MessageService"));
+        assertNull(load("com.lautung.lingshu.oa.process.service.impl.MessageServiceImpl"));
     }
 
     @Test
     public void wechatMpConfigMustStayAbsent() {
-        assertNull(load("com.lautung.oa.wechat.config.WeChatMpConfig"));
-        assertNull(load("com.lautung.oa.wechat.service.MenuService"));
+        assertNull(load("com.lautung.lingshu.oa.wechat.config.WeChatMpConfig"));
+        assertNull(load("com.lautung.lingshu.oa.wechat.service.MenuService"));
     }
 
     private Class<?> load(String className) {

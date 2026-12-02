@@ -1,7 +1,7 @@
-package com.lautung.oa.security.custom;
+package com.lautung.lingshu.oa.security.custom;
 
-import com.lautung.oa.common.result.ResponseUtil;
-import com.lautung.oa.common.result.Result;
+import com.lautung.lingshu.oa.common.result.ResponseUtil;
+import com.lautung.lingshu.oa.common.result.Result;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.access.AccessDeniedException;

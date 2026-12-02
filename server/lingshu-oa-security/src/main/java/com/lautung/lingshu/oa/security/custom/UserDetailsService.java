@@ -1,4 +1,4 @@
-package com.lautung.oa.security.custom;
+package com.lautung.lingshu.oa.security.custom;
 
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;

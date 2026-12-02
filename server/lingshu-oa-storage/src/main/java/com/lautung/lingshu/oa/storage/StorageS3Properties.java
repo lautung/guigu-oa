@@ -1,11 +1,11 @@
-package com.lautung.oa.storage;
+package com.lautung.lingshu.oa.storage;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.time.Duration;
 
 /**
- * 私有对象存储的配置（原 {@code com.lautung.oa.process.attachment.AttachmentS3Properties}，
+ * 私有对象存储的配置（原 {@code com.lautung.lingshu.oa.process.attachment.AttachmentS3Properties}，
  * #218 抽到共享 {@code lingshu-oa-storage}）。
  *
  * <p>属性前缀保持 {@code lingshu.oa.attachments}（ADR 0055：公告图片复用现有私有附件桶，

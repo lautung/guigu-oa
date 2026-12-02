@@ -1,9 +1,9 @@
-package com.lautung.oa.audit.service;
+package com.lautung.lingshu.oa.audit.service;
 
-import com.lautung.oa.audit.entity.SysOperLog;
-import com.lautung.oa.audit.mapper.AuditOperatorMapper;
-import com.lautung.oa.audit.mapper.OperatorSnapshot;
-import com.lautung.oa.audit.mapper.SysOperLogMapper;
+import com.lautung.lingshu.oa.audit.entity.SysOperLog;
+import com.lautung.lingshu.oa.audit.mapper.AuditOperatorMapper;
+import com.lautung.lingshu.oa.audit.mapper.OperatorSnapshot;
+import com.lautung.lingshu.oa.audit.mapper.SysOperLogMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;

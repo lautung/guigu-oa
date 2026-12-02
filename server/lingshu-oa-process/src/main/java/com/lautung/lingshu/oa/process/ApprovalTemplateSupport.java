@@ -1,4 +1,4 @@
-package com.lautung.oa.process;
+package com.lautung.lingshu.oa.process;
 
 /**
  * 审批模板未发布 / 已发布：能力判断只在这里认状态数字。

@@ -1,9 +1,9 @@
-package com.lautung.oa.auth.service.impl;
+package com.lautung.lingshu.oa.auth.service.impl;
 
-import com.lautung.oa.auth.service.SysUserService;
-import com.lautung.oa.model.system.SysUser;
-import com.lautung.oa.security.custom.CustomUser;
-import com.lautung.oa.security.custom.UserDetailsService;
+import com.lautung.lingshu.oa.auth.service.SysUserService;
+import com.lautung.lingshu.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.security.custom.CustomUser;
+import com.lautung.lingshu.oa.security.custom.UserDetailsService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsPasswordService;

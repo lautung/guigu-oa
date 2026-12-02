@@ -1,14 +1,14 @@
-package com.lautung.oa.attendance.application;
+package com.lautung.lingshu.oa.attendance.application;
 
-import com.lautung.oa.attendance.mapper.AttendanceUserMapper;
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.model.attendance.AttendanceApplyStatus;
-import com.lautung.oa.model.system.SysUser;
-import com.lautung.oa.process.business.BusinessApprovalOutcome;
-import com.lautung.oa.process.business.BusinessApprovalReader;
-import com.lautung.oa.process.business.BusinessApprovalStarter;
-import com.lautung.oa.vo.attendance.AttendanceApplyQueryVo;
-import com.lautung.oa.vo.process.BusinessApprovalStart;
+import com.lautung.lingshu.oa.attendance.mapper.AttendanceUserMapper;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.model.attendance.AttendanceApplyStatus;
+import com.lautung.lingshu.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.process.business.BusinessApprovalOutcome;
+import com.lautung.lingshu.oa.process.business.BusinessApprovalReader;
+import com.lautung.lingshu.oa.process.business.BusinessApprovalStarter;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceApplyQueryVo;
+import com.lautung.lingshu.oa.vo.process.BusinessApprovalStart;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;

@@ -1,4 +1,4 @@
-package com.lautung.oa.security.login;
+package com.lautung.lingshu.oa.security.login;
 
 /** Remembers failed logins so a password cannot be guessed without limit. */
 public interface LoginAttemptLimiter {

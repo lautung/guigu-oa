@@ -1,4 +1,4 @@
-package com.lautung.oa.common.result;
+package com.lautung.lingshu.oa.common.result;
 
 import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;

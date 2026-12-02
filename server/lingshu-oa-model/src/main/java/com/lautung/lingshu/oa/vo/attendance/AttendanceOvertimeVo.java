@@ -1,6 +1,6 @@
-package com.lautung.oa.vo.attendance;
+package com.lautung.lingshu.oa.vo.attendance;
 
-import com.lautung.oa.vo.process.BusinessApprovalSummary;
+import com.lautung.lingshu.oa.vo.process.BusinessApprovalSummary;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 

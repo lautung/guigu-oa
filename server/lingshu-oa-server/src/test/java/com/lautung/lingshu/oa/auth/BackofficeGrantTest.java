@@ -1,12 +1,12 @@
-package com.lautung.oa.auth;
+package com.lautung.lingshu.oa.auth;
 
-import com.lautung.oa.auth.grant.BackofficeGrant;
-import com.lautung.oa.auth.grant.BackofficeGrant.GrantedMenu;
-import com.lautung.oa.auth.grant.BackofficeGrant.Snapshot;
-import com.lautung.oa.auth.service.SysMenuService;
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.model.system.SysMenu;
-import com.lautung.oa.vo.system.AssginMenuVo;
+import com.lautung.lingshu.oa.auth.grant.BackofficeGrant;
+import com.lautung.lingshu.oa.auth.grant.BackofficeGrant.GrantedMenu;
+import com.lautung.lingshu.oa.auth.grant.BackofficeGrant.Snapshot;
+import com.lautung.lingshu.oa.auth.service.SysMenuService;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.model.system.SysMenu;
+import com.lautung.lingshu.oa.vo.system.AssginMenuVo;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

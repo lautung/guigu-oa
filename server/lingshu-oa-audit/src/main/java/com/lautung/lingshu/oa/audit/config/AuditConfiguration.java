@@ -1,11 +1,11 @@
-package com.lautung.oa.audit.config;
+package com.lautung.lingshu.oa.audit.config;
 
-import com.lautung.oa.audit.login.CompositeLoginAudit;
-import com.lautung.oa.audit.login.DatabaseLoginAudit;
-import com.lautung.oa.audit.service.LoginLogWriter;
-import com.lautung.oa.audit.support.OperParamSanitizer;
-import com.lautung.oa.security.login.LoginAudit;
-import com.lautung.oa.security.login.Slf4jLoginAudit;
+import com.lautung.lingshu.oa.audit.login.CompositeLoginAudit;
+import com.lautung.lingshu.oa.audit.login.DatabaseLoginAudit;
+import com.lautung.lingshu.oa.audit.service.LoginLogWriter;
+import com.lautung.lingshu.oa.audit.support.OperParamSanitizer;
+import com.lautung.lingshu.oa.security.login.LoginAudit;
+import com.lautung.lingshu.oa.security.login.Slf4jLoginAudit;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import tools.jackson.databind.ObjectMapper;

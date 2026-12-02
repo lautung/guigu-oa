@@ -1,7 +1,7 @@
-package com.lautung.oa.security.custom;
+package com.lautung.lingshu.oa.security.custom;
 
-import com.lautung.oa.security.response.AuthenticationFailure;
-import com.lautung.oa.security.response.AuthenticationRejections;
+import com.lautung.lingshu.oa.security.response.AuthenticationFailure;
+import com.lautung.lingshu.oa.security.response.AuthenticationRejections;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.core.AuthenticationException;

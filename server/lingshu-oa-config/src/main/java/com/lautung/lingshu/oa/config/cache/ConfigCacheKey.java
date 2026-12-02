@@ -1,4 +1,4 @@
-package com.lautung.oa.config.cache;
+package com.lautung.lingshu.oa.config.cache;
 
 /**
  * 参数缓存键的唯一构造点（#252，ADR 0062）：{@code config:<configKey>}。

@@ -1,4 +1,4 @@
-package com.lautung.oa.model.attendance;
+package com.lautung.lingshu.oa.model.attendance;
 
 /**
  * 考勤域的业务键（ADR 0067 值域）：请假单与加班单各一个，供

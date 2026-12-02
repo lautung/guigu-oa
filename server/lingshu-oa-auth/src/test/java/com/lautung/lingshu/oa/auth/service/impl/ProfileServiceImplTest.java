@@ -1,8 +1,8 @@
-package com.lautung.oa.auth.service.impl;
+package com.lautung.lingshu.oa.auth.service.impl;
 
-import com.lautung.oa.auth.profile.ProfileAvatarStore;
-import com.lautung.oa.auth.service.SysUserService;
-import com.lautung.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.auth.profile.ProfileAvatarStore;
+import com.lautung.lingshu.oa.auth.service.SysUserService;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;

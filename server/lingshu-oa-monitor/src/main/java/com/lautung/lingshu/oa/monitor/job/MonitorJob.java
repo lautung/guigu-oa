@@ -1,4 +1,4 @@
-package com.lautung.oa.monitor.job;
+package com.lautung.lingshu.oa.monitor.job;
 
 /**
  * 定时任务的注册接口（ADR 0060，#238）：实现本接口的 Spring bean 在启动时把 bean 名

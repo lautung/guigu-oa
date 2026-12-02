@@ -1,6 +1,6 @@
-package com.lautung.oa.auth.mapper;
+package com.lautung.lingshu.oa.auth.mapper;
 
-import com.lautung.oa.model.system.SysRole;
+import com.lautung.lingshu.oa.model.system.SysRole;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.springframework.stereotype.Repository;
 

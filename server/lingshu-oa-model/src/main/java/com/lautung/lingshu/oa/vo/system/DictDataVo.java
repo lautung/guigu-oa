@@ -1,6 +1,6 @@
-package com.lautung.oa.vo.system;
+package com.lautung.lingshu.oa.vo.system;
 
-import com.lautung.oa.model.system.SysDictData;
+import com.lautung.lingshu.oa.model.system.SysDictData;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**

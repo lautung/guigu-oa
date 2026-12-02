@@ -1,10 +1,10 @@
-package com.lautung.oa.process.service.impl;
+package com.lautung.lingshu.oa.process.service.impl;
 
-import com.lautung.oa.model.process.ProcessRecord;
-import com.lautung.oa.model.system.SysUser;
-import com.lautung.oa.process.ProcessApprovalSupport.ApprovalAction;
-import com.lautung.oa.process.mapper.OaProcessRecordMapper;
-import com.lautung.oa.process.service.OaProcessRecordService;
+import com.lautung.lingshu.oa.model.process.ProcessRecord;
+import com.lautung.lingshu.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.process.ProcessApprovalSupport.ApprovalAction;
+import com.lautung.lingshu.oa.process.mapper.OaProcessRecordMapper;
+import com.lautung.lingshu.oa.process.service.OaProcessRecordService;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import org.springframework.stereotype.Service;
 

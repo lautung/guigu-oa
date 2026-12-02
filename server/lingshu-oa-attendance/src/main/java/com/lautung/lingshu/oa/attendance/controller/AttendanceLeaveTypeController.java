@@ -1,17 +1,17 @@
-package com.lautung.oa.attendance.controller;
+package com.lautung.lingshu.oa.attendance.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.lautung.oa.attendance.service.AttendanceLeaveTypeService;
-import com.lautung.oa.common.result.Result;
-import com.lautung.oa.framework.operlog.BusinessType;
-import com.lautung.oa.framework.operlog.OperLog;
-import com.lautung.oa.framework.page.PageWindow;
-import com.lautung.oa.model.attendance.AttendanceLeaveType;
-import com.lautung.oa.vo.attendance.AttendanceLeaveTypeQueryVo;
-import com.lautung.oa.vo.attendance.AttendanceLeaveTypeSaveRequest;
-import com.lautung.oa.vo.attendance.AttendanceLeaveTypeUpdateRequest;
+import com.lautung.lingshu.oa.attendance.service.AttendanceLeaveTypeService;
+import com.lautung.lingshu.oa.common.result.Result;
+import com.lautung.lingshu.oa.framework.operlog.BusinessType;
+import com.lautung.lingshu.oa.framework.operlog.OperLog;
+import com.lautung.lingshu.oa.framework.page.PageWindow;
+import com.lautung.lingshu.oa.model.attendance.AttendanceLeaveType;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceLeaveTypeQueryVo;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceLeaveTypeSaveRequest;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceLeaveTypeUpdateRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

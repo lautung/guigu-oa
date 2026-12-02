@@ -1,7 +1,7 @@
-package com.lautung.oa.security.response;
+package com.lautung.lingshu.oa.security.response;
 
-import com.lautung.oa.common.result.ResponseUtil;
-import com.lautung.oa.common.result.Result;
+import com.lautung.lingshu.oa.common.result.ResponseUtil;
+import com.lautung.lingshu.oa.common.result.Result;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

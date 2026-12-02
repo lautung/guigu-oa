@@ -1,4 +1,4 @@
-package com.lautung.oa.framework.operlog;
+package com.lautung.lingshu.oa.framework.operlog;
 
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;

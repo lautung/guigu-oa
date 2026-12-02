@@ -1,13 +1,13 @@
-package com.lautung.oa.audit.aspect;
+package com.lautung.lingshu.oa.audit.aspect;
 
-import com.lautung.oa.audit.entity.SysOperLog;
-import com.lautung.oa.audit.service.OperLogWriter;
-import com.lautung.oa.audit.support.AuditText;
-import com.lautung.oa.audit.support.OperParamSanitizer;
-import com.lautung.oa.common.result.Result;
-import com.lautung.oa.framework.operlog.OperLog;
-import com.lautung.oa.security.address.ClientAddressResolver;
-import com.lautung.oa.security.custom.LoginUserInfoHelper;
+import com.lautung.lingshu.oa.audit.entity.SysOperLog;
+import com.lautung.lingshu.oa.audit.service.OperLogWriter;
+import com.lautung.lingshu.oa.audit.support.AuditText;
+import com.lautung.lingshu.oa.audit.support.OperParamSanitizer;
+import com.lautung.lingshu.oa.common.result.Result;
+import com.lautung.lingshu.oa.framework.operlog.OperLog;
+import com.lautung.lingshu.oa.security.address.ClientAddressResolver;
+import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
 import jakarta.servlet.http.HttpServletRequest;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;

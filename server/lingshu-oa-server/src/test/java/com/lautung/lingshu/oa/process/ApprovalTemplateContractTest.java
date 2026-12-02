@@ -1,19 +1,19 @@
-package com.lautung.oa.process;
+package com.lautung.lingshu.oa.process;
 
-import com.lautung.oa.common.result.Result;
-import com.lautung.oa.demo.DemoApprovalArtifact;
-import com.lautung.oa.model.process.ProcessTemplate;
-import com.lautung.oa.model.process.ProcessType;
-import com.lautung.oa.model.system.SysUser;
-import com.lautung.oa.process.controller.OaProcessTemplateController;
-import com.lautung.oa.process.PublishedTemplateRedeployRunner;
-import com.lautung.oa.process.service.Approval;
-import com.lautung.oa.process.read.ApprovalListReader;
-import com.lautung.oa.process.service.ApprovalTemplate;
-import com.lautung.oa.process.service.OaProcessService;
-import com.lautung.oa.process.service.OaProcessTemplateService;
-import com.lautung.oa.security.custom.LoginUserInfoHelper;
-import com.lautung.oa.vo.process.ProcessFormVo;
+import com.lautung.lingshu.oa.common.result.Result;
+import com.lautung.lingshu.oa.demo.DemoApprovalArtifact;
+import com.lautung.lingshu.oa.model.process.ProcessTemplate;
+import com.lautung.lingshu.oa.model.process.ProcessType;
+import com.lautung.lingshu.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.process.controller.OaProcessTemplateController;
+import com.lautung.lingshu.oa.process.PublishedTemplateRedeployRunner;
+import com.lautung.lingshu.oa.process.service.Approval;
+import com.lautung.lingshu.oa.process.read.ApprovalListReader;
+import com.lautung.lingshu.oa.process.service.ApprovalTemplate;
+import com.lautung.lingshu.oa.process.service.OaProcessService;
+import com.lautung.lingshu.oa.process.service.OaProcessTemplateService;
+import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
+import com.lautung.lingshu.oa.vo.process.ProcessFormVo;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.flowable.engine.HistoryService;
@@ -864,7 +864,7 @@ public class ApprovalTemplateContractTest {
         @Bean
         @Primary
         public RedisTemplate<String, String> redisTemplate() {
-            return new com.lautung.oa.support.InMemoryRedisTemplate();
+            return new com.lautung.lingshu.oa.support.InMemoryRedisTemplate();
         }
     }
 }

@@ -1,6 +1,6 @@
-package com.lautung.oa.process.service;
+package com.lautung.lingshu.oa.process.service;
 
-import com.lautung.oa.model.process.ProcessType;
+import com.lautung.lingshu.oa.model.process.ProcessType;
 import com.baomidou.mybatisplus.spring.service.IService;
 
 /**

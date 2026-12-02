@@ -1,6 +1,6 @@
-package com.lautung.oa.framework.page;
+package com.lautung.lingshu.oa.framework.page;
 
-import com.lautung.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 /**

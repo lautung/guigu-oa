@@ -1,11 +1,11 @@
-package com.lautung.oa.attendance.controller;
+package com.lautung.lingshu.oa.attendance.controller;
 
-import com.lautung.oa.attendance.service.AttendanceDayStatusService;
-import com.lautung.oa.attendance.service.AttendanceLedgerService;
-import com.lautung.oa.attendance.service.AttendancePunchService;
-import com.lautung.oa.common.result.Result;
-import com.lautung.oa.model.attendance.AttendancePunch;
-import com.lautung.oa.security.custom.LoginUserInfoHelper;
+import com.lautung.lingshu.oa.attendance.service.AttendanceDayStatusService;
+import com.lautung.lingshu.oa.attendance.service.AttendanceLedgerService;
+import com.lautung.lingshu.oa.attendance.service.AttendancePunchService;
+import com.lautung.lingshu.oa.common.result.Result;
+import com.lautung.lingshu.oa.model.attendance.AttendancePunch;
+import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;

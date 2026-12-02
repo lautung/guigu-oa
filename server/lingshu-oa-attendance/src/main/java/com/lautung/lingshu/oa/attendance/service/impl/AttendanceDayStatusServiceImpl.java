@@ -1,21 +1,21 @@
-package com.lautung.oa.attendance.service.impl;
+package com.lautung.lingshu.oa.attendance.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.lautung.oa.attendance.calendar.AttendanceCalendar;
-import com.lautung.oa.attendance.calendar.AttendanceCalendarView;
-import com.lautung.oa.attendance.mapper.AttendancePunchMapper;
-import com.lautung.oa.attendance.service.AttendanceClock;
-import com.lautung.oa.attendance.service.AttendanceDayStatusService;
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.model.attendance.AttendanceDayStatus;
-import com.lautung.oa.model.attendance.AttendanceDayType;
-import com.lautung.oa.model.attendance.AttendanceGroup;
-import com.lautung.oa.model.attendance.AttendancePunch;
-import com.lautung.oa.model.attendance.AttendanceShift;
-import com.lautung.oa.vo.attendance.AttendanceDayStatusVo;
-import com.lautung.oa.vo.attendance.AttendanceLeaveSpanVo;
-import com.lautung.oa.vo.attendance.AttendanceMonthVo;
-import com.lautung.oa.vo.attendance.AttendanceShiftVo;
+import com.lautung.lingshu.oa.attendance.calendar.AttendanceCalendar;
+import com.lautung.lingshu.oa.attendance.calendar.AttendanceCalendarView;
+import com.lautung.lingshu.oa.attendance.mapper.AttendancePunchMapper;
+import com.lautung.lingshu.oa.attendance.service.AttendanceClock;
+import com.lautung.lingshu.oa.attendance.service.AttendanceDayStatusService;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.model.attendance.AttendanceDayStatus;
+import com.lautung.lingshu.oa.model.attendance.AttendanceDayType;
+import com.lautung.lingshu.oa.model.attendance.AttendanceGroup;
+import com.lautung.lingshu.oa.model.attendance.AttendancePunch;
+import com.lautung.lingshu.oa.model.attendance.AttendanceShift;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceDayStatusVo;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceLeaveSpanVo;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceMonthVo;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceShiftVo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 

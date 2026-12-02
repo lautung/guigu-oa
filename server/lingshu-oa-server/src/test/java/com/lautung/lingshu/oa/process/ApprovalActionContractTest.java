@@ -1,17 +1,17 @@
-package com.lautung.oa.process;
+package com.lautung.lingshu.oa.process;
 
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.model.process.ProcessRecord;
-import com.lautung.oa.model.process.ProcessTemplate;
-import com.lautung.oa.model.system.SysUser;
-import com.lautung.oa.process.approval.TestApprovalEngine;
-import com.lautung.oa.process.read.ApprovalListReader;
-import com.lautung.oa.process.service.Approval;
-import com.lautung.oa.process.service.ApprovalTemplate;
-import com.lautung.oa.security.custom.LoginUserInfoHelper;
-import com.lautung.oa.vo.process.ApprovalVo;
-import com.lautung.oa.vo.process.ProcessFormVo;
-import com.lautung.oa.vo.process.ProcessVo;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.model.process.ProcessRecord;
+import com.lautung.lingshu.oa.model.process.ProcessTemplate;
+import com.lautung.lingshu.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.process.approval.TestApprovalEngine;
+import com.lautung.lingshu.oa.process.read.ApprovalListReader;
+import com.lautung.lingshu.oa.process.service.Approval;
+import com.lautung.lingshu.oa.process.service.ApprovalTemplate;
+import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
+import com.lautung.lingshu.oa.vo.process.ApprovalVo;
+import com.lautung.lingshu.oa.vo.process.ProcessFormVo;
+import com.lautung.lingshu.oa.vo.process.ProcessVo;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.jayway.jsonpath.JsonPath;
@@ -61,7 +61,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import(com.lautung.oa.support.TestApprovalEngineConfig.class)
+@Import(com.lautung.lingshu.oa.support.TestApprovalEngineConfig.class)
 @Sql({"/auth-contract-schema.sql", "/approval-contract-schema.sql"})
 public class ApprovalActionContractTest {
 
@@ -389,7 +389,7 @@ public class ApprovalActionContractTest {
         @Primary
         public org.springframework.data.redis.core.RedisTemplate<String, String> redisTemplate() {
             // MockMvc 登录链的限流/会话读写在进程内完成（与 LoginAuthContractTest 同款夹具）。
-            return new com.lautung.oa.support.InMemoryRedisTemplate();
+            return new com.lautung.lingshu.oa.support.InMemoryRedisTemplate();
         }
     }
 

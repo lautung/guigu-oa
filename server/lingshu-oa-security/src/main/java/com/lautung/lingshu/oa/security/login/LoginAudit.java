@@ -1,4 +1,4 @@
-package com.lautung.oa.security.login;
+package com.lautung.lingshu.oa.security.login;
 
 /**
  * Audit trail of login attempts; no password or token may ever pass through here.

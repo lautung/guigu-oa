@@ -1,7 +1,7 @@
-package com.lautung.oa.attendance.mapper;
+package com.lautung.lingshu.oa.attendance.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.lautung.oa.model.attendance.AttendanceLeaveType;
+import com.lautung.lingshu.oa.model.attendance.AttendanceLeaveType;
 import org.apache.ibatis.annotations.Param;
 
 /**

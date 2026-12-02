@@ -1,9 +1,9 @@
-package com.lautung.oa.monitor.service;
+package com.lautung.lingshu.oa.monitor.service;
 
-import com.lautung.oa.framework.observability.SlowSqlCollector;
-import com.lautung.oa.vo.monitor.MonitorDataVo;
-import com.lautung.oa.vo.monitor.SlowSqlEntryVo;
-import com.lautung.oa.vo.monitor.SqlStatementStatVo;
+import com.lautung.lingshu.oa.framework.observability.SlowSqlCollector;
+import com.lautung.lingshu.oa.vo.monitor.MonitorDataVo;
+import com.lautung.lingshu.oa.vo.monitor.SlowSqlEntryVo;
+import com.lautung.lingshu.oa.vo.monitor.SqlStatementStatVo;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;

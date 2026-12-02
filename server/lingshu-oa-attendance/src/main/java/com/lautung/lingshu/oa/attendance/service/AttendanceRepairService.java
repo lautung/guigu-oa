@@ -1,9 +1,9 @@
-package com.lautung.oa.attendance.service;
+package com.lautung.lingshu.oa.attendance.service;
 
-import com.lautung.oa.model.system.DataScope;
-import com.lautung.oa.vo.attendance.AttendanceDayStatusVo;
-import com.lautung.oa.vo.attendance.AttendanceRepairRequest;
-import com.lautung.oa.vo.attendance.AttendanceRepairUserVo;
+import com.lautung.lingshu.oa.model.system.DataScope;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceDayStatusVo;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceRepairRequest;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceRepairUserVo;
 
 import java.time.LocalDate;
 import java.util.List;

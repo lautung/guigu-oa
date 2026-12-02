@@ -1,6 +1,6 @@
-package com.lautung.oa.auth.service;
+package com.lautung.lingshu.oa.auth.service;
 
-import com.lautung.oa.model.system.SysRoleMenu;
+import com.lautung.lingshu.oa.model.system.SysRoleMenu;
 import com.baomidou.mybatisplus.spring.service.IService;
 
 /**

@@ -1,4 +1,4 @@
-package com.lautung.oa.security.session;
+package com.lautung.lingshu.oa.security.session;
 
 /**
  * 一次登录的登记载荷（ADR 0060）：登录过滤器在签发令牌后立刻交给会话登记端口。

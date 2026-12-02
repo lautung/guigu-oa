@@ -1,4 +1,4 @@
-package com.lautung.oa.process.publication;
+package com.lautung.lingshu.oa.process.publication;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;

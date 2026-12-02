@@ -1,4 +1,4 @@
-package com.lautung.oa.security.login;
+package com.lautung.lingshu.oa.security.login;
 
 import org.junit.jupiter.api.Test;
 

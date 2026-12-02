@@ -1,4 +1,4 @@
-package com.lautung.oa.framework.observability;
+package com.lautung.lingshu.oa.framework.observability;
 
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import org.springframework.boot.json.JsonWriter;

@@ -1,35 +1,35 @@
-package com.lautung.oa.auth;
+package com.lautung.lingshu.oa.auth;
 
-import com.lautung.oa.attendance.controller.AttendanceGroupController;
-import com.lautung.oa.attendance.controller.AttendanceHolidayController;
-import com.lautung.oa.attendance.controller.AttendanceLeaveTypeController;
-import com.lautung.oa.attendance.controller.AttendanceLedgerController;
-import com.lautung.oa.attendance.controller.AttendancePunchController;
-import com.lautung.oa.attendance.controller.AttendanceRepairController;
-import com.lautung.oa.attendance.controller.AttendanceShiftController;
-import com.lautung.oa.attendance.controller.AttendanceStatController;
-import com.lautung.oa.audit.controller.SysLoginLogController;
-import com.lautung.oa.audit.controller.SysOperLogController;
-import com.lautung.oa.auth.controller.IndexController;
-import com.lautung.oa.auth.controller.SysDeptController;
-import com.lautung.oa.auth.controller.SysMenuController;
-import com.lautung.oa.auth.controller.ProfileController;
-import com.lautung.oa.auth.controller.SysPostController;
-import com.lautung.oa.auth.controller.SysRoleController;
-import com.lautung.oa.auth.controller.SysUserController;
-import com.lautung.oa.common.jwt.JwtHelper;
-import com.lautung.oa.config.controller.SysConfigController;
-import com.lautung.oa.dict.controller.SysDictController;
-import com.lautung.oa.monitor.controller.CacheMonitorController;
-import com.lautung.oa.monitor.controller.DataMonitorController;
-import com.lautung.oa.monitor.controller.MonitorJobController;
-import com.lautung.oa.monitor.controller.OnlineSessionController;
-import com.lautung.oa.monitor.controller.ServerMonitorController;
-import com.lautung.oa.notice.controller.NoticeAdminController;
-import com.lautung.oa.process.controller.OaProcessController;
-import com.lautung.oa.process.controller.OaProcessTemplateController;
-import com.lautung.oa.process.controller.OaProcessTypeController;
-import com.lautung.oa.process.controller.api.ProcessController;
+import com.lautung.lingshu.oa.attendance.controller.AttendanceGroupController;
+import com.lautung.lingshu.oa.attendance.controller.AttendanceHolidayController;
+import com.lautung.lingshu.oa.attendance.controller.AttendanceLeaveTypeController;
+import com.lautung.lingshu.oa.attendance.controller.AttendanceLedgerController;
+import com.lautung.lingshu.oa.attendance.controller.AttendancePunchController;
+import com.lautung.lingshu.oa.attendance.controller.AttendanceRepairController;
+import com.lautung.lingshu.oa.attendance.controller.AttendanceShiftController;
+import com.lautung.lingshu.oa.attendance.controller.AttendanceStatController;
+import com.lautung.lingshu.oa.audit.controller.SysLoginLogController;
+import com.lautung.lingshu.oa.audit.controller.SysOperLogController;
+import com.lautung.lingshu.oa.auth.controller.IndexController;
+import com.lautung.lingshu.oa.auth.controller.SysDeptController;
+import com.lautung.lingshu.oa.auth.controller.SysMenuController;
+import com.lautung.lingshu.oa.auth.controller.ProfileController;
+import com.lautung.lingshu.oa.auth.controller.SysPostController;
+import com.lautung.lingshu.oa.auth.controller.SysRoleController;
+import com.lautung.lingshu.oa.auth.controller.SysUserController;
+import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.config.controller.SysConfigController;
+import com.lautung.lingshu.oa.dict.controller.SysDictController;
+import com.lautung.lingshu.oa.monitor.controller.CacheMonitorController;
+import com.lautung.lingshu.oa.monitor.controller.DataMonitorController;
+import com.lautung.lingshu.oa.monitor.controller.MonitorJobController;
+import com.lautung.lingshu.oa.monitor.controller.OnlineSessionController;
+import com.lautung.lingshu.oa.monitor.controller.ServerMonitorController;
+import com.lautung.lingshu.oa.notice.controller.NoticeAdminController;
+import com.lautung.lingshu.oa.process.controller.OaProcessController;
+import com.lautung.lingshu.oa.process.controller.OaProcessTemplateController;
+import com.lautung.lingshu.oa.process.controller.OaProcessTypeController;
+import com.lautung.lingshu.oa.process.controller.api.ProcessController;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -307,7 +307,7 @@ class BackofficeRouteAuthorizationContractTest {
                     || bean.equals(ProfileController.class)) {
                 continue;
             }
-            boolean backofficeController = bean.getPackageName().equals("com.lautung.oa.auth.controller")
+            boolean backofficeController = bean.getPackageName().equals("com.lautung.lingshu.oa.auth.controller")
                     || bean.getSimpleName().startsWith("Oa");
             if (backofficeController) {
                 assertTrue(EXPECTED_GATES.containsKey(keyOf(handler)),

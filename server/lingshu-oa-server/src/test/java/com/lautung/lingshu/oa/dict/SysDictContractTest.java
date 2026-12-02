@@ -1,9 +1,9 @@
-package com.lautung.oa.dict;
+package com.lautung.lingshu.oa.dict;
 
 import com.jayway.jsonpath.JsonPath;
-import com.lautung.oa.auth.LoginAuthContractTest;
-import com.lautung.oa.common.jwt.JwtHelper;
-import com.lautung.oa.support.InMemoryRedisTemplate;
+import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
+import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.InMemoryRedisTemplate;
 import db.migration.V130__SysDictSchemaAndMenu;
 import org.flywaydb.core.api.migration.Context;
 import org.junit.jupiter.api.AfterEach;

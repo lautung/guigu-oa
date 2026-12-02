@@ -1,6 +1,6 @@
-package com.lautung.oa.process.attachment;
+package com.lautung.lingshu.oa.process.attachment;
 
-import com.lautung.oa.storage.StorageS3Properties;
+import com.lautung.lingshu.oa.storage.StorageS3Properties;
 import org.junit.jupiter.api.Test;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.CopyObjectRequest;

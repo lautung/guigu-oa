@@ -1,4 +1,4 @@
-package com.lautung.oa.process.publication;
+package com.lautung.lingshu.oa.process.publication;
 
 import org.junit.jupiter.api.Test;
 

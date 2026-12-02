@@ -1,13 +1,13 @@
-package com.lautung.oa.notice.controller;
+package com.lautung.lingshu.oa.notice.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.lautung.oa.common.result.Result;
-import com.lautung.oa.notice.image.NoticeImageContent;
-import com.lautung.oa.notice.service.NoticeImageService;
-import com.lautung.oa.notice.service.NoticeService;
-import com.lautung.oa.security.custom.LoginUserInfoHelper;
-import com.lautung.oa.vo.notice.NoticeDetailVo;
-import com.lautung.oa.vo.notice.NoticeFeedItemVo;
+import com.lautung.lingshu.oa.common.result.Result;
+import com.lautung.lingshu.oa.notice.image.NoticeImageContent;
+import com.lautung.lingshu.oa.notice.service.NoticeImageService;
+import com.lautung.lingshu.oa.notice.service.NoticeService;
+import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
+import com.lautung.lingshu.oa.vo.notice.NoticeDetailVo;
+import com.lautung.lingshu.oa.vo.notice.NoticeFeedItemVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.MediaType;

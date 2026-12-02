@@ -1,19 +1,19 @@
-package com.lautung.oa.attendance.service.impl;
+package com.lautung.lingshu.oa.attendance.service.impl;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
-import com.lautung.oa.attendance.application.ApplyTexts;
-import com.lautung.oa.attendance.application.AttendanceOvertimeDocumentAdapter;
-import com.lautung.oa.attendance.application.DocumentLifecycle;
-import com.lautung.oa.attendance.mapper.AttendanceOvertimeMapper;
-import com.lautung.oa.attendance.service.AttendanceOvertimeService;
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.model.attendance.AttendanceOvertime;
-import com.lautung.oa.vo.attendance.AttendanceApplyQueryVo;
-import com.lautung.oa.vo.attendance.AttendanceOvertimeSaveRequest;
-import com.lautung.oa.vo.attendance.AttendanceOvertimeUpdateRequest;
-import com.lautung.oa.vo.attendance.AttendanceOvertimeVo;
+import com.lautung.lingshu.oa.attendance.application.ApplyTexts;
+import com.lautung.lingshu.oa.attendance.application.AttendanceOvertimeDocumentAdapter;
+import com.lautung.lingshu.oa.attendance.application.DocumentLifecycle;
+import com.lautung.lingshu.oa.attendance.mapper.AttendanceOvertimeMapper;
+import com.lautung.lingshu.oa.attendance.service.AttendanceOvertimeService;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.model.attendance.AttendanceOvertime;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceApplyQueryVo;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceOvertimeSaveRequest;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceOvertimeUpdateRequest;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceOvertimeVo;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalTime;

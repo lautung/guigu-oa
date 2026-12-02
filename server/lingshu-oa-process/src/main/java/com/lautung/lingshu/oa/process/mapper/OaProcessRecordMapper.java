@@ -1,6 +1,6 @@
-package com.lautung.oa.process.mapper;
+package com.lautung.lingshu.oa.process.mapper;
 
-import com.lautung.oa.model.process.ProcessRecord;
+import com.lautung.lingshu.oa.model.process.ProcessRecord;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 
 /**

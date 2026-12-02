@@ -1,4 +1,4 @@
-package com.lautung.oa.process.membership;
+package com.lautung.lingshu.oa.process.membership;
 
 import java.util.List;
 

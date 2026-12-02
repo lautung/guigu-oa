@@ -1,14 +1,14 @@
-package com.lautung.oa.process.controller;
+package com.lautung.lingshu.oa.process.controller;
 
 
-import com.lautung.oa.framework.page.PageWindow;
-import com.lautung.oa.common.result.Result;
-import com.lautung.oa.model.process.ProcessTemplate;
-import com.lautung.oa.process.service.OaProcessApproverRuleService;
-import com.lautung.oa.process.service.OaProcessTemplateService;
-import com.lautung.oa.vo.process.ApproverRuleRequest;
-import com.lautung.oa.vo.process.ProcessTemplateSaveRequest;
-import com.lautung.oa.vo.process.ProcessTemplateUpdateRequest;
+import com.lautung.lingshu.oa.framework.page.PageWindow;
+import com.lautung.lingshu.oa.common.result.Result;
+import com.lautung.lingshu.oa.model.process.ProcessTemplate;
+import com.lautung.lingshu.oa.process.service.OaProcessApproverRuleService;
+import com.lautung.lingshu.oa.process.service.OaProcessTemplateService;
+import com.lautung.lingshu.oa.vo.process.ApproverRuleRequest;
+import com.lautung.lingshu.oa.vo.process.ProcessTemplateSaveRequest;
+import com.lautung.lingshu.oa.vo.process.ProcessTemplateUpdateRequest;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.v3.oas.annotations.Operation;

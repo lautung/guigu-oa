@@ -1,15 +1,15 @@
-package com.lautung.oa.attendance.service.impl;
+package com.lautung.lingshu.oa.attendance.service.impl;
 
-import com.lautung.oa.attendance.mapper.AttendancePunchMapper;
-import com.lautung.oa.attendance.mapper.AttendanceUserMapper;
-import com.lautung.oa.attendance.service.AttendanceDayStatusService;
-import com.lautung.oa.attendance.service.AttendanceRepairService;
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.model.attendance.AttendancePunch;
-import com.lautung.oa.model.system.DataScope;
-import com.lautung.oa.vo.attendance.AttendanceDayStatusVo;
-import com.lautung.oa.vo.attendance.AttendanceRepairRequest;
-import com.lautung.oa.vo.attendance.AttendanceRepairUserVo;
+import com.lautung.lingshu.oa.attendance.mapper.AttendancePunchMapper;
+import com.lautung.lingshu.oa.attendance.mapper.AttendanceUserMapper;
+import com.lautung.lingshu.oa.attendance.service.AttendanceDayStatusService;
+import com.lautung.lingshu.oa.attendance.service.AttendanceRepairService;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.model.attendance.AttendancePunch;
+import com.lautung.lingshu.oa.model.system.DataScope;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceDayStatusVo;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceRepairRequest;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceRepairUserVo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

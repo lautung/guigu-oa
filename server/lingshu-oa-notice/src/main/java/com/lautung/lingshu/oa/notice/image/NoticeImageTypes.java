@@ -1,6 +1,6 @@
-package com.lautung.oa.notice.image;
+package com.lautung.lingshu.oa.notice.image;
 
-import com.lautung.oa.storage.image.ImageContentTypes;
+import com.lautung.lingshu.oa.storage.image.ImageContentTypes;
 
 import java.util.Set;
 

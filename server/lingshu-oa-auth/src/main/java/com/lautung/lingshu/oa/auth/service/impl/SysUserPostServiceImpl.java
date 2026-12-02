@@ -1,8 +1,8 @@
-package com.lautung.oa.auth.service.impl;
+package com.lautung.lingshu.oa.auth.service.impl;
 
-import com.lautung.oa.auth.mapper.SysUserPostMapper;
-import com.lautung.oa.auth.service.SysUserPostService;
-import com.lautung.oa.model.system.SysUserPost;
+import com.lautung.lingshu.oa.auth.mapper.SysUserPostMapper;
+import com.lautung.lingshu.oa.auth.service.SysUserPostService;
+import com.lautung.lingshu.oa.model.system.SysUserPost;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import org.springframework.stereotype.Service;

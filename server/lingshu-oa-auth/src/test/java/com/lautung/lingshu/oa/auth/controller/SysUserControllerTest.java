@@ -1,15 +1,15 @@
-package com.lautung.oa.auth.controller;
+package com.lautung.lingshu.oa.auth.controller;
 
-import com.lautung.oa.auth.datascope.DataScopeResolver;
-import com.lautung.oa.auth.service.SysUserService;
-import com.lautung.oa.common.result.Result;
-import com.lautung.oa.model.system.DataScope;
-import com.lautung.oa.model.system.SysUser;
-import com.lautung.oa.security.custom.LoginUserInfoHelper;
-import com.lautung.oa.vo.system.SysUserQueryVo;
-import com.lautung.oa.vo.system.SysUserResetPasswordRequest;
-import com.lautung.oa.vo.system.SysUserSaveRequest;
-import com.lautung.oa.vo.system.SysUserUpdateRequest;
+import com.lautung.lingshu.oa.auth.datascope.DataScopeResolver;
+import com.lautung.lingshu.oa.auth.service.SysUserService;
+import com.lautung.lingshu.oa.common.result.Result;
+import com.lautung.lingshu.oa.model.system.DataScope;
+import com.lautung.lingshu.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
+import com.lautung.lingshu.oa.vo.system.SysUserQueryVo;
+import com.lautung.lingshu.oa.vo.system.SysUserResetPasswordRequest;
+import com.lautung.lingshu.oa.vo.system.SysUserSaveRequest;
+import com.lautung.lingshu.oa.vo.system.SysUserUpdateRequest;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -44,10 +44,10 @@ class SysUserControllerTest {
     private final SysUserService service = mock(SysUserService.class);
     private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
     private final DataScopeResolver dataScopeResolver = mock(DataScopeResolver.class);
-    private final com.lautung.oa.auth.service.SysDeptService sysDeptService =
-            mock(com.lautung.oa.auth.service.SysDeptService.class);
-    private final com.lautung.oa.auth.service.SysPostService sysPostService =
-            mock(com.lautung.oa.auth.service.SysPostService.class);
+    private final com.lautung.lingshu.oa.auth.service.SysDeptService sysDeptService =
+            mock(com.lautung.lingshu.oa.auth.service.SysDeptService.class);
+    private final com.lautung.lingshu.oa.auth.service.SysPostService sysPostService =
+            mock(com.lautung.lingshu.oa.auth.service.SysPostService.class);
     private final SysUserController controller = new SysUserController();
 
     @BeforeAll
@@ -154,7 +154,7 @@ class SysUserControllerTest {
 
     @Test
     void readsASingleUserWithTheirPosts() {
-        com.lautung.oa.vo.system.SysUserDetailVo detail = new com.lautung.oa.vo.system.SysUserDetailVo();
+        com.lautung.lingshu.oa.vo.system.SysUserDetailVo detail = new com.lautung.lingshu.oa.vo.system.SysUserDetailVo();
         detail.setId(3L);
         detail.setPostIds(List.of(7L, 8L));
         when(service.findDetail(3L)).thenReturn(detail);

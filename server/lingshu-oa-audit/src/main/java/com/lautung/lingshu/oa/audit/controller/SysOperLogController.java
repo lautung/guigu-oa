@@ -1,16 +1,16 @@
-package com.lautung.oa.audit.controller;
+package com.lautung.lingshu.oa.audit.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.lautung.oa.audit.entity.SysOperLog;
-import com.lautung.oa.audit.service.SysOperLogService;
-import com.lautung.oa.common.result.Result;
-import com.lautung.oa.framework.operlog.BusinessType;
-import com.lautung.oa.framework.operlog.OperLog;
-import com.lautung.oa.framework.page.PageWindow;
-import com.lautung.oa.model.system.DataScope;
-import com.lautung.oa.security.custom.LoginUserInfoHelper;
-import com.lautung.oa.security.datascope.DataScopeProvider;
-import com.lautung.oa.vo.system.SysOperLogQueryVo;
+import com.lautung.lingshu.oa.audit.entity.SysOperLog;
+import com.lautung.lingshu.oa.audit.service.SysOperLogService;
+import com.lautung.lingshu.oa.common.result.Result;
+import com.lautung.lingshu.oa.framework.operlog.BusinessType;
+import com.lautung.lingshu.oa.framework.operlog.OperLog;
+import com.lautung.lingshu.oa.framework.page.PageWindow;
+import com.lautung.lingshu.oa.model.system.DataScope;
+import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
+import com.lautung.lingshu.oa.security.datascope.DataScopeProvider;
+import com.lautung.lingshu.oa.vo.system.SysOperLogQueryVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;

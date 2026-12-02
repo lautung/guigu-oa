@@ -1,11 +1,11 @@
-package com.lautung.oa.auth.service.impl;
+package com.lautung.lingshu.oa.auth.service.impl;
 
-import com.lautung.oa.auth.grant.BackofficeGrant;
-import com.lautung.oa.auth.mapper.SysMenuMapper;
-import com.lautung.oa.auth.service.PermissionCacheInvalidator;
-import com.lautung.oa.auth.service.SysRoleMenuService;
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.model.system.SysMenu;
+import com.lautung.lingshu.oa.auth.grant.BackofficeGrant;
+import com.lautung.lingshu.oa.auth.mapper.SysMenuMapper;
+import com.lautung.lingshu.oa.auth.service.PermissionCacheInvalidator;
+import com.lautung.lingshu.oa.auth.service.SysRoleMenuService;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.model.system.SysMenu;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;

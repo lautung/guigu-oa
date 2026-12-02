@@ -1,7 +1,7 @@
-package com.lautung.oa.support;
+package com.lautung.lingshu.oa.support;
 
-import com.lautung.oa.process.approval.FlowableApprovalEngine;
-import com.lautung.oa.process.approval.TestApprovalEngine;
+import com.lautung.lingshu.oa.process.approval.FlowableApprovalEngine;
+import com.lautung.lingshu.oa.process.approval.TestApprovalEngine;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;

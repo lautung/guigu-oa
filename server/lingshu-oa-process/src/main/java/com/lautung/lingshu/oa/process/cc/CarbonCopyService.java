@@ -1,10 +1,10 @@
-package com.lautung.oa.process.cc;
+package com.lautung.lingshu.oa.process.cc;
 
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.model.process.Process;
-import com.lautung.oa.model.system.SysUser;
-import com.lautung.oa.process.mapper.OaProcessMapper;
-import com.lautung.oa.process.membership.ProcessMembershipExtension;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.model.process.Process;
+import com.lautung.lingshu.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.process.mapper.OaProcessMapper;
+import com.lautung.lingshu.oa.process.membership.ProcessMembershipExtension;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;

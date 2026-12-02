@@ -1,8 +1,8 @@
-package com.lautung.oa.process;
+package com.lautung.lingshu.oa.process;
 
-import com.lautung.oa.model.system.DataScope;
-import com.lautung.oa.process.mapper.OaProcessMapper;
-import com.lautung.oa.vo.process.ProcessQueryVo;
+import com.lautung.lingshu.oa.model.system.DataScope;
+import com.lautung.lingshu.oa.process.mapper.OaProcessMapper;
+import com.lautung.lingshu.oa.vo.process.ProcessQueryVo;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apache.ibatis.annotations.Param;
 import org.junit.jupiter.api.Test;

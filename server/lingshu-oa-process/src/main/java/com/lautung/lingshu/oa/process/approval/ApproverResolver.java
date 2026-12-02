@@ -1,7 +1,7 @@
-package com.lautung.oa.process.approval;
+package com.lautung.lingshu.oa.process.approval;
 
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.process.publication.ApproverSidecar;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.process.publication.ApproverSidecar;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;

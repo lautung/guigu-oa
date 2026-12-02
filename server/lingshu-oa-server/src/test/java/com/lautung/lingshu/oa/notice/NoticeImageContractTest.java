@@ -1,10 +1,10 @@
-package com.lautung.oa.notice;
+package com.lautung.lingshu.oa.notice;
 
 import com.jayway.jsonpath.JsonPath;
-import com.lautung.oa.auth.LoginAuthContractTest;
-import com.lautung.oa.common.jwt.JwtHelper;
-import com.lautung.oa.notice.image.NoticeImageStore;
-import com.lautung.oa.notice.service.NoticeImageService;
+import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
+import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.notice.image.NoticeImageStore;
+import com.lautung.lingshu.oa.notice.service.NoticeImageService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

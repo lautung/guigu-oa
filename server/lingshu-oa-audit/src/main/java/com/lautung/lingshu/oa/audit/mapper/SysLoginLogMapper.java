@@ -1,7 +1,7 @@
-package com.lautung.oa.audit.mapper;
+package com.lautung.lingshu.oa.audit.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.lautung.oa.audit.entity.SysLoginLog;
+import com.lautung.lingshu.oa.audit.entity.SysLoginLog;
 
 /**
  * 登录日志的读写入口：{@code insert} 归落库链路（#215），分页/删除/清空归查询面（#216）。

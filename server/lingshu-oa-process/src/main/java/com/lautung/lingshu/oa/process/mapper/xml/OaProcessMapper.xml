@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.lautung.oa.process.mapper.OaProcessMapper">
+<mapper namespace="com.lautung.lingshu.oa.process.mapper.OaProcessMapper">
 
     <!--
       审批行形状的唯一 owner（#181）：列、别名与 join 只写这一份，
@@ -28,7 +28,7 @@
          sys_user/模板/类型不禁删，删掉模板或用户后历史审批仍要显示当时的名字。 -->
     <sql id="approvalRowLiveness">a.is_deleted = 0</sql>
 
-    <select id="selectProcessPage" resultType="com.lautung.oa.vo.process.ProcessVo">
+    <select id="selectProcessPage" resultType="com.lautung.lingshu.oa.vo.process.ProcessVo">
         select
         <if test="vo.userId != null">
             /*+ INDEX(a idx_oa_process_user_create_time) */
@@ -91,7 +91,7 @@
     </select>
 
     <!-- 待处理回查：按 businessKey 集合一次取回整页行，跳过已删审批行，服务层按引擎顺序重排。 -->
-    <select id="selectRowsByIds" resultType="com.lautung.oa.vo.process.ProcessVo">
+    <select id="selectRowsByIds" resultType="com.lautung.lingshu.oa.vo.process.ProcessVo">
         select
             <include refid="approvalRowColumns"/>
         from oa_process a
@@ -122,7 +122,7 @@
          （实测 p95 150→383ms）；聚合本身（该用户动作记录按审批分组取 max(create_time)）
          约 17ms 不可再省（is_deleted/action_type 过滤需读行，V109 索引供扫描与分组键）。
          极端情况（当页含已删审批行）页会缩一行，与回查跳过已删行的旧边界一致。 -->
-    <select id="selectProcessedRows" resultType="com.lautung.oa.vo.process.ProcessVo">
+    <select id="selectProcessedRows" resultType="com.lautung.lingshu.oa.vo.process.ProcessVo">
         select
             <include refid="approvalRowColumns"/>
         from (select r.process_id, max(r.create_time) as last_time
@@ -148,7 +148,7 @@
     </select>
 
     <!-- 抄送我的行：与全局行形状同源，原生 LIMIT/OFFSET 分页，最新在前。 -->
-    <select id="selectCarbonCopiedRows" resultType="com.lautung.oa.vo.process.ProcessVo">
+    <select id="selectCarbonCopiedRows" resultType="com.lautung.lingshu.oa.vo.process.ProcessVo">
         select distinct
             <include refid="approvalRowColumns"/>
         from oa_process_cc g
@@ -164,7 +164,7 @@
          审批（重提起新审批），最近一条即当前真相。索引形状见 V138 头注释（EXPLAIN ANALYZE
          取证：idx_oa_process_business 等值反向扫描，无排序步骤）；is_deleted 是残余谓词
          （#198 同一取舍，等值列里插 is_deleted 会破坏排序匹配）。 -->
-    <select id="selectLatestBusinessRow" resultType="com.lautung.oa.vo.process.ProcessVo">
+    <select id="selectLatestBusinessRow" resultType="com.lautung.lingshu.oa.vo.process.ProcessVo">
         select
             <include refid="approvalRowColumns"/>
         from oa_process a

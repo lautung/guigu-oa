@@ -1,21 +1,21 @@
-package com.lautung.oa.process.approval;
+package com.lautung.lingshu.oa.process.approval;
 
-import com.lautung.oa.common.jwt.JwtHelper;
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.model.process.Process;
-import com.lautung.oa.model.process.ProcessTemplate;
-import com.lautung.oa.model.system.SysUser;
-import com.lautung.oa.process.ProcessApprovalSupport;
-import com.lautung.oa.process.mapper.OaProcessMapper;
-import com.lautung.oa.process.membership.ApprovalMembershipResolver;
-import com.lautung.oa.process.read.ApprovalListReader;
-import com.lautung.oa.process.service.Approval;
-import com.lautung.oa.process.service.ApprovalTemplate;
-import com.lautung.oa.process.service.OaProcessApproverRuleService;
-import com.lautung.oa.vo.process.ApproverRuleRequest;
-import com.lautung.oa.vo.process.ApprovalVo;
-import com.lautung.oa.vo.process.ProcessFormVo;
-import com.lautung.oa.vo.process.ProcessVo;
+import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.model.process.Process;
+import com.lautung.lingshu.oa.model.process.ProcessTemplate;
+import com.lautung.lingshu.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.process.ProcessApprovalSupport;
+import com.lautung.lingshu.oa.process.mapper.OaProcessMapper;
+import com.lautung.lingshu.oa.process.membership.ApprovalMembershipResolver;
+import com.lautung.lingshu.oa.process.read.ApprovalListReader;
+import com.lautung.lingshu.oa.process.service.Approval;
+import com.lautung.lingshu.oa.process.service.ApprovalTemplate;
+import com.lautung.lingshu.oa.process.service.OaProcessApproverRuleService;
+import com.lautung.lingshu.oa.vo.process.ApproverRuleRequest;
+import com.lautung.lingshu.oa.vo.process.ApprovalVo;
+import com.lautung.lingshu.oa.vo.process.ProcessFormVo;
+import com.lautung.lingshu.oa.vo.process.ProcessVo;
 import org.flowable.engine.RuntimeService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -113,7 +113,7 @@ class ApproverResolutionContractTest {
         @Bean
         @Primary
         public RedisTemplate<String, String> redisTemplate() {
-            return new com.lautung.oa.support.InMemoryRedisTemplate();
+            return new com.lautung.lingshu.oa.support.InMemoryRedisTemplate();
         }
     }
 

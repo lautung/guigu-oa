@@ -1,6 +1,6 @@
-package com.lautung.oa.demo;
+package com.lautung.lingshu.oa.demo;
 
-import com.lautung.oa.monitor.job.MonitorJob;
+import com.lautung.lingshu.oa.monitor.job.MonitorJob;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;

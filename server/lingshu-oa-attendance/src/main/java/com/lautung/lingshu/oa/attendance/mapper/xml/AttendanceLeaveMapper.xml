@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.lautung.oa.attendance.mapper.AttendanceLeaveMapper">
+<mapper namespace="com.lautung.lingshu.oa.attendance.mapper.AttendanceLeaveMapper">
 
     <!--
       我的请假单（#282，ADR 0073/0067）：构造上只读本人（applicant_id 由会话取，
@@ -25,7 +25,7 @@
             left join attendance_leave_type t on t.id = l.leave_type_id
     </sql>
 
-    <select id="selectMyLeavePage" resultType="com.lautung.oa.vo.attendance.AttendanceLeaveVo">
+    <select id="selectMyLeavePage" resultType="com.lautung.lingshu.oa.vo.attendance.AttendanceLeaveVo">
         <include refid="myLeaveColumns"/>
         <where>
             and l.is_deleted = 0
@@ -37,7 +37,7 @@
         order by l.id desc
     </select>
 
-    <select id="selectMyLeaveDetail" resultType="com.lautung.oa.vo.attendance.AttendanceLeaveVo">
+    <select id="selectMyLeaveDetail" resultType="com.lautung.lingshu.oa.vo.attendance.AttendanceLeaveVo">
         <include refid="myLeaveColumns"/>
         where l.is_deleted = 0
           and l.id = #{id}

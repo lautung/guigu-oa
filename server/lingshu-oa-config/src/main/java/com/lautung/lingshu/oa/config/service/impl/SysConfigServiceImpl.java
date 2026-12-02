@@ -1,13 +1,13 @@
-package com.lautung.oa.config.service.impl;
+package com.lautung.lingshu.oa.config.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
-import com.lautung.oa.config.cache.ConfigCacheKey;
-import com.lautung.oa.config.mapper.ConfigMapper;
-import com.lautung.oa.config.service.ConfigReader;
-import com.lautung.oa.config.service.SysConfigService;
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.model.system.SysConfig;
+import com.lautung.lingshu.oa.config.cache.ConfigCacheKey;
+import com.lautung.lingshu.oa.config.mapper.ConfigMapper;
+import com.lautung.lingshu.oa.config.service.ConfigReader;
+import com.lautung.lingshu.oa.config.service.SysConfigService;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.model.system.SysConfig;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.redis.core.Cursor;
 import org.springframework.data.redis.core.RedisTemplate;

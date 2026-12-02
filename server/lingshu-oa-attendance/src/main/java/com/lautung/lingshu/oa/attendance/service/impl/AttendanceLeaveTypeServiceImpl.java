@@ -1,14 +1,14 @@
-package com.lautung.oa.attendance.service.impl;
+package com.lautung.lingshu.oa.attendance.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
-import com.lautung.oa.attendance.mapper.AttendanceLeaveTypeMapper;
-import com.lautung.oa.attendance.service.AttendanceLeaveTypeService;
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.model.attendance.AttendanceLeaveType;
-import com.lautung.oa.vo.attendance.AttendanceLeaveTypeSaveRequest;
-import com.lautung.oa.vo.attendance.AttendanceLeaveTypeUpdateRequest;
+import com.lautung.lingshu.oa.attendance.mapper.AttendanceLeaveTypeMapper;
+import com.lautung.lingshu.oa.attendance.service.AttendanceLeaveTypeService;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.model.attendance.AttendanceLeaveType;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceLeaveTypeSaveRequest;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceLeaveTypeUpdateRequest;
 import org.springframework.stereotype.Service;
 
 import java.util.Date;

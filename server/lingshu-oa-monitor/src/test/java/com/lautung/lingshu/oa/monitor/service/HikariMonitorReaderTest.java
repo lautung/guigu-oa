@@ -1,6 +1,6 @@
-package com.lautung.oa.monitor.service;
+package com.lautung.lingshu.oa.monitor.service;
 
-import com.lautung.oa.vo.monitor.HikariMonitorVo;
+import com.lautung.lingshu.oa.vo.monitor.HikariMonitorVo;
 import com.zaxxer.hikari.HikariDataSource;
 import org.junit.jupiter.api.Test;
 

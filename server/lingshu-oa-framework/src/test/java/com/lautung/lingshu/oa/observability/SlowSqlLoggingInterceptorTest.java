@@ -1,7 +1,7 @@
-package com.lautung.oa.observability;
+package com.lautung.lingshu.oa.observability;
 
-import com.lautung.oa.framework.observability.SlowSqlCollector;
-import com.lautung.oa.framework.observability.SlowSqlLoggingInterceptor;
+import com.lautung.lingshu.oa.framework.observability.SlowSqlCollector;
+import com.lautung.lingshu.oa.framework.observability.SlowSqlLoggingInterceptor;
 import org.apache.ibatis.builder.StaticSqlSource;
 import org.apache.ibatis.executor.Executor;
 import org.apache.ibatis.mapping.MappedStatement;
@@ -28,8 +28,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @ExtendWith(OutputCaptureExtension.class)
 class SlowSqlLoggingInterceptorTest {
 
-    private static final String STATEMENT_ID = "com.lautung.oa.auth.mapper.SysUserMapper.selectById";
-    private static final String UPDATE_STATEMENT_ID = "com.lautung.oa.auth.mapper.SysUserMapper.updateStatus";
+    private static final String STATEMENT_ID = "com.lautung.lingshu.oa.auth.mapper.SysUserMapper.selectById";
+    private static final String UPDATE_STATEMENT_ID = "com.lautung.lingshu.oa.auth.mapper.SysUserMapper.updateStatus";
     private static final String SQL_TEXT = "SELECT id, username FROM sys_user WHERE id = ?";
 
     @Test

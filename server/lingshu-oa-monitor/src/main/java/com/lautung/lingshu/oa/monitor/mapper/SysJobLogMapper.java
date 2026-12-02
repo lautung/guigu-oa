@@ -1,7 +1,7 @@
-package com.lautung.oa.monitor.mapper;
+package com.lautung.lingshu.oa.monitor.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.lautung.oa.model.monitor.SysJobLog;
+import com.lautung.lingshu.oa.model.monitor.SysJobLog;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Param;
 

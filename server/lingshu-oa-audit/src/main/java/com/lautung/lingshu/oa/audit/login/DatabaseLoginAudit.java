@@ -1,8 +1,8 @@
-package com.lautung.oa.audit.login;
+package com.lautung.lingshu.oa.audit.login;
 
-import com.lautung.oa.audit.service.LoginLogWriter;
-import com.lautung.oa.security.login.LoginAudit;
-import com.lautung.oa.security.login.LoginEvent;
+import com.lautung.lingshu.oa.audit.service.LoginLogWriter;
+import com.lautung.lingshu.oa.security.login.LoginAudit;
+import com.lautung.lingshu.oa.security.login.LoginEvent;
 
 /**
  * 登录日志的数据库实现（ADR 0054）：{@link #record(LoginEvent)} 同步写 {@code sys_login_log}。

@@ -1,8 +1,8 @@
-package com.lautung.oa.demo;
+package com.lautung.lingshu.oa.demo;
 
-import com.lautung.oa.model.process.ProcessTemplate;
-import com.lautung.oa.process.ProcessDefinitionStorage;
-import com.lautung.oa.process.service.ApprovalTemplate;
+import com.lautung.lingshu.oa.model.process.ProcessTemplate;
+import com.lautung.lingshu.oa.process.ProcessDefinitionStorage;
+import com.lautung.lingshu.oa.process.service.ApprovalTemplate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;

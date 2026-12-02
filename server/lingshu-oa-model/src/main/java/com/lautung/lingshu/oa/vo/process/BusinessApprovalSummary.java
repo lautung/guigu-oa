@@ -1,4 +1,4 @@
-package com.lautung.oa.vo.process;
+package com.lautung.lingshu.oa.vo.process;
 
 import java.util.Date;
 

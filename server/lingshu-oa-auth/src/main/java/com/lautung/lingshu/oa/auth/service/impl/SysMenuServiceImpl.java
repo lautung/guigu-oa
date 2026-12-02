@@ -1,15 +1,15 @@
-package com.lautung.oa.auth.service.impl;
+package com.lautung.lingshu.oa.auth.service.impl;
 
-import com.lautung.oa.auth.grant.BackofficeGrant;
-import com.lautung.oa.auth.service.SysRoleMenuService;
-import com.lautung.oa.auth.service.PermissionCacheInvalidator;
-import com.lautung.oa.auth.utils.MenuHelper;
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.model.system.SysMenu;
-import com.lautung.oa.auth.mapper.SysMenuMapper;
-import com.lautung.oa.auth.service.SysMenuService;
-import com.lautung.oa.model.system.SysRoleMenu;
-import com.lautung.oa.vo.system.AssginMenuVo;
+import com.lautung.lingshu.oa.auth.grant.BackofficeGrant;
+import com.lautung.lingshu.oa.auth.service.SysRoleMenuService;
+import com.lautung.lingshu.oa.auth.service.PermissionCacheInvalidator;
+import com.lautung.lingshu.oa.auth.utils.MenuHelper;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.model.system.SysMenu;
+import com.lautung.lingshu.oa.auth.mapper.SysMenuMapper;
+import com.lautung.lingshu.oa.auth.service.SysMenuService;
+import com.lautung.lingshu.oa.model.system.SysRoleMenu;
+import com.lautung.lingshu.oa.vo.system.AssginMenuVo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;

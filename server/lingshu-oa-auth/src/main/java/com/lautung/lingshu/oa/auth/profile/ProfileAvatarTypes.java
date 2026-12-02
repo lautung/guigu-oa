@@ -1,6 +1,6 @@
-package com.lautung.oa.auth.profile;
+package com.lautung.lingshu.oa.auth.profile;
 
-import com.lautung.oa.storage.image.ImageContentTypes;
+import com.lautung.lingshu.oa.storage.image.ImageContentTypes;
 
 import java.util.Set;
 

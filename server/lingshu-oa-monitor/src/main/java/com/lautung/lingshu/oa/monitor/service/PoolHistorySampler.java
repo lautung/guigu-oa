@@ -1,7 +1,7 @@
-package com.lautung.oa.monitor.service;
+package com.lautung.lingshu.oa.monitor.service;
 
-import com.lautung.oa.vo.monitor.HikariMonitorVo;
-import com.lautung.oa.vo.monitor.PoolHistoryPointVo;
+import com.lautung.lingshu.oa.vo.monitor.HikariMonitorVo;
+import com.lautung.lingshu.oa.vo.monitor.PoolHistoryPointVo;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

@@ -1,14 +1,14 @@
-package com.lautung.oa.attendance.controller;
+package com.lautung.lingshu.oa.attendance.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.lautung.oa.attendance.service.AttendanceStatService;
-import com.lautung.oa.common.result.Result;
-import com.lautung.oa.framework.page.PageWindow;
-import com.lautung.oa.model.system.DataScope;
-import com.lautung.oa.security.custom.LoginUserInfoHelper;
-import com.lautung.oa.security.datascope.DataScopeProvider;
-import com.lautung.oa.vo.attendance.AttendanceMonthVo;
-import com.lautung.oa.vo.attendance.AttendanceStatVo;
+import com.lautung.lingshu.oa.attendance.service.AttendanceStatService;
+import com.lautung.lingshu.oa.common.result.Result;
+import com.lautung.lingshu.oa.framework.page.PageWindow;
+import com.lautung.lingshu.oa.model.system.DataScope;
+import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
+import com.lautung.lingshu.oa.security.datascope.DataScopeProvider;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceMonthVo;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceStatVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;

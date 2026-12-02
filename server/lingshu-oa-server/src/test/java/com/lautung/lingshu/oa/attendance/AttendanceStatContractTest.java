@@ -1,10 +1,10 @@
-package com.lautung.oa.attendance;
+package com.lautung.lingshu.oa.attendance;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.lautung.oa.attendance.service.AttendanceClock;
-import com.lautung.oa.auth.LoginAuthContractTest;
-import com.lautung.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.attendance.service.AttendanceClock;
+import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
+import com.lautung.lingshu.oa.common.jwt.JwtHelper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

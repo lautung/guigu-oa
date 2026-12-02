@@ -1,4 +1,4 @@
-package com.lautung.oa.demo;
+package com.lautung.lingshu.oa.demo;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;

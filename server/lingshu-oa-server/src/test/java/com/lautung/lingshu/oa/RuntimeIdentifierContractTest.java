@@ -1,4 +1,4 @@
-package com.lautung.oa;
+package com.lautung.lingshu.oa;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;

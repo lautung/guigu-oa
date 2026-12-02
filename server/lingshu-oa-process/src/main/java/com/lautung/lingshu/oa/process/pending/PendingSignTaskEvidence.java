@@ -1,4 +1,4 @@
-package com.lautung.oa.process.pending;
+package com.lautung.lingshu.oa.process.pending;
 
 import java.util.Date;
 import java.util.List;

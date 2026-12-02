@@ -1,15 +1,15 @@
-package com.lautung.oa.monitor.service;
+package com.lautung.lingshu.oa.monitor.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.lautung.oa.framework.page.PageWindow;
-import com.lautung.oa.model.monitor.OnlineSession;
-import com.lautung.oa.model.monitor.SessionTime;
-import com.lautung.oa.monitor.mapper.OnlineSessionUser;
-import com.lautung.oa.monitor.mapper.OnlineSessionUserMapper;
-import com.lautung.oa.security.custom.AccountStatus;
-import com.lautung.oa.security.session.OnlineSessionRegistry;
-import com.lautung.oa.vo.monitor.OnlineSessionQueryVo;
-import com.lautung.oa.vo.monitor.OnlineSessionVo;
+import com.lautung.lingshu.oa.framework.page.PageWindow;
+import com.lautung.lingshu.oa.model.monitor.OnlineSession;
+import com.lautung.lingshu.oa.model.monitor.SessionTime;
+import com.lautung.lingshu.oa.monitor.mapper.OnlineSessionUser;
+import com.lautung.lingshu.oa.monitor.mapper.OnlineSessionUserMapper;
+import com.lautung.lingshu.oa.security.custom.AccountStatus;
+import com.lautung.lingshu.oa.security.session.OnlineSessionRegistry;
+import com.lautung.lingshu.oa.vo.monitor.OnlineSessionQueryVo;
+import com.lautung.lingshu.oa.vo.monitor.OnlineSessionVo;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 

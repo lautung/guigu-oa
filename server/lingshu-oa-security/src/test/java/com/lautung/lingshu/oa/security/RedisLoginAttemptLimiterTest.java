@@ -1,11 +1,11 @@
-package com.lautung.oa.security;
+package com.lautung.lingshu.oa.security;
 
-import com.lautung.oa.security.login.LoginAttemptLimiter;
-import com.lautung.oa.security.login.LoginAttemptPolicy;
-import com.lautung.oa.security.login.LoginAudit;
-import com.lautung.oa.security.login.LoginEvent;
-import com.lautung.oa.security.login.LoginEventType;
-import com.lautung.oa.security.login.RedisLoginAttemptLimiter;
+import com.lautung.lingshu.oa.security.login.LoginAttemptLimiter;
+import com.lautung.lingshu.oa.security.login.LoginAttemptPolicy;
+import com.lautung.lingshu.oa.security.login.LoginAudit;
+import com.lautung.lingshu.oa.security.login.LoginEvent;
+import com.lautung.lingshu.oa.security.login.LoginEventType;
+import com.lautung.lingshu.oa.security.login.RedisLoginAttemptLimiter;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;

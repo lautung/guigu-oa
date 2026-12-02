@@ -1,9 +1,9 @@
-package com.lautung.oa.process.publication;
+package com.lautung.lingshu.oa.process.publication;
 
-import com.lautung.oa.model.process.ProcessTemplate;
-import com.lautung.oa.model.process.ProcessTemplatePublication;
-import com.lautung.oa.process.ProcessDefinitionStorage;
-import com.lautung.oa.process.deployment.ProcessDeploymentEngine;
+import com.lautung.lingshu.oa.model.process.ProcessTemplate;
+import com.lautung.lingshu.oa.model.process.ProcessTemplatePublication;
+import com.lautung.lingshu.oa.process.ProcessDefinitionStorage;
+import com.lautung.lingshu.oa.process.deployment.ProcessDeploymentEngine;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
@@ -18,7 +18,7 @@ import java.io.IOException;
  * 与绑定三态（定义缺失 / 绑定不一致+内部理由 / 可用）。两类问题由读侧消费方归并成
  * 同一条对外文案，本 module 不抛业务异常、不暴露 Flowable 类型：引擎交互只走
  * {@link ProcessDeploymentEngine} port（部署动作的 Flowable 触点在 adapter，
- * 审批运行时触点仍是 {@code com.lautung.oa.process.ProcessEngineApproval}）。
+ * 审批运行时触点仍是 {@code com.lautung.lingshu.oa.process.ProcessEngineApproval}）。
  */
 @Component
 public class PublicationVerifier {

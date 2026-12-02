@@ -1,14 +1,14 @@
-package com.lautung.oa.process.controller;
+package com.lautung.lingshu.oa.process.controller;
 
 
-import com.lautung.oa.auth.datascope.DataScopeResolver;
-import com.lautung.oa.framework.page.PageWindow;
-import com.lautung.oa.common.result.Result;
-import com.lautung.oa.model.system.DataScope;
-import com.lautung.oa.process.read.ApprovalListReader;
-import com.lautung.oa.security.custom.LoginUserInfoHelper;
-import com.lautung.oa.vo.process.ProcessQueryVo;
-import com.lautung.oa.vo.process.ProcessVo;
+import com.lautung.lingshu.oa.auth.datascope.DataScopeResolver;
+import com.lautung.lingshu.oa.framework.page.PageWindow;
+import com.lautung.lingshu.oa.common.result.Result;
+import com.lautung.lingshu.oa.model.system.DataScope;
+import com.lautung.lingshu.oa.process.read.ApprovalListReader;
+import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
+import com.lautung.lingshu.oa.vo.process.ProcessQueryVo;
+import com.lautung.lingshu.oa.vo.process.ProcessVo;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.v3.oas.annotations.Operation;

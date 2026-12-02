@@ -1,7 +1,7 @@
-package com.lautung.oa.security;
+package com.lautung.lingshu.oa.security;
 
-import com.lautung.oa.common.jwt.JwtHelper;
-import com.lautung.oa.security.revocation.RedisTokenRevocation;
+import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.security.revocation.RedisTokenRevocation;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.redis.core.RedisTemplate;

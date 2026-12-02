@@ -1,11 +1,11 @@
-package com.lautung.oa.dict.service;
+package com.lautung.lingshu.oa.dict.service;
 
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.spring.service.IService;
-import com.lautung.oa.model.system.SysDictData;
-import com.lautung.oa.model.system.SysDictType;
-import com.lautung.oa.vo.system.DictDataVo;
+import com.lautung.lingshu.oa.model.system.SysDictData;
+import com.lautung.lingshu.oa.model.system.SysDictType;
+import com.lautung.lingshu.oa.vo.system.DictDataVo;
 
 import java.util.Collection;
 import java.util.List;

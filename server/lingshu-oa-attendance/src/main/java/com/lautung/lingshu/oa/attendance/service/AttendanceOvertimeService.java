@@ -1,13 +1,13 @@
-package com.lautung.oa.attendance.service;
+package com.lautung.lingshu.oa.attendance.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.IService;
-import com.lautung.oa.model.attendance.AttendanceOvertime;
-import com.lautung.oa.vo.attendance.AttendanceApplyQueryVo;
-import com.lautung.oa.vo.attendance.AttendanceOvertimeSaveRequest;
-import com.lautung.oa.vo.attendance.AttendanceOvertimeUpdateRequest;
-import com.lautung.oa.vo.attendance.AttendanceOvertimeVo;
+import com.lautung.lingshu.oa.model.attendance.AttendanceOvertime;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceApplyQueryVo;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceOvertimeSaveRequest;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceOvertimeUpdateRequest;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceOvertimeVo;
 
 /**
  * 加班单（#282，ADR 0073；#294 薄壳，ADR 0075）：办事侧只读本人——列表/详情/草稿保存

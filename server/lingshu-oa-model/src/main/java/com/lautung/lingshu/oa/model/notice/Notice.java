@@ -1,8 +1,8 @@
-package com.lautung.oa.model.notice;
+package com.lautung.lingshu.oa.model.notice;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.lautung.oa.model.base.BaseEntity;
+import com.lautung.lingshu.oa.model.base.BaseEntity;
 import lombok.Data;
 
 import java.util.Date;

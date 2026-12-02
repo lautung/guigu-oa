@@ -1,4 +1,4 @@
-package com.lautung.oa.model.attendance;
+package com.lautung.lingshu.oa.model.attendance;
 
 import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;

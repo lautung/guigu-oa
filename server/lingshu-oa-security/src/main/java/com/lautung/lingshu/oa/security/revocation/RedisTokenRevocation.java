@@ -1,6 +1,6 @@
-package com.lautung.oa.security.revocation;
+package com.lautung.lingshu.oa.security.revocation;
 
-import com.lautung.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.common.jwt.JwtHelper;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.util.StringUtils;
 

@@ -1,4 +1,4 @@
-package com.lautung.oa.auth;
+package com.lautung.lingshu.oa.auth;
 
 import db.migration.V110__BackofficePermissionBase;
 import db.migration.V113__AuditOperLogMenu;
@@ -37,7 +37,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import com.lautung.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.common.jwt.JwtHelper;
 
 import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.not;

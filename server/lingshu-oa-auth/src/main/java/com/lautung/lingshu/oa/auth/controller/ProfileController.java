@@ -1,15 +1,15 @@
-package com.lautung.oa.auth.controller;
+package com.lautung.lingshu.oa.auth.controller;
 
-import com.lautung.oa.auth.profile.ProfileAvatarContent;
-import com.lautung.oa.auth.service.ProfileService;
-import com.lautung.oa.common.result.Result;
-import com.lautung.oa.framework.operlog.BusinessType;
-import com.lautung.oa.framework.operlog.OperLog;
-import com.lautung.oa.security.custom.LoginUserInfoHelper;
-import com.lautung.oa.vo.system.ProfileAvatarVo;
-import com.lautung.oa.vo.system.ProfilePasswordRequest;
-import com.lautung.oa.vo.system.ProfileUpdateRequest;
-import com.lautung.oa.vo.system.ProfileVo;
+import com.lautung.lingshu.oa.auth.profile.ProfileAvatarContent;
+import com.lautung.lingshu.oa.auth.service.ProfileService;
+import com.lautung.lingshu.oa.common.result.Result;
+import com.lautung.lingshu.oa.framework.operlog.BusinessType;
+import com.lautung.lingshu.oa.framework.operlog.OperLog;
+import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
+import com.lautung.lingshu.oa.vo.system.ProfileAvatarVo;
+import com.lautung.lingshu.oa.vo.system.ProfilePasswordRequest;
+import com.lautung.lingshu.oa.vo.system.ProfileUpdateRequest;
+import com.lautung.lingshu.oa.vo.system.ProfileVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

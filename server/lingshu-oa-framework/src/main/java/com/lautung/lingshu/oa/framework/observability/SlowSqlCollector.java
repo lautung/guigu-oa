@@ -1,4 +1,4 @@
-package com.lautung.oa.framework.observability;
+package com.lautung.lingshu.oa.framework.observability;
 
 import java.util.ArrayList;
 import java.util.List;

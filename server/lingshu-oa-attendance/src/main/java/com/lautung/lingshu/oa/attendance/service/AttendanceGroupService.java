@@ -1,10 +1,10 @@
-package com.lautung.oa.attendance.service;
+package com.lautung.lingshu.oa.attendance.service;
 
 import com.baomidou.mybatisplus.spring.service.IService;
-import com.lautung.oa.model.attendance.AttendanceGroup;
-import com.lautung.oa.vo.attendance.AttendanceGroupSaveRequest;
-import com.lautung.oa.vo.attendance.AttendanceGroupUpdateRequest;
-import com.lautung.oa.vo.attendance.AttendanceMemberVo;
+import com.lautung.lingshu.oa.model.attendance.AttendanceGroup;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceGroupSaveRequest;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceGroupUpdateRequest;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceMemberVo;
 
 import java.util.List;
 

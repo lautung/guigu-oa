@@ -1,4 +1,4 @@
-package com.lautung.oa.common.validation;
+package com.lautung.lingshu.oa.common.validation;
 
 import java.util.List;
 import java.util.Objects;

@@ -1,8 +1,8 @@
-package com.lautung.oa.observability;
+package com.lautung.lingshu.oa.observability;
 
-import com.lautung.oa.framework.config.mp.SlowSqlLoggingConfiguration;
-import com.lautung.oa.framework.observability.SlowSqlCollector;
-import com.lautung.oa.framework.observability.SlowSqlLoggingInterceptor;
+import com.lautung.lingshu.oa.framework.config.mp.SlowSqlLoggingConfiguration;
+import com.lautung.lingshu.oa.framework.observability.SlowSqlCollector;
+import com.lautung.lingshu.oa.framework.observability.SlowSqlLoggingInterceptor;
 import org.apache.ibatis.plugin.Interceptor;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;

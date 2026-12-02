@@ -1,6 +1,6 @@
-package com.lautung.oa.auth.mapper;
+package com.lautung.lingshu.oa.auth.mapper;
 
-import com.lautung.oa.model.system.SysUserRole;
+import com.lautung.lingshu.oa.model.system.SysUserRole;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 
 /**

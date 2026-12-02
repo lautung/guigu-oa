@@ -1,6 +1,6 @@
-package com.lautung.oa.audit;
+package com.lautung.lingshu.oa.audit;
 
-import com.lautung.oa.framework.operlog.OperLog;
+import com.lautung.lingshu.oa.framework.operlog.OperLog;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 写方法必须挂 {@link OperLog}，漏挂即红。{@code IndexController} 是登录/续期/退出的传输端点，
  * 不是操作日志材料，显式排除。
  *
- * <p>扫描整个 {@code com.lautung.oa} 的 {@code @RestController}（含依赖 jar），不是维护一份
+ * <p>扫描整个 {@code com.lautung.lingshu.oa} 的 {@code @RestController}（含依赖 jar），不是维护一份
  * 名单：新后台模块落地时，漏注解会在本用例里指名到 controller#method。
  */
 class OperLogCoverageTest {
@@ -69,7 +69,7 @@ class OperLogCoverageTest {
         ClassPathScanningCandidateComponentProvider scanner =
                 new ClassPathScanningCandidateComponentProvider(false);
         scanner.addIncludeFilter(new AnnotationTypeFilter(RestController.class, true, true));
-        Set<BeanDefinition> candidates = scanner.findCandidateComponents("com.lautung.oa");
+        Set<BeanDefinition> candidates = scanner.findCandidateComponents("com.lautung.lingshu.oa");
 
         List<Class<?>> controllers = new ArrayList<>();
         for (BeanDefinition candidate : candidates) {

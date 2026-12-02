@@ -1,10 +1,10 @@
-package com.lautung.oa.auth.service.impl;
+package com.lautung.lingshu.oa.auth.service.impl;
 
-import com.lautung.oa.auth.mapper.SysPostMapper;
-import com.lautung.oa.auth.mapper.SysUserPostMapper;
-import com.lautung.oa.auth.service.SysPostService;
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.model.system.SysPost;
+import com.lautung.lingshu.oa.auth.mapper.SysPostMapper;
+import com.lautung.lingshu.oa.auth.mapper.SysUserPostMapper;
+import com.lautung.lingshu.oa.auth.service.SysPostService;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.model.system.SysPost;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;

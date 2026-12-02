@@ -1,8 +1,8 @@
-package com.lautung.oa.process;
+package com.lautung.lingshu.oa.process;
 
-import com.lautung.oa.model.process.Process;
-import com.lautung.oa.model.process.ProcessRecord;
-import com.lautung.oa.model.process.ProcessTemplate;
+import com.lautung.lingshu.oa.model.process.Process;
+import com.lautung.lingshu.oa.model.process.ProcessRecord;
+import com.lautung.lingshu.oa.model.process.ProcessTemplate;
 
 import java.util.HashMap;
 import java.util.List;
@@ -10,7 +10,7 @@ import java.util.Map;
 
 /**
  * 审批动作与详情：把 oa_process 账本收成合同面字段。
- * 列表行的组装在 {@code com.lautung.oa.process.read.LedgerApprovalListReader}（#181）。
+ * 列表行的组装在 {@code com.lautung.lingshu.oa.process.read.LedgerApprovalListReader}（#181）。
  *
  * <p>动作层（ADR 0068，#287）：账本行的动作类型、文案与写入形状的唯一 owner。
  * {@code action_type} 是已处理白名单（APPROVE/REJECT）与动作语义的唯一判据；

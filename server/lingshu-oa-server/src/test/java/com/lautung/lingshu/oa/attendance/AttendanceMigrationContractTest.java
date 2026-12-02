@@ -1,4 +1,4 @@
-package com.lautung.oa.attendance;
+package com.lautung.lingshu.oa.attendance;
 
 import db.migration.V139__AttendanceSchemaAndMenu;
 import org.flywaydb.core.api.migration.Context;
@@ -15,7 +15,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
 
-import static com.lautung.oa.auth.LoginAuthContractTest.InMemoryRedisConfig;
+import static com.lautung.lingshu.oa.auth.LoginAuthContractTest.InMemoryRedisConfig;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;

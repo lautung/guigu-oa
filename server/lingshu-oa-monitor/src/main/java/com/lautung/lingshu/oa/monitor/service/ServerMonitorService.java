@@ -1,6 +1,6 @@
-package com.lautung.oa.monitor.service;
+package com.lautung.lingshu.oa.monitor.service;
 
-import com.lautung.oa.vo.monitor.ServerMonitorVo;
+import com.lautung.lingshu.oa.vo.monitor.ServerMonitorVo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 

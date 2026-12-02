@@ -1,14 +1,14 @@
-package com.lautung.oa.auth.controller;
+package com.lautung.lingshu.oa.auth.controller;
 
 
-import com.lautung.oa.auth.service.SysMenuService;
-import com.lautung.oa.common.result.Result;
-import com.lautung.oa.framework.operlog.BusinessType;
-import com.lautung.oa.framework.operlog.OperLog;
-import com.lautung.oa.model.system.SysMenu;
-import com.lautung.oa.vo.system.AssginMenuVo;
-import com.lautung.oa.vo.system.SysMenuSaveRequest;
-import com.lautung.oa.vo.system.SysMenuUpdateRequest;
+import com.lautung.lingshu.oa.auth.service.SysMenuService;
+import com.lautung.lingshu.oa.common.result.Result;
+import com.lautung.lingshu.oa.framework.operlog.BusinessType;
+import com.lautung.lingshu.oa.framework.operlog.OperLog;
+import com.lautung.lingshu.oa.model.system.SysMenu;
+import com.lautung.lingshu.oa.vo.system.AssginMenuVo;
+import com.lautung.lingshu.oa.vo.system.SysMenuSaveRequest;
+import com.lautung.lingshu.oa.vo.system.SysMenuUpdateRequest;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;

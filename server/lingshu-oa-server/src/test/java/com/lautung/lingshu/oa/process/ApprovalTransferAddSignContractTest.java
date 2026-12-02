@@ -1,26 +1,26 @@
-package com.lautung.oa.process;
+package com.lautung.lingshu.oa.process;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.jayway.jsonpath.JsonPath;
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.model.process.ProcessRecord;
-import com.lautung.oa.model.process.ProcessTemplate;
-import com.lautung.oa.model.system.SysUser;
-import com.lautung.oa.process.ProcessApprovalSupport.ApprovalActionType;
-import com.lautung.oa.process.attachment.AttachmentService;
-import com.lautung.oa.process.approval.TestApprovalEngine;
-import com.lautung.oa.process.membership.ApprovalMembership;
-import com.lautung.oa.process.membership.ApprovalMembershipResolver;
-import com.lautung.oa.process.read.ApprovalListReader;
-import com.lautung.oa.process.service.Approval;
-import com.lautung.oa.process.service.ApprovalTemplate;
-import com.lautung.oa.security.custom.LoginUserInfoHelper;
-import com.lautung.oa.vo.process.AddSignVo;
-import com.lautung.oa.vo.process.ApprovalVo;
-import com.lautung.oa.vo.process.ProcessFormVo;
-import com.lautung.oa.vo.process.ProcessVo;
-import com.lautung.oa.vo.process.TransferVo;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.model.process.ProcessRecord;
+import com.lautung.lingshu.oa.model.process.ProcessTemplate;
+import com.lautung.lingshu.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.process.ProcessApprovalSupport.ApprovalActionType;
+import com.lautung.lingshu.oa.process.attachment.AttachmentService;
+import com.lautung.lingshu.oa.process.approval.TestApprovalEngine;
+import com.lautung.lingshu.oa.process.membership.ApprovalMembership;
+import com.lautung.lingshu.oa.process.membership.ApprovalMembershipResolver;
+import com.lautung.lingshu.oa.process.read.ApprovalListReader;
+import com.lautung.lingshu.oa.process.service.Approval;
+import com.lautung.lingshu.oa.process.service.ApprovalTemplate;
+import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
+import com.lautung.lingshu.oa.vo.process.AddSignVo;
+import com.lautung.lingshu.oa.vo.process.ApprovalVo;
+import com.lautung.lingshu.oa.vo.process.ProcessFormVo;
+import com.lautung.lingshu.oa.vo.process.ProcessVo;
+import com.lautung.lingshu.oa.vo.process.TransferVo;
 import org.flowable.engine.RepositoryService;
 import org.flowable.engine.RuntimeService;
 import org.flowable.engine.TaskService;
@@ -69,7 +69,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import(com.lautung.oa.support.TestApprovalEngineConfig.class)
+@Import(com.lautung.lingshu.oa.support.TestApprovalEngineConfig.class)
 @Sql({"/auth-contract-schema.sql", "/approval-contract-schema.sql"})
 public class ApprovalTransferAddSignContractTest {
 
@@ -654,7 +654,7 @@ public class ApprovalTransferAddSignContractTest {
         @Bean
         @Primary
         public org.springframework.data.redis.core.RedisTemplate<String, String> redisTemplate() {
-            return new com.lautung.oa.support.InMemoryRedisTemplate();
+            return new com.lautung.lingshu.oa.support.InMemoryRedisTemplate();
         }
     }
 
@@ -673,7 +673,7 @@ public class ApprovalTransferAddSignContractTest {
     }
 
     private ApprovalMembership membership(SysUser user, Long processId) {
-        com.lautung.oa.model.process.Process process =
+        com.lautung.lingshu.oa.model.process.Process process =
                 approval.requireApprovalMember(processId, user);
         return membershipResolver.resolve(user, process);
     }

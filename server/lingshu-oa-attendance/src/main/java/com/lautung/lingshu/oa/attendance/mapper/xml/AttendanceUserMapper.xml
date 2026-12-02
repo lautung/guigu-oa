@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.lautung.oa.attendance.mapper.AttendanceUserMapper">
+<mapper namespace="com.lautung.lingshu.oa.attendance.mapper.AttendanceUserMapper">
 
     <!--
       补卡页成员候选与写权限校验（#281，ADR 0073）。数据范围（ADR 0053/0057）：
@@ -8,7 +8,7 @@
       #{} + <foreach>，禁止 ${}。部门集为空且无本人行时 1 = 0 得零行，不是全部。
       只列启用账号；姓名/用户名包含匹配。排序用户名 + id 决胜，分页/远程搜索稳定。
     -->
-    <select id="selectScopedUsers" resultType="com.lautung.oa.vo.attendance.AttendanceRepairUserVo">
+    <select id="selectScopedUsers" resultType="com.lautung.lingshu.oa.vo.attendance.AttendanceRepairUserVo">
         select u.id,
                u.username,
                u.name,

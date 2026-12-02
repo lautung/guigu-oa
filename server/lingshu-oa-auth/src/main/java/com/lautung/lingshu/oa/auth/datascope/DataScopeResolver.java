@@ -1,18 +1,18 @@
-package com.lautung.oa.auth.datascope;
+package com.lautung.lingshu.oa.auth.datascope;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.lautung.oa.auth.mapper.SysDeptMapper;
-import com.lautung.oa.auth.mapper.SysRoleDeptMapper;
-import com.lautung.oa.auth.mapper.SysRoleMapper;
-import com.lautung.oa.auth.mapper.SysUserMapper;
-import com.lautung.oa.auth.mapper.SysUserRoleMapper;
-import com.lautung.oa.model.system.DataScope;
-import com.lautung.oa.model.system.SysDept;
-import com.lautung.oa.model.system.SysRole;
-import com.lautung.oa.model.system.SysRoleDept;
-import com.lautung.oa.model.system.SysUser;
-import com.lautung.oa.model.system.SysUserRole;
-import com.lautung.oa.security.datascope.DataScopeProvider;
+import com.lautung.lingshu.oa.auth.mapper.SysDeptMapper;
+import com.lautung.lingshu.oa.auth.mapper.SysRoleDeptMapper;
+import com.lautung.lingshu.oa.auth.mapper.SysRoleMapper;
+import com.lautung.lingshu.oa.auth.mapper.SysUserMapper;
+import com.lautung.lingshu.oa.auth.mapper.SysUserRoleMapper;
+import com.lautung.lingshu.oa.model.system.DataScope;
+import com.lautung.lingshu.oa.model.system.SysDept;
+import com.lautung.lingshu.oa.model.system.SysRole;
+import com.lautung.lingshu.oa.model.system.SysRoleDept;
+import com.lautung.lingshu.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.model.system.SysUserRole;
+import com.lautung.lingshu.oa.security.datascope.DataScopeProvider;
 import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashSet;

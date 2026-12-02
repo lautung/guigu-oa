@@ -1,9 +1,9 @@
-package com.lautung.oa.process.membership;
+package com.lautung.lingshu.oa.process.membership;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.lautung.oa.model.process.ProcessRecord;
-import com.lautung.oa.process.ProcessApprovalSupport.ApprovalActionType;
-import com.lautung.oa.process.service.OaProcessRecordService;
+import com.lautung.lingshu.oa.model.process.ProcessRecord;
+import com.lautung.lingshu.oa.process.ProcessApprovalSupport.ApprovalActionType;
+import com.lautung.lingshu.oa.process.service.OaProcessRecordService;
 import org.springframework.stereotype.Service;
 
 /**

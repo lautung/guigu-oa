@@ -1,7 +1,7 @@
-package com.lautung.oa.notice;
+package com.lautung.lingshu.oa.notice;
 
-import com.lautung.oa.auth.LoginAuthContractTest;
-import com.lautung.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
+import com.lautung.lingshu.oa.common.jwt.JwtHelper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

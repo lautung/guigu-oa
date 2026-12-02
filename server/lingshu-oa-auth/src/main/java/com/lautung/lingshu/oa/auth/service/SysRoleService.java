@@ -1,10 +1,10 @@
-package com.lautung.oa.auth.service;
+package com.lautung.lingshu.oa.auth.service;
 
-import com.lautung.oa.model.system.SysRole;
-import com.lautung.oa.vo.system.AssginRoleVo;
-import com.lautung.oa.vo.system.SysDeptOptionVo;
-import com.lautung.oa.vo.system.SysRoleDetailVo;
-import com.lautung.oa.vo.system.SysRoleUserVo;
+import com.lautung.lingshu.oa.model.system.SysRole;
+import com.lautung.lingshu.oa.vo.system.AssginRoleVo;
+import com.lautung.lingshu.oa.vo.system.SysDeptOptionVo;
+import com.lautung.lingshu.oa.vo.system.SysRoleDetailVo;
+import com.lautung.lingshu.oa.vo.system.SysRoleUserVo;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.spring.service.IService;
 

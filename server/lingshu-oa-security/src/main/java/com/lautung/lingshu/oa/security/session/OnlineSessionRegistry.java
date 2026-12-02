@@ -1,6 +1,6 @@
-package com.lautung.oa.security.session;
+package com.lautung.lingshu.oa.security.session;
 
-import com.lautung.oa.model.monitor.OnlineSession;
+import com.lautung.lingshu.oa.model.monitor.OnlineSession;
 
 import java.util.List;
 

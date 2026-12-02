@@ -1,8 +1,8 @@
-package com.lautung.oa.config.service.impl;
+package com.lautung.lingshu.oa.config.service.impl;
 
-import com.lautung.oa.config.mapper.ConfigMapper;
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.model.system.SysConfig;
+import com.lautung.lingshu.oa.config.mapper.ConfigMapper;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.model.system.SysConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.core.RedisTemplate;

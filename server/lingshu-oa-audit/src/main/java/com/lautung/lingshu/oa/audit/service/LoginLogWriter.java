@@ -1,11 +1,11 @@
-package com.lautung.oa.audit.service;
+package com.lautung.lingshu.oa.audit.service;
 
-import com.lautung.oa.audit.entity.SysLoginLog;
-import com.lautung.oa.audit.mapper.LoginUserSnapshot;
-import com.lautung.oa.audit.mapper.LoginUserSnapshotMapper;
-import com.lautung.oa.audit.mapper.SysLoginLogMapper;
-import com.lautung.oa.security.login.UserAgentParser;
-import com.lautung.oa.security.login.LoginEvent;
+import com.lautung.lingshu.oa.audit.entity.SysLoginLog;
+import com.lautung.lingshu.oa.audit.mapper.LoginUserSnapshot;
+import com.lautung.lingshu.oa.audit.mapper.LoginUserSnapshotMapper;
+import com.lautung.lingshu.oa.audit.mapper.SysLoginLogMapper;
+import com.lautung.lingshu.oa.security.login.UserAgentParser;
+import com.lautung.lingshu.oa.security.login.LoginEvent;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 

@@ -1,10 +1,10 @@
-package com.lautung.oa.attendance.service;
+package com.lautung.lingshu.oa.attendance.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.lautung.oa.model.system.DataScope;
-import com.lautung.oa.vo.attendance.AttendanceMonthVo;
-import com.lautung.oa.vo.attendance.AttendanceStatVo;
+import com.lautung.lingshu.oa.model.system.DataScope;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceMonthVo;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceStatVo;
 
 /**
  * 月度考勤统计（#283，ADR 0073 §统计口径）：读时聚合，不落统计表。

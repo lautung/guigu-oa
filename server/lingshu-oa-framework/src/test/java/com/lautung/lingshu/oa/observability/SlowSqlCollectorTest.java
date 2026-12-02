@@ -1,7 +1,7 @@
-package com.lautung.oa.observability;
+package com.lautung.lingshu.oa.observability;
 
-import com.lautung.oa.framework.observability.SlowSqlCollector;
-import com.lautung.oa.framework.observability.SlowSqlCollector.SlowSqlEntry;
+import com.lautung.lingshu.oa.framework.observability.SlowSqlCollector;
+import com.lautung.lingshu.oa.framework.observability.SlowSqlCollector.SlowSqlEntry;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

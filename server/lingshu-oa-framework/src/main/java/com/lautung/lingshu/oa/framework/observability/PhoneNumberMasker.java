@@ -1,4 +1,4 @@
-package com.lautung.oa.framework.observability;
+package com.lautung.lingshu.oa.framework.observability;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;

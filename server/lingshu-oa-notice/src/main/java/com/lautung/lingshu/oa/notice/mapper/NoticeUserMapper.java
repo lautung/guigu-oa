@@ -1,4 +1,4 @@
-package com.lautung.oa.notice.mapper;
+package com.lautung.lingshu.oa.notice.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;

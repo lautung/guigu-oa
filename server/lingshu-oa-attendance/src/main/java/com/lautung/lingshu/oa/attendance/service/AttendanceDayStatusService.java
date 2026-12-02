@@ -1,7 +1,7 @@
-package com.lautung.oa.attendance.service;
+package com.lautung.lingshu.oa.attendance.service;
 
-import com.lautung.oa.vo.attendance.AttendanceDayStatusVo;
-import com.lautung.oa.vo.attendance.AttendanceMonthVo;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceDayStatusVo;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceMonthVo;
 
 import java.time.LocalDate;
 import java.time.YearMonth;

@@ -1,6 +1,6 @@
-package com.lautung.oa.demo;
+package com.lautung.lingshu.oa.demo;
 
-import com.lautung.oa.monitor.job.MonitorJob;
+import com.lautung.lingshu.oa.monitor.job.MonitorJob;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.support.CronExpression;

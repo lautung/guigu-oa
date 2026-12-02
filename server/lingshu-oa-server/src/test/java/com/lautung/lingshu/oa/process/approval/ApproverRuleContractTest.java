@@ -1,4 +1,4 @@
-package com.lautung.oa.process.approval;
+package com.lautung.lingshu.oa.process.approval;
 
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
@@ -58,17 +58,17 @@ class ApproverRuleContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private com.lautung.oa.common.jwt.JwtHelper jwtHelper;
+    private com.lautung.lingshu.oa.common.jwt.JwtHelper jwtHelper;
 
     @Autowired
-    private com.lautung.oa.process.service.ApprovalTemplate approvalTemplate;
+    private com.lautung.lingshu.oa.process.service.ApprovalTemplate approvalTemplate;
 
     @org.springframework.boot.test.context.TestConfiguration
     static class InMemoryRedisConfig {
         @org.springframework.context.annotation.Bean
         @org.springframework.context.annotation.Primary
         public org.springframework.data.redis.core.RedisTemplate<String, String> redisTemplate() {
-            return new com.lautung.oa.support.InMemoryRedisTemplate();
+            return new com.lautung.lingshu.oa.support.InMemoryRedisTemplate();
         }
     }
 
@@ -438,7 +438,7 @@ class ApproverRuleContractTest {
 
     private String sha256Of(String relativePath) throws IOException {
         Path directory = Path.of("target/test-process-definitions").toAbsolutePath();
-        return com.lautung.oa.process.ProcessDefinitionStorage.sha256(directory.resolve(relativePath));
+        return com.lautung.lingshu.oa.process.ProcessDefinitionStorage.sha256(directory.resolve(relativePath));
     }
 
     private List<String> zipEntryNames(String relativePath) throws IOException {

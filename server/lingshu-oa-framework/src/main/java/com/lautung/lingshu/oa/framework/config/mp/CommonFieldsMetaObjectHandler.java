@@ -1,4 +1,4 @@
-package com.lautung.oa.framework.config.mp;
+package com.lautung.lingshu.oa.framework.config.mp;
 
 import com.baomidou.mybatisplus.core.handlers.MetaObjectHandler;
 import org.apache.ibatis.reflection.MetaObject;

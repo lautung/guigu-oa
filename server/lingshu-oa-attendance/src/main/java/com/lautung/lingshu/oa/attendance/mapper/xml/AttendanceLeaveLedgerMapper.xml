@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.lautung.oa.attendance.mapper.AttendanceLeaveLedgerMapper">
+<mapper namespace="com.lautung.lingshu.oa.attendance.mapper.AttendanceLeaveLedgerMapper">
 
     <!--
       后台发放流水（#280，ADR 0073）：join 姓名/当前部门/类型/操作人。
@@ -10,7 +10,7 @@
       本人列 = attendance_leave_ledger.user_id；查询侧只接受 #{} + <foreach>。
       部门集为空且无本人行时 1 = 0 得零行，不是全部。排序：发放时间倒序、id 决胜。
     -->
-    <select id="selectLedgerPage" resultType="com.lautung.oa.vo.attendance.AttendanceLedgerVo">
+    <select id="selectLedgerPage" resultType="com.lautung.lingshu.oa.vo.attendance.AttendanceLedgerVo">
         select l.id,
                l.user_id,
                u.username,
@@ -74,7 +74,7 @@
       - 在途 = 审批中（status=1）请假单 hours；通过后已有扣减流水，不重复扣。
       需要余额的类型全列出（无流水得 0），按 sort_no 排序，停用类型也保留余额视图。
     -->
-    <select id="selectBalances" resultType="com.lautung.oa.vo.attendance.AttendanceLeaveBalanceVo">
+    <select id="selectBalances" resultType="com.lautung.lingshu.oa.vo.attendance.AttendanceLeaveBalanceVo">
         select t.id as leaveTypeId,
                t.name as leaveTypeName,
                t.status as status,

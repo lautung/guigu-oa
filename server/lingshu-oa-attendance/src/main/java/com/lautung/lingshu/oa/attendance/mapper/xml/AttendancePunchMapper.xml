@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.lautung.oa.attendance.mapper.AttendancePunchMapper">
+<mapper namespace="com.lautung.lingshu.oa.attendance.mapper.AttendancePunchMapper">
 
     <!--
       后台打卡记录（#279，ADR 0073）：行形状 join 用户姓名/当前部门与补卡操作人。
@@ -11,7 +11,7 @@
       查询侧只接受参数 #{} + <foreach>，禁止 ${}。部门集为空且无本人行时 1 = 0 得零行，不是全部。
       排序：打卡时间倒序、id 决胜（稳定分页）。
     -->
-    <select id="selectPunchPage" resultType="com.lautung.oa.vo.attendance.AttendancePunchVo">
+    <select id="selectPunchPage" resultType="com.lautung.lingshu.oa.vo.attendance.AttendancePunchVo">
         select p.id,
                p.user_id,
                u.username,
@@ -73,7 +73,7 @@
       存活过滤显式写（ADR 0050）；类型被引用只停用不删除，这里仍带 is_deleted=0。
       同一人同一天最多一条通过/在途单据（重叠提交会被拒），多行时按 id 取最早。
     -->
-    <select id="selectApprovedLeaves" resultType="com.lautung.oa.vo.attendance.AttendanceLeaveSpanVo">
+    <select id="selectApprovedLeaves" resultType="com.lautung.lingshu.oa.vo.attendance.AttendanceLeaveSpanVo">
         select l.id,
                l.start_date,
                l.end_date,

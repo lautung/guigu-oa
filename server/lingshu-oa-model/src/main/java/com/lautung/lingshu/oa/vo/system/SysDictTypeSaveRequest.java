@@ -1,6 +1,6 @@
-package com.lautung.oa.vo.system;
+package com.lautung.lingshu.oa.vo.system;
 
-import com.lautung.oa.model.system.SysDictType;
+import com.lautung.lingshu.oa.model.system.SysDictType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;

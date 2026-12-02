@@ -1,13 +1,13 @@
-package com.lautung.oa.attendance.service;
+package com.lautung.lingshu.oa.attendance.service;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.IService;
-import com.lautung.oa.model.attendance.AttendancePunch;
-import com.lautung.oa.model.system.DataScope;
-import com.lautung.oa.vo.attendance.AttendancePunchQueryVo;
-import com.lautung.oa.vo.attendance.AttendancePunchVo;
-import com.lautung.oa.vo.attendance.AttendanceTodayVo;
+import com.lautung.lingshu.oa.model.attendance.AttendancePunch;
+import com.lautung.lingshu.oa.model.system.DataScope;
+import com.lautung.lingshu.oa.vo.attendance.AttendancePunchQueryVo;
+import com.lautung.lingshu.oa.vo.attendance.AttendancePunchVo;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceTodayVo;
 
 /**
  * 打卡（#279，ADR 0073）：办事侧只读本人（今日状态 + 上班/下班打卡），

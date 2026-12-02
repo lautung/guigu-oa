@@ -1,4 +1,4 @@
-package com.lautung.oa.process.business;
+package com.lautung.lingshu.oa.process.business;
 
 /**
  * 业务域实现的审批回调（ADR 0067，#289）：按 {@link #businessType()} 注册（Spring bean，

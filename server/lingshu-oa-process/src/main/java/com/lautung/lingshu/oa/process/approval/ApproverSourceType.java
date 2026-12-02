@@ -1,4 +1,4 @@
-package com.lautung.oa.process.approval;
+package com.lautung.lingshu.oa.process.approval;
 
 /**
  * 审批人规则的来源类型（ADR 0069）：每节点单选一种。BPMN 写死用户名不是规则类型——

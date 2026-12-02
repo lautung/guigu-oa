@@ -1,6 +1,6 @@
-package com.lautung.oa.process.mapper;
+package com.lautung.lingshu.oa.process.mapper;
 
-import com.lautung.oa.model.process.ProcessAddSignTask;
+import com.lautung.lingshu.oa.model.process.ProcessAddSignTask;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Param;
 

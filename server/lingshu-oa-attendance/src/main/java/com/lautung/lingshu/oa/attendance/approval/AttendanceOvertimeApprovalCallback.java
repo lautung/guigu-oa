@@ -1,10 +1,10 @@
-package com.lautung.oa.attendance.approval;
+package com.lautung.lingshu.oa.attendance.approval;
 
-import com.lautung.oa.attendance.application.AttendanceOvertimeDocumentAdapter;
-import com.lautung.oa.attendance.application.DocumentLifecycle;
-import com.lautung.oa.model.attendance.AttendanceBusinessTypes;
-import com.lautung.oa.process.business.BusinessApprovalCallback;
-import com.lautung.oa.process.business.BusinessApprovalOutcome;
+import com.lautung.lingshu.oa.attendance.application.AttendanceOvertimeDocumentAdapter;
+import com.lautung.lingshu.oa.attendance.application.DocumentLifecycle;
+import com.lautung.lingshu.oa.model.attendance.AttendanceBusinessTypes;
+import com.lautung.lingshu.oa.process.business.BusinessApprovalCallback;
+import com.lautung.lingshu.oa.process.business.BusinessApprovalOutcome;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 

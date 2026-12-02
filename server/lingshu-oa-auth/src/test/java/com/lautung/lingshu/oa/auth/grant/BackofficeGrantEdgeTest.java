@@ -1,9 +1,9 @@
-package com.lautung.oa.auth.grant;
+package com.lautung.lingshu.oa.auth.grant;
 
-import com.lautung.oa.auth.grant.BackofficeGrant.GrantedMenu;
-import com.lautung.oa.auth.grant.BackofficeGrant.Snapshot;
-import com.lautung.oa.auth.mapper.SysMenuMapper;
-import com.lautung.oa.model.system.SysMenu;
+import com.lautung.lingshu.oa.auth.grant.BackofficeGrant.GrantedMenu;
+import com.lautung.lingshu.oa.auth.grant.BackofficeGrant.Snapshot;
+import com.lautung.lingshu.oa.auth.mapper.SysMenuMapper;
+import com.lautung.lingshu.oa.model.system.SysMenu;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

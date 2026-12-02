@@ -1,14 +1,14 @@
-package com.lautung.oa.auth.controller;
+package com.lautung.lingshu.oa.auth.controller;
 
-import com.lautung.oa.auth.service.SysRoleService;
-import com.lautung.oa.common.result.Result;
-import com.lautung.oa.model.system.SysRole;
-import com.lautung.oa.vo.system.AssginRoleVo;
-import com.lautung.oa.vo.system.SysDeptOptionVo;
-import com.lautung.oa.vo.system.SysRoleDetailVo;
-import com.lautung.oa.vo.system.SysRoleQueryVo;
-import com.lautung.oa.vo.system.SysRoleSaveRequest;
-import com.lautung.oa.vo.system.SysRoleUpdateRequest;
+import com.lautung.lingshu.oa.auth.service.SysRoleService;
+import com.lautung.lingshu.oa.common.result.Result;
+import com.lautung.lingshu.oa.model.system.SysRole;
+import com.lautung.lingshu.oa.vo.system.AssginRoleVo;
+import com.lautung.lingshu.oa.vo.system.SysDeptOptionVo;
+import com.lautung.lingshu.oa.vo.system.SysRoleDetailVo;
+import com.lautung.lingshu.oa.vo.system.SysRoleQueryVo;
+import com.lautung.lingshu.oa.vo.system.SysRoleSaveRequest;
+import com.lautung.lingshu.oa.vo.system.SysRoleUpdateRequest;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

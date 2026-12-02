@@ -1,11 +1,11 @@
-package com.lautung.oa.process.attachment;
+package com.lautung.lingshu.oa.process.attachment;
 
-import com.lautung.oa.model.process.Attachment;
-import com.lautung.oa.model.process.Process;
-import com.lautung.oa.model.process.ProcessTemplate;
-import com.lautung.oa.process.membership.ProcessMembershipExtension;
-import com.lautung.oa.process.service.ApprovalTemplate;
-import com.lautung.oa.security.custom.LoginUserInfoHelper;
+import com.lautung.lingshu.oa.model.process.Attachment;
+import com.lautung.lingshu.oa.model.process.Process;
+import com.lautung.lingshu.oa.model.process.ProcessTemplate;
+import com.lautung.lingshu.oa.process.membership.ProcessMembershipExtension;
+import com.lautung.lingshu.oa.process.service.ApprovalTemplate;
+import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
 import com.jayway.jsonpath.JsonPath;
 import tools.jackson.databind.ObjectMapper;
 import org.flowable.engine.HistoryService;
@@ -73,7 +73,7 @@ class AttachmentContractTest {
     private AttachmentService attachmentService;
 
     @Autowired
-    private com.lautung.oa.process.mapper.OaProcessMapper processMapper;
+    private com.lautung.lingshu.oa.process.mapper.OaProcessMapper processMapper;
 
     @Autowired
     private RepositoryService repositoryService;
@@ -420,7 +420,7 @@ class AttachmentContractTest {
         @Bean
         @Primary
         RedisTemplate<String, String> redisTemplate() {
-            return new com.lautung.oa.support.InMemoryRedisTemplate();
+            return new com.lautung.lingshu.oa.support.InMemoryRedisTemplate();
         }
 
         @Bean

@@ -1,12 +1,12 @@
-package com.lautung.oa.process.business;
+package com.lautung.lingshu.oa.process.business;
 
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.model.process.OaBusinessTemplate;
-import com.lautung.oa.process.ProcessStartSupport;
-import com.lautung.oa.process.approval.ApprovalWriter;
-import com.lautung.oa.process.mapper.OaBusinessTemplateMapper;
-import com.lautung.oa.process.service.Approval;
-import com.lautung.oa.vo.process.BusinessApprovalStart;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.model.process.OaBusinessTemplate;
+import com.lautung.lingshu.oa.process.ProcessStartSupport;
+import com.lautung.lingshu.oa.process.approval.ApprovalWriter;
+import com.lautung.lingshu.oa.process.mapper.OaBusinessTemplateMapper;
+import com.lautung.lingshu.oa.process.service.Approval;
+import com.lautung.lingshu.oa.vo.process.BusinessApprovalStart;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 

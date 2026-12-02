@@ -1,4 +1,4 @@
-package com.lautung.oa.security.login;
+package com.lautung.lingshu.oa.security.login;
 
 /**
  * The audit dimension a {@link LoginEvent} belongs to. {@code sys_login_log.event} stores this

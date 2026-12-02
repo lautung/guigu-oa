@@ -1,4 +1,4 @@
-package com.lautung.oa.process.business;
+package com.lautung.lingshu.oa.process.business;
 
 import org.springframework.stereotype.Component;
 

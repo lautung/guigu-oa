@@ -1,7 +1,7 @@
-package com.lautung.oa.audit.login;
+package com.lautung.lingshu.oa.audit.login;
 
-import com.lautung.oa.security.login.LoginAudit;
-import com.lautung.oa.security.login.LoginEvent;
+import com.lautung.lingshu.oa.security.login.LoginAudit;
+import com.lautung.lingshu.oa.security.login.LoginEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

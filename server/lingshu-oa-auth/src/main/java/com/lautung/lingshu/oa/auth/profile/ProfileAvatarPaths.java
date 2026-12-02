@@ -1,4 +1,4 @@
-package com.lautung.oa.auth.profile;
+package com.lautung.lingshu.oa.auth.profile;
 
 /**
  * 头像对象键与同源读端点的唯一构造点（#254）：{@code /info.avatar}、资料读与上传响应

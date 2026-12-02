@@ -1,4 +1,4 @@
-package com.lautung.oa.vo.system;
+package com.lautung.lingshu.oa.vo.system;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;

@@ -1,6 +1,6 @@
-package com.lautung.oa.process.attachment;
+package com.lautung.lingshu.oa.process.attachment;
 
-import com.lautung.oa.model.process.Attachment;
+import com.lautung.lingshu.oa.model.process.Attachment;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 

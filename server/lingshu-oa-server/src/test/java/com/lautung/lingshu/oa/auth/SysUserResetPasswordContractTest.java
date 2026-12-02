@@ -1,4 +1,4 @@
-package com.lautung.oa.auth;
+package com.lautung.lingshu.oa.auth;
 
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
@@ -149,7 +149,7 @@ class SysUserResetPasswordContractTest {
         Map<String, Object> row = onlyOperRow();
         assertEquals("用户·重置密码", row.get("title"));
         assertEquals(2, intValue(row, "business_type"));
-        assertEquals("com.lautung.oa.auth.controller.SysUserController#resetPassword", row.get("method"));
+        assertEquals("com.lautung.lingshu.oa.auth.controller.SysUserController#resetPassword", row.get("method"));
         assertEquals("POST", row.get("request_method"));
         assertEquals(200, intValue(row, "result_code"));
         assertEquals(0, intValue(row, "status"));

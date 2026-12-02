@@ -1,9 +1,9 @@
-package com.lautung.oa.process.controller;
+package com.lautung.lingshu.oa.process.controller;
 
-import com.lautung.oa.model.process.ProcessTemplate;
-import com.lautung.oa.process.ApprovalTemplateSupport;
-import com.lautung.oa.process.controller.api.ProcessController;
-import com.lautung.oa.process.service.OaProcessTemplateService;
+import com.lautung.lingshu.oa.model.process.ProcessTemplate;
+import com.lautung.lingshu.oa.process.ApprovalTemplateSupport;
+import com.lautung.lingshu.oa.process.controller.api.ProcessController;
+import com.lautung.lingshu.oa.process.service.OaProcessTemplateService;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 

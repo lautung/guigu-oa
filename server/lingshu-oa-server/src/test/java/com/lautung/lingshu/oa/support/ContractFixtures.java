@@ -1,4 +1,4 @@
-package com.lautung.oa.support;
+package com.lautung.lingshu.oa.support;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 

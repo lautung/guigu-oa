@@ -1,4 +1,4 @@
-package com.lautung.oa.vo.monitor;
+package com.lautung.lingshu.oa.vo.monitor;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

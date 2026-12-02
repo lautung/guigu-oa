@@ -1,6 +1,6 @@
-package com.lautung.oa.auth.service;
+package com.lautung.lingshu.oa.auth.service;
 
-import com.lautung.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.model.system.SysUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.core.RedisTemplate;

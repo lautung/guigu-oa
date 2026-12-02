@@ -1,11 +1,11 @@
-package com.lautung.oa.monitor;
+package com.lautung.lingshu.oa.monitor;
 
-import com.lautung.oa.auth.LoginAuthContractTest;
-import com.lautung.oa.common.jwt.JwtHelper;
-import com.lautung.oa.model.monitor.SysJobLog;
-import com.lautung.oa.monitor.job.MonitorJob;
-import com.lautung.oa.monitor.mapper.SysJobLogMapper;
-import com.lautung.oa.monitor.service.MonitorJobScheduler;
+import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
+import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.model.monitor.SysJobLog;
+import com.lautung.lingshu.oa.monitor.job.MonitorJob;
+import com.lautung.lingshu.oa.monitor.mapper.SysJobLogMapper;
+import com.lautung.lingshu.oa.monitor.service.MonitorJobScheduler;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

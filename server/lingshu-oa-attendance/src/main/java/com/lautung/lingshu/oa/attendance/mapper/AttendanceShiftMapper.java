@@ -1,7 +1,7 @@
-package com.lautung.oa.attendance.mapper;
+package com.lautung.lingshu.oa.attendance.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.lautung.oa.model.attendance.AttendanceShift;
+import com.lautung.lingshu.oa.model.attendance.AttendanceShift;
 
 /**
  * 班次 Mapper（#278）。表结构由 V139 建立。

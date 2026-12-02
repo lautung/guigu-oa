@@ -1,4 +1,4 @@
-package com.lautung.oa.process;
+package com.lautung.lingshu.oa.process;
 
 import org.junit.jupiter.api.Test;
 import org.w3c.dom.Document;
@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class OaProcessMapperXmlLivenessTest {
 
     private static final String MAPPER_RESOURCE =
-            "/com/lautung/oa/process/mapper/xml/OaProcessMapper.xml";
+            "/com/lautung/lingshu/oa/process/mapper/xml/OaProcessMapper.xml";
     private static final String LIVENESS_FRAGMENT = "approvalRowLiveness";
 
     @Test

@@ -1,7 +1,7 @@
-package com.lautung.oa.audit;
+package com.lautung.lingshu.oa.audit;
 
-import com.lautung.oa.auth.LoginAuthContractTest;
-import com.lautung.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
+import com.lautung.lingshu.oa.common.jwt.JwtHelper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -401,7 +401,7 @@ class OperLogQueryContractTest {
         jdbcTemplate.update("INSERT INTO sys_oper_log (id, title, business_type, method, request_method, "
                         + "oper_id, oper_name, dept_id, dept_name, oper_url, oper_ip, oper_param, result_code, "
                         + "result_message, status, error_msg, cost_time, create_time) "
-                        + "VALUES (?, ?, ?, 'com.lautung.oa.Sample#write', 'POST', ?, ?, ?, ?, "
+                        + "VALUES (?, ?, ?, 'com.lautung.lingshu.oa.Sample#write', 'POST', ?, ?, ?, ?, "
                         + "'/admin/system/sample/write', '127.0.0.1', ?, ?, ?, ?, ?, 3, ?)",
                 id, title, businessType, operId, operName, deptId, deptName,
                 operParam, resultCode, resultMessage, status, errorMsg, createTime);

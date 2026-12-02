@@ -1,9 +1,9 @@
-package com.lautung.oa.auth;
+package com.lautung.lingshu.oa.auth;
 
-import com.lautung.oa.auth.service.SysRoleService;
-import com.lautung.oa.auth.service.SysUserRoleService;
-import com.lautung.oa.model.system.SysUserRole;
-import com.lautung.oa.vo.system.AssginRoleVo;
+import com.lautung.lingshu.oa.auth.service.SysRoleService;
+import com.lautung.lingshu.oa.auth.service.SysUserRoleService;
+import com.lautung.lingshu.oa.model.system.SysUserRole;
+import com.lautung.lingshu.oa.vo.system.AssginRoleVo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

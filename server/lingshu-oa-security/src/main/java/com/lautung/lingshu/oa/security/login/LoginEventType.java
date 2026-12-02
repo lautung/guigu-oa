@@ -1,4 +1,4 @@
-package com.lautung.oa.security.login;
+package com.lautung.lingshu.oa.security.login;
 
 /**
  * The four things worth remembering about a login attempt. The numeric {@code status} is what

@@ -1,4 +1,4 @@
-package com.lautung.oa.notice.image;
+package com.lautung.lingshu.oa.notice.image;
 
 /**
  * 公告图片的对象存储端口（ADR 0055）：默认实现是 {@link S3NoticeImageStore}（现有私有桶的

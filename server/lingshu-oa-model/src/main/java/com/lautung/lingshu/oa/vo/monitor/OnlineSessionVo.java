@@ -1,7 +1,7 @@
-package com.lautung.oa.vo.monitor;
+package com.lautung.lingshu.oa.vo.monitor;
 
-import com.lautung.oa.model.monitor.OnlineSession;
-import com.lautung.oa.model.monitor.SessionTime;
+import com.lautung.lingshu.oa.model.monitor.OnlineSession;
+import com.lautung.lingshu.oa.model.monitor.SessionTime;
 import lombok.Data;
 
 import java.io.Serializable;

@@ -1,8 +1,8 @@
-package com.lautung.oa.audit.entity;
+package com.lautung.lingshu.oa.audit.entity;
 
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
-import com.lautung.oa.framework.config.mp.CommonFieldsMetaObjectHandler;
+import com.lautung.lingshu.oa.framework.config.mp.CommonFieldsMetaObjectHandler;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.apache.ibatis.reflection.MetaObject;
 import org.apache.ibatis.reflection.SystemMetaObject;

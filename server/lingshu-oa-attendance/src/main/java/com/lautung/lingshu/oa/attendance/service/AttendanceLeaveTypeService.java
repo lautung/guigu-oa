@@ -1,9 +1,9 @@
-package com.lautung.oa.attendance.service;
+package com.lautung.lingshu.oa.attendance.service;
 
 import com.baomidou.mybatisplus.spring.service.IService;
-import com.lautung.oa.model.attendance.AttendanceLeaveType;
-import com.lautung.oa.vo.attendance.AttendanceLeaveTypeSaveRequest;
-import com.lautung.oa.vo.attendance.AttendanceLeaveTypeUpdateRequest;
+import com.lautung.lingshu.oa.model.attendance.AttendanceLeaveType;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceLeaveTypeSaveRequest;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceLeaveTypeUpdateRequest;
 
 /**
  * 假期类型 CRUD（#280，ADR 0073）：类型被流水与请假单引用后只能停用不删除；

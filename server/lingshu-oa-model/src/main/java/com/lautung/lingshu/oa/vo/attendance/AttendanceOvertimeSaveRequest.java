@@ -1,7 +1,7 @@
-package com.lautung.oa.vo.attendance;
+package com.lautung.lingshu.oa.vo.attendance;
 
-import com.lautung.oa.model.attendance.AttendanceApplyStatus;
-import com.lautung.oa.model.attendance.AttendanceOvertime;
+import com.lautung.lingshu.oa.model.attendance.AttendanceApplyStatus;
+import com.lautung.lingshu.oa.model.attendance.AttendanceOvertime;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;

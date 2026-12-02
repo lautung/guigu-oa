@@ -1,15 +1,15 @@
-package com.lautung.oa.audit.service;
+package com.lautung.lingshu.oa.audit.service;
 
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.lautung.oa.audit.entity.SysLoginLog;
-import com.lautung.oa.audit.mapper.SysLoginLogMapper;
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.model.system.DataScope;
-import com.lautung.oa.security.login.LoginAttemptLimiter;
-import com.lautung.oa.vo.system.SysLoginLogQueryVo;
+import com.lautung.lingshu.oa.audit.entity.SysLoginLog;
+import com.lautung.lingshu.oa.audit.mapper.SysLoginLogMapper;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.model.system.DataScope;
+import com.lautung.lingshu.oa.security.login.LoginAttemptLimiter;
+import com.lautung.lingshu.oa.vo.system.SysLoginLogQueryVo;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;

@@ -1,4 +1,4 @@
-package com.lautung.oa.auth;
+package com.lautung.lingshu.oa.auth;
 
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;

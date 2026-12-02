@@ -1,8 +1,8 @@
-package com.lautung.oa.auth.service;
+package com.lautung.lingshu.oa.auth.service;
 
 import com.baomidou.mybatisplus.spring.service.IService;
-import com.lautung.oa.model.system.SysDept;
-import com.lautung.oa.vo.system.SysUserOptionVo;
+import com.lautung.lingshu.oa.model.system.SysDept;
+import com.lautung.lingshu.oa.vo.system.SysUserOptionVo;
 
 import java.util.List;
 

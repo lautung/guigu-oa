@@ -1,7 +1,7 @@
-package com.lautung.oa.config.service;
+package com.lautung.lingshu.oa.config.service;
 
 import com.baomidou.mybatisplus.spring.service.IService;
-import com.lautung.oa.model.system.SysConfig;
+import com.lautung.lingshu.oa.model.system.SysConfig;
 
 /**
  * 参数服务（#252）：CRUD、内置项保护、缓存写后失效与手动刷新。

@@ -1,4 +1,4 @@
-package com.lautung.oa.security.config;
+package com.lautung.lingshu.oa.security.config;
 
 public final class PublicApiPaths {
 

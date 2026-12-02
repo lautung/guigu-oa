@@ -1,4 +1,4 @@
-package com.lautung.oa.vo.notice;
+package com.lautung.lingshu.oa.vo.notice;
 
 import lombok.Data;
 

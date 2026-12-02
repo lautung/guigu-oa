@@ -1,7 +1,7 @@
-package com.lautung.oa.auth.service;
+package com.lautung.lingshu.oa.auth.service;
 
-import com.lautung.oa.auth.grant.BackofficeGrant;
-import com.lautung.oa.security.custom.LoginUserInfoHelper;
+import com.lautung.lingshu.oa.auth.grant.BackofficeGrant;
+import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 

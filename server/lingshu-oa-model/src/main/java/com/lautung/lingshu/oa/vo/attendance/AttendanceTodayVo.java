@@ -1,4 +1,4 @@
-package com.lautung.oa.vo.attendance;
+package com.lautung.lingshu.oa.vo.attendance;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -12,7 +12,7 @@ import java.time.LocalTime;
  *
  * <p>时刻一律服务器时间；上班卡取最早、下班卡取最晚（有补卡行时取最新补卡行）。
  * 未打卡的槽位为 {@code null}。{@code dayType} 取值见
- * {@link com.lautung.oa.model.attendance.AttendanceDayType}。
+ * {@link com.lautung.lingshu.oa.model.attendance.AttendanceDayType}。
  */
 @Data
 @Schema(description = "今日打卡状态")

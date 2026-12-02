@@ -1,6 +1,6 @@
-package com.lautung.oa.process.cc;
+package com.lautung.lingshu.oa.process.cc;
 
-import com.lautung.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.model.system.SysUser;
 
 import java.util.List;
 

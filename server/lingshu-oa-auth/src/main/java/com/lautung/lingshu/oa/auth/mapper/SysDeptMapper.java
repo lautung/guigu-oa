@@ -1,7 +1,7 @@
-package com.lautung.oa.auth.mapper;
+package com.lautung.lingshu.oa.auth.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.lautung.oa.model.system.SysDept;
+import com.lautung.lingshu.oa.model.system.SysDept;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 

@@ -1,7 +1,7 @@
-package com.lautung.oa.attendance.application;
+package com.lautung.lingshu.oa.attendance.application;
 
-import com.lautung.oa.model.attendance.AttendanceApplyStatus;
-import com.lautung.oa.vo.process.BusinessApprovalSummary;
+import com.lautung.lingshu.oa.model.attendance.AttendanceApplyStatus;
+import com.lautung.lingshu.oa.vo.process.BusinessApprovalSummary;
 
 import java.util.Date;
 

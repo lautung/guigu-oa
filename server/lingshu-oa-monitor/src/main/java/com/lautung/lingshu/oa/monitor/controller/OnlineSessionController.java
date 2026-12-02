@@ -1,13 +1,13 @@
-package com.lautung.oa.monitor.controller;
+package com.lautung.lingshu.oa.monitor.controller;
 
-import com.lautung.oa.common.result.Result;
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.framework.operlog.BusinessType;
-import com.lautung.oa.framework.operlog.OperLog;
-import com.lautung.oa.monitor.service.OnlineSessionService;
-import com.lautung.oa.security.custom.LoginUserInfoHelper;
-import com.lautung.oa.security.session.OnlineSessionRegistry;
-import com.lautung.oa.vo.monitor.OnlineSessionQueryVo;
+import com.lautung.lingshu.oa.common.result.Result;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.framework.operlog.BusinessType;
+import com.lautung.lingshu.oa.framework.operlog.OperLog;
+import com.lautung.lingshu.oa.monitor.service.OnlineSessionService;
+import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
+import com.lautung.lingshu.oa.security.session.OnlineSessionRegistry;
+import com.lautung.lingshu.oa.vo.monitor.OnlineSessionQueryVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;

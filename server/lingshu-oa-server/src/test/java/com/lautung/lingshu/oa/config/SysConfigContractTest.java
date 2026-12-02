@@ -1,10 +1,10 @@
-package com.lautung.oa.config;
+package com.lautung.lingshu.oa.config;
 
 import com.jayway.jsonpath.JsonPath;
-import com.lautung.oa.auth.LoginAuthContractTest;
-import com.lautung.oa.common.jwt.JwtHelper;
-import com.lautung.oa.config.service.ConfigReader;
-import com.lautung.oa.support.InMemoryRedisTemplate;
+import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
+import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.config.service.ConfigReader;
+import com.lautung.lingshu.oa.support.InMemoryRedisTemplate;
 import db.migration.V127__SysConfigSchemaAndMenu;
 import org.flywaydb.core.api.migration.Context;
 import org.junit.jupiter.api.AfterEach;

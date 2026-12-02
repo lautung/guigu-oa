@@ -1,4 +1,4 @@
-package com.lautung.oa.model.process;
+package com.lautung.lingshu.oa.model.process;
 
 import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;

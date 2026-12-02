@@ -1,4 +1,4 @@
-package com.lautung.oa.model.system;
+package com.lautung.lingshu.oa.model.system;
 
 import java.util.Collections;
 import java.util.LinkedHashSet;

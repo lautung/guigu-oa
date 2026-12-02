@@ -1,6 +1,6 @@
-package com.lautung.oa.model.process;
+package com.lautung.lingshu.oa.model.process;
 
-import com.lautung.oa.model.base.BaseEntity;
+import com.lautung.lingshu.oa.model.base.BaseEntity;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -9,8 +9,8 @@ import lombok.Data;
 /**
  * 加签任务（ADR 0068，#288）：与引擎任务配对的待处理行，加签不注入 BPMN。
  * 类型与状态的取值语义见
- * {@link com.lautung.oa.process.ProcessApprovalSupport.AddSignType} /
- * {@link com.lautung.oa.process.ProcessApprovalSupport.AddSignStatus}。
+ * {@link com.lautung.lingshu.oa.process.ProcessApprovalSupport.AddSignType} /
+ * {@link com.lautung.lingshu.oa.process.ProcessApprovalSupport.AddSignStatus}。
  */
 @Data
 @Schema(description = "ProcessAddSignTask")

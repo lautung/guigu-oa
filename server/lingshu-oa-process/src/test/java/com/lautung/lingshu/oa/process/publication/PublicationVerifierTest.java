@@ -1,9 +1,9 @@
-package com.lautung.oa.process.publication;
+package com.lautung.lingshu.oa.process.publication;
 
-import com.lautung.oa.model.process.ProcessTemplate;
-import com.lautung.oa.model.process.ProcessTemplatePublication;
-import com.lautung.oa.process.ProcessDefinitionStorage;
-import com.lautung.oa.process.deployment.ProcessDeploymentEngine;
+import com.lautung.lingshu.oa.model.process.ProcessTemplate;
+import com.lautung.lingshu.oa.model.process.ProcessTemplatePublication;
+import com.lautung.lingshu.oa.process.ProcessDefinitionStorage;
+import com.lautung.lingshu.oa.process.deployment.ProcessDeploymentEngine;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

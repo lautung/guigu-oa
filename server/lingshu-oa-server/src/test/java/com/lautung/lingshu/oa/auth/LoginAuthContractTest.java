@@ -1,4 +1,4 @@
-package com.lautung.oa.auth;
+package com.lautung.lingshu.oa.auth;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,13 +15,13 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import com.lautung.oa.auth.service.SysUserService;
-import com.lautung.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.auth.service.SysUserService;
+import com.lautung.lingshu.oa.model.system.SysUser;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
-import com.lautung.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.common.jwt.JwtHelper;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 
@@ -748,7 +748,7 @@ public class LoginAuthContractTest {
         @Primary
         public RedisTemplate<String, String> redisTemplate() {
             // 值/hash/TTL/SCAN 共用一份实现（ADR 0060 起认证请求会走会话节流与登记列举）。
-            return new com.lautung.oa.support.InMemoryRedisTemplate();
+            return new com.lautung.lingshu.oa.support.InMemoryRedisTemplate();
         }
 
         @Bean

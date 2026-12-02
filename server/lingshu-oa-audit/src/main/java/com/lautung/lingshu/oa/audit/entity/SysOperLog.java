@@ -1,4 +1,4 @@
-package com.lautung.oa.audit.entity;
+package com.lautung.lingshu.oa.audit.entity;
 
 import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;

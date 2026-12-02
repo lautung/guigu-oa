@@ -1,6 +1,6 @@
-package com.lautung.oa.auth;
+package com.lautung.lingshu.oa.auth;
 
-import com.lautung.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.common.jwt.JwtHelper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;

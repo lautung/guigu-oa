@@ -1,4 +1,4 @@
-package com.lautung.oa.auth.register;
+package com.lautung.lingshu.oa.auth.register;
 
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;

@@ -1,4 +1,4 @@
-package com.lautung.oa.notice.config;
+package com.lautung.lingshu.oa.notice.config;
 
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.context.annotation.Configuration;
@@ -10,6 +10,6 @@ import org.springframework.context.annotation.Configuration;
  * 没有对应实体，也就不继承 {@code BaseMapper}。
  */
 @Configuration
-@MapperScan(basePackages = "com.lautung.oa.notice.mapper")
+@MapperScan(basePackages = "com.lautung.lingshu.oa.notice.mapper")
 public class NoticeMapperConfiguration {
 }

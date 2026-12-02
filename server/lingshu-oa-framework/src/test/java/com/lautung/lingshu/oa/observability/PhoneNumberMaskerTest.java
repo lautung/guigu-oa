@@ -1,6 +1,6 @@
-package com.lautung.oa.observability;
+package com.lautung.lingshu.oa.observability;
 
-import com.lautung.oa.framework.observability.PhoneNumberMasker;
+import com.lautung.lingshu.oa.framework.observability.PhoneNumberMasker;
 
 import org.junit.jupiter.api.Test;
 

@@ -1,6 +1,6 @@
-package com.lautung.oa.auth.datascope;
+package com.lautung.lingshu.oa.auth.datascope;
 
-import com.lautung.oa.model.system.DataScope;
+import com.lautung.lingshu.oa.model.system.DataScope;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashSet;

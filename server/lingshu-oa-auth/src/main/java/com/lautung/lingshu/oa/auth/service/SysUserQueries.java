@@ -1,9 +1,9 @@
-package com.lautung.oa.auth.service;
+package com.lautung.lingshu.oa.auth.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.lautung.oa.model.system.DataScope;
-import com.lautung.oa.model.system.SysUser;
-import com.lautung.oa.vo.system.SysUserQueryVo;
+import com.lautung.lingshu.oa.model.system.DataScope;
+import com.lautung.lingshu.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.vo.system.SysUserQueryVo;
 import org.springframework.util.StringUtils;
 
 import java.util.List;

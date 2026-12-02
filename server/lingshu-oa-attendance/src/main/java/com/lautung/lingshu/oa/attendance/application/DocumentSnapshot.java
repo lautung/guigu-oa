@@ -1,6 +1,6 @@
-package com.lautung.oa.attendance.application;
+package com.lautung.lingshu.oa.attendance.application;
 
-import com.lautung.oa.model.attendance.AttendanceApplyStatus;
+import com.lautung.lingshu.oa.model.attendance.AttendanceApplyStatus;
 
 /**
  * 单据最小视图（#294，ADR 0075）：生命周期 module 只认标识、申请人与状态；

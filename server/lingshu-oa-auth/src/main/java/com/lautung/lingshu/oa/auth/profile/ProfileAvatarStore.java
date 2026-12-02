@@ -1,4 +1,4 @@
-package com.lautung.oa.auth.profile;
+package com.lautung.lingshu.oa.auth.profile;
 
 /**
  * 头像的对象存储端口（#254）：默认实现是 {@link S3ProfileAvatarStore}（现有私有桶的

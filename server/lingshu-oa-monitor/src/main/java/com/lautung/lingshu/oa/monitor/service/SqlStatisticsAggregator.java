@@ -1,7 +1,7 @@
-package com.lautung.oa.monitor.service;
+package com.lautung.lingshu.oa.monitor.service;
 
-import com.lautung.oa.framework.observability.SlowSqlCollector.SlowSqlEntry;
-import com.lautung.oa.vo.monitor.SqlStatementStatVo;
+import com.lautung.lingshu.oa.framework.observability.SlowSqlCollector.SlowSqlEntry;
+import com.lautung.lingshu.oa.vo.monitor.SqlStatementStatVo;
 
 import java.util.ArrayList;
 import java.util.Comparator;

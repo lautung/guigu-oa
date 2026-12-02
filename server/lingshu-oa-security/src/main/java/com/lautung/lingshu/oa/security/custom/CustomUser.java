@@ -1,6 +1,6 @@
-package com.lautung.oa.security.custom;
+package com.lautung.lingshu.oa.security.custom;
 
-import com.lautung.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.model.system.SysUser;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.User;
 

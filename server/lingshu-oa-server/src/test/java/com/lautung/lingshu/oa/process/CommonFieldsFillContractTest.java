@@ -1,7 +1,7 @@
-package com.lautung.oa.process;
+package com.lautung.lingshu.oa.process;
 
-import com.lautung.oa.model.process.Process;
-import com.lautung.oa.process.mapper.OaProcessMapper;
+import com.lautung.lingshu.oa.model.process.Process;
+import com.lautung.lingshu.oa.process.mapper.OaProcessMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

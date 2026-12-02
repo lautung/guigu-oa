@@ -1,15 +1,15 @@
-package com.lautung.oa.auth.service.impl;
+package com.lautung.lingshu.oa.auth.service.impl;
 
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.model.system.SysDept;
-import com.lautung.oa.model.system.SysUser;
-import com.lautung.oa.auth.mapper.SysDeptMapper;
-import com.lautung.oa.auth.mapper.SysUserMapper;
-import com.lautung.oa.auth.service.SysPostService;
-import com.lautung.oa.auth.service.SysUserPostService;
-import com.lautung.oa.auth.service.SysUserService;
-import com.lautung.oa.security.custom.LoginUserInfoHelper;
-import com.lautung.oa.vo.system.SysUserDetailVo;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.model.system.SysDept;
+import com.lautung.lingshu.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.auth.mapper.SysDeptMapper;
+import com.lautung.lingshu.oa.auth.mapper.SysUserMapper;
+import com.lautung.lingshu.oa.auth.service.SysPostService;
+import com.lautung.lingshu.oa.auth.service.SysUserPostService;
+import com.lautung.lingshu.oa.auth.service.SysUserService;
+import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
+import com.lautung.lingshu.oa.vo.system.SysUserDetailVo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;

@@ -1,4 +1,4 @@
-package com.lautung.oa.storage;
+package com.lautung.lingshu.oa.storage;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.ConfigurationProperties;

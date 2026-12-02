@@ -1,6 +1,6 @@
-package com.lautung.oa.framework.config.mp;
+package com.lautung.lingshu.oa.framework.config.mp;
 
-import com.lautung.oa.framework.page.PageWindow;
+import com.lautung.lingshu.oa.framework.page.PageWindow;
 import com.baomidou.mybatisplus.core.handlers.MetaObjectHandler;
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor;
@@ -10,8 +10,8 @@ import org.springframework.context.annotation.Configuration;
 /**
  * MyBatis-Plus 的通用装配：分页拦截器与公共字段处理器。
  *
- * <p>Mapper 注册下沉到各域模块（{@code com.lautung.oa.auth.config.AuthMapperConfiguration}、
- * {@code com.lautung.oa.process.config.ProcessMapperConfiguration}）：framework 不再知道任何域包。
+ * <p>Mapper 注册下沉到各域模块（{@code com.lautung.lingshu.oa.auth.config.AuthMapperConfiguration}、
+ * {@code com.lautung.lingshu.oa.process.config.ProcessMapperConfiguration}）：framework 不再知道任何域包。
  */
 @Configuration
 public class MybatisPlusConfig {

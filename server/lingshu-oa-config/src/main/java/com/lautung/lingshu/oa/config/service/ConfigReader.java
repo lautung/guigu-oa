@@ -1,4 +1,4 @@
-package com.lautung.oa.config.service;
+package com.lautung.lingshu.oa.config.service;
 
 /**
  * 参数的只读端口（#252，ADR 0062）：下游（#253 的注册开关等）按接口取值，

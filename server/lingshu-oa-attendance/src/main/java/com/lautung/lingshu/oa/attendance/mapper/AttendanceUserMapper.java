@@ -1,9 +1,9 @@
-package com.lautung.oa.attendance.mapper;
+package com.lautung.lingshu.oa.attendance.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.lautung.oa.model.system.DataScope;
-import com.lautung.oa.model.system.SysUser;
-import com.lautung.oa.vo.attendance.AttendanceRepairUserVo;
+import com.lautung.lingshu.oa.model.system.DataScope;
+import com.lautung.lingshu.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceRepairUserVo;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;

@@ -1,12 +1,12 @@
-package com.lautung.oa.vo.process;
+package com.lautung.lingshu.oa.vo.process;
 
-import com.lautung.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.model.system.SysUser;
 
 import java.util.List;
 
 /**
  * 业务审批发起命令（ADR 0067，#289）：业务域经
- * {@code com.lautung.oa.process.business.BusinessApprovalStarter} 提交。
+ * {@code com.lautung.lingshu.oa.process.business.BusinessApprovalStarter} 提交。
  *
  * @param applicant      发起人（业务域从自己的会话解析）
  * @param businessType   业务类型（值域 {@code <域>.<单据>}，如 hr.transfer）；必须已注册回调

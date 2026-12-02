@@ -1,10 +1,10 @@
-package com.lautung.oa.process.service;
+package com.lautung.lingshu.oa.process.service;
 
-import com.lautung.oa.model.process.ProcessApproverRule;
-import com.lautung.oa.model.process.ProcessTemplate;
-import com.lautung.oa.process.cc.CarbonCopyRecipient;
-import com.lautung.oa.process.publication.BpmnUserTasks;
-import com.lautung.oa.vo.process.ApproverRuleRequest;
+import com.lautung.lingshu.oa.model.process.ProcessApproverRule;
+import com.lautung.lingshu.oa.model.process.ProcessTemplate;
+import com.lautung.lingshu.oa.process.cc.CarbonCopyRecipient;
+import com.lautung.lingshu.oa.process.publication.BpmnUserTasks;
+import com.lautung.lingshu.oa.vo.process.ApproverRuleRequest;
 
 import java.util.List;
 

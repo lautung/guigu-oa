@@ -1,11 +1,11 @@
-package com.lautung.oa.observability;
+package com.lautung.lingshu.oa.observability;
 
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.LoggerContext;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.classic.util.LogbackMDCAdapter;
 import ch.qos.logback.core.OutputStreamAppender;
-import com.lautung.oa.framework.observability.PhoneNumberMaskingCustomizer;
+import com.lautung.lingshu.oa.framework.observability.PhoneNumberMaskingCustomizer;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.logging.logback.StructuredLogEncoder;
 import org.springframework.core.env.Environment;

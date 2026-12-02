@@ -1,10 +1,10 @@
-package com.lautung.oa.dict.service.impl;
+package com.lautung.lingshu.oa.dict.service.impl;
 
-import com.lautung.oa.dict.mapper.DictDataMapper;
-import com.lautung.oa.dict.mapper.DictTypeMapper;
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.model.system.SysDictData;
-import com.lautung.oa.model.system.SysDictType;
+import com.lautung.lingshu.oa.dict.mapper.DictDataMapper;
+import com.lautung.lingshu.oa.dict.mapper.DictTypeMapper;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.model.system.SysDictData;
+import com.lautung.lingshu.oa.model.system.SysDictType;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;

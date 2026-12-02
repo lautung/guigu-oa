@@ -1,14 +1,14 @@
-package com.lautung.oa.process.controller;
+package com.lautung.lingshu.oa.process.controller;
 
-import com.lautung.oa.model.process.ProcessTemplate;
-import com.lautung.oa.model.process.ProcessType;
-import com.lautung.oa.process.service.OaProcessTemplateService;
-import com.lautung.oa.process.service.OaProcessTypeService;
-import com.lautung.oa.common.result.Result;
-import com.lautung.oa.vo.process.ProcessTemplateSaveRequest;
-import com.lautung.oa.vo.process.ProcessTemplateUpdateRequest;
-import com.lautung.oa.vo.process.ProcessTypeSaveRequest;
-import com.lautung.oa.vo.process.ProcessTypeUpdateRequest;
+import com.lautung.lingshu.oa.model.process.ProcessTemplate;
+import com.lautung.lingshu.oa.model.process.ProcessType;
+import com.lautung.lingshu.oa.process.service.OaProcessTemplateService;
+import com.lautung.lingshu.oa.process.service.OaProcessTypeService;
+import com.lautung.lingshu.oa.common.result.Result;
+import com.lautung.lingshu.oa.vo.process.ProcessTemplateSaveRequest;
+import com.lautung.lingshu.oa.vo.process.ProcessTemplateUpdateRequest;
+import com.lautung.lingshu.oa.vo.process.ProcessTypeSaveRequest;
+import com.lautung.lingshu.oa.vo.process.ProcessTypeUpdateRequest;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

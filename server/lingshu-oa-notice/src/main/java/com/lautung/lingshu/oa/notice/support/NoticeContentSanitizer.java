@@ -1,4 +1,4 @@
-package com.lautung.oa.notice.support;
+package com.lautung.lingshu.oa.notice.support;
 
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;

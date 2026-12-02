@@ -1,14 +1,14 @@
-package com.lautung.oa.auth.controller;
+package com.lautung.lingshu.oa.auth.controller;
 
-import com.lautung.oa.auth.service.SysPostService;
-import com.lautung.oa.common.result.Result;
-import com.lautung.oa.framework.operlog.BusinessType;
-import com.lautung.oa.framework.operlog.OperLog;
-import com.lautung.oa.framework.page.PageWindow;
-import com.lautung.oa.model.system.SysPost;
-import com.lautung.oa.vo.system.SysPostQueryVo;
-import com.lautung.oa.vo.system.SysPostSaveRequest;
-import com.lautung.oa.vo.system.SysPostUpdateRequest;
+import com.lautung.lingshu.oa.auth.service.SysPostService;
+import com.lautung.lingshu.oa.common.result.Result;
+import com.lautung.lingshu.oa.framework.operlog.BusinessType;
+import com.lautung.lingshu.oa.framework.operlog.OperLog;
+import com.lautung.lingshu.oa.framework.page.PageWindow;
+import com.lautung.lingshu.oa.model.system.SysPost;
+import com.lautung.lingshu.oa.vo.system.SysPostQueryVo;
+import com.lautung.lingshu.oa.vo.system.SysPostSaveRequest;
+import com.lautung.lingshu.oa.vo.system.SysPostUpdateRequest;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;

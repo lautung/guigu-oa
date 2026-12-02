@@ -1,4 +1,4 @@
-package com.lautung.oa.security.address;
+package com.lautung.lingshu.oa.security.address;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

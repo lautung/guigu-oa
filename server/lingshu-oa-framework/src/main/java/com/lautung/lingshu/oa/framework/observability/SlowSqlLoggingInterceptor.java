@@ -1,4 +1,4 @@
-package com.lautung.oa.framework.observability;
+package com.lautung.lingshu.oa.framework.observability;
 
 import org.apache.ibatis.executor.Executor;
 import org.apache.ibatis.mapping.MappedStatement;

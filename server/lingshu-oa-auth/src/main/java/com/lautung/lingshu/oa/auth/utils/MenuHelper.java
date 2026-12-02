@@ -1,6 +1,6 @@
-package com.lautung.oa.auth.utils;
+package com.lautung.lingshu.oa.auth.utils;
 
-import com.lautung.oa.model.system.SysMenu;
+import com.lautung.lingshu.oa.model.system.SysMenu;
 
 import java.util.ArrayList;
 import java.util.List;

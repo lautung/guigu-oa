@@ -1,4 +1,4 @@
-package com.lautung.oa.security.custom;
+package com.lautung.lingshu.oa.security.custom;
 
 public final class AccountStatus {
 

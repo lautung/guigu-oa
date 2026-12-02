@@ -1,16 +1,16 @@
-package com.lautung.oa.attendance.calendar;
+package com.lautung.lingshu.oa.attendance.calendar;
 
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
-import com.lautung.oa.attendance.mapper.AttendanceGroupMapper;
-import com.lautung.oa.attendance.mapper.AttendanceGroupMemberMapper;
-import com.lautung.oa.attendance.mapper.AttendanceHolidayMapper;
-import com.lautung.oa.attendance.mapper.AttendanceShiftMapper;
-import com.lautung.oa.model.attendance.AttendanceDayType;
-import com.lautung.oa.model.attendance.AttendanceGroup;
-import com.lautung.oa.model.attendance.AttendanceGroupMember;
-import com.lautung.oa.model.attendance.AttendanceHoliday;
-import com.lautung.oa.model.attendance.AttendanceShift;
+import com.lautung.lingshu.oa.attendance.mapper.AttendanceGroupMapper;
+import com.lautung.lingshu.oa.attendance.mapper.AttendanceGroupMemberMapper;
+import com.lautung.lingshu.oa.attendance.mapper.AttendanceHolidayMapper;
+import com.lautung.lingshu.oa.attendance.mapper.AttendanceShiftMapper;
+import com.lautung.lingshu.oa.model.attendance.AttendanceDayType;
+import com.lautung.lingshu.oa.model.attendance.AttendanceGroup;
+import com.lautung.lingshu.oa.model.attendance.AttendanceGroupMember;
+import com.lautung.lingshu.oa.model.attendance.AttendanceHoliday;
+import com.lautung.lingshu.oa.model.attendance.AttendanceShift;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -65,7 +65,7 @@ class AttendanceCalendarTest {
         // 纯单测没有 MyBatis 上下文：手工初始化实体列缓存，让生产代码里的 LambdaQueryWrapper 可构建。
         MapperBuilderAssistant assistant =
                 new MapperBuilderAssistant(new MybatisConfiguration(), "attendanceCalendarTest");
-        assistant.setCurrentNamespace("com.lautung.oa.attendance.calendar.AttendanceCalendarTest");
+        assistant.setCurrentNamespace("com.lautung.lingshu.oa.attendance.calendar.AttendanceCalendarTest");
         TableInfoHelper.initTableInfo(assistant, AttendanceGroupMember.class);
         TableInfoHelper.initTableInfo(assistant, AttendanceGroup.class);
         TableInfoHelper.initTableInfo(assistant, AttendanceShift.class);

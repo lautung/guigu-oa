@@ -1,8 +1,8 @@
-package com.lautung.oa.attendance.mapper;
+package com.lautung.lingshu.oa.attendance.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.lautung.oa.model.attendance.AttendanceGroupMember;
-import com.lautung.oa.vo.attendance.AttendanceMemberVo;
+import com.lautung.lingshu.oa.model.attendance.AttendanceGroupMember;
+import com.lautung.lingshu.oa.vo.attendance.AttendanceMemberVo;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 

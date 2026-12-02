@@ -1,28 +1,28 @@
-package com.lautung.oa.process;
+package com.lautung.lingshu.oa.process;
 
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.model.process.Process;
-import com.lautung.oa.model.process.ProcessRecord;
-import com.lautung.oa.model.process.ProcessTemplate;
-import com.lautung.oa.model.system.SysUser;
-import com.lautung.oa.process.attachment.TestAttachmentObjectStore;
-import com.lautung.oa.process.approval.TestApprovalEngine;
-import com.lautung.oa.process.business.BusinessApprovalCallback;
-import com.lautung.oa.process.business.BusinessApprovalOutcome;
-import com.lautung.oa.process.business.BusinessApprovalReader;
-import com.lautung.oa.process.business.BusinessApprovalStarter;
-import com.lautung.oa.process.mapper.OaProcessMapper;
-import com.lautung.oa.process.read.ApprovalListReader;
-import com.lautung.oa.process.service.Approval;
-import com.lautung.oa.process.service.ApprovalTemplate;
-import com.lautung.oa.support.InMemoryRedisTemplate;
-import com.lautung.oa.vo.process.AddSignVo;
-import com.lautung.oa.vo.process.ApprovalVo;
-import com.lautung.oa.vo.process.BusinessApprovalStart;
-import com.lautung.oa.vo.process.BusinessApprovalSummary;
-import com.lautung.oa.vo.process.ProcessFormVo;
-import com.lautung.oa.vo.process.ProcessQueryVo;
-import com.lautung.oa.vo.process.ProcessVo;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.model.process.Process;
+import com.lautung.lingshu.oa.model.process.ProcessRecord;
+import com.lautung.lingshu.oa.model.process.ProcessTemplate;
+import com.lautung.lingshu.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.process.attachment.TestAttachmentObjectStore;
+import com.lautung.lingshu.oa.process.approval.TestApprovalEngine;
+import com.lautung.lingshu.oa.process.business.BusinessApprovalCallback;
+import com.lautung.lingshu.oa.process.business.BusinessApprovalOutcome;
+import com.lautung.lingshu.oa.process.business.BusinessApprovalReader;
+import com.lautung.lingshu.oa.process.business.BusinessApprovalStarter;
+import com.lautung.lingshu.oa.process.mapper.OaProcessMapper;
+import com.lautung.lingshu.oa.process.read.ApprovalListReader;
+import com.lautung.lingshu.oa.process.service.Approval;
+import com.lautung.lingshu.oa.process.service.ApprovalTemplate;
+import com.lautung.lingshu.oa.support.InMemoryRedisTemplate;
+import com.lautung.lingshu.oa.vo.process.AddSignVo;
+import com.lautung.lingshu.oa.vo.process.ApprovalVo;
+import com.lautung.lingshu.oa.vo.process.BusinessApprovalStart;
+import com.lautung.lingshu.oa.vo.process.BusinessApprovalSummary;
+import com.lautung.lingshu.oa.vo.process.ProcessFormVo;
+import com.lautung.lingshu.oa.vo.process.ProcessQueryVo;
+import com.lautung.lingshu.oa.vo.process.ProcessVo;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.flowable.engine.HistoryService;
 import org.flowable.engine.RepositoryService;
@@ -71,7 +71,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 @SpringBootTest
 @ActiveProfiles("test")
-@Import(com.lautung.oa.support.TestApprovalEngineConfig.class)
+@Import(com.lautung.lingshu.oa.support.TestApprovalEngineConfig.class)
 @Sql({"/auth-contract-schema.sql", "/approval-contract-schema.sql", "/business-approval-contract-schema.sql"})
 public class BusinessApprovalContractTest {
 

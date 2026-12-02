@@ -1,4 +1,4 @@
-package com.lautung.oa.auth.register;
+package com.lautung.lingshu.oa.auth.register;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

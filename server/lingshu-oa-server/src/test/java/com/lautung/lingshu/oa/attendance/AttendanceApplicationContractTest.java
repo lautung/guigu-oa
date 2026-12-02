@@ -1,15 +1,15 @@
-package com.lautung.oa.attendance;
+package com.lautung.lingshu.oa.attendance;
 
-import com.lautung.oa.auth.LoginAuthContractTest;
-import com.lautung.oa.common.jwt.JwtHelper;
-import com.lautung.oa.model.process.ProcessTemplate;
-import com.lautung.oa.model.attendance.AttendanceApplyStatus;
-import com.lautung.oa.model.system.SysUser;
-import com.lautung.oa.process.business.BusinessApprovalOutcome;
-import com.lautung.oa.attendance.approval.AttendanceLeaveApprovalCallback;
-import com.lautung.oa.process.service.Approval;
-import com.lautung.oa.process.service.ApprovalTemplate;
-import com.lautung.oa.vo.process.ApprovalVo;
+import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
+import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.model.process.ProcessTemplate;
+import com.lautung.lingshu.oa.model.attendance.AttendanceApplyStatus;
+import com.lautung.lingshu.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.process.business.BusinessApprovalOutcome;
+import com.lautung.lingshu.oa.attendance.approval.AttendanceLeaveApprovalCallback;
+import com.lautung.lingshu.oa.process.service.Approval;
+import com.lautung.lingshu.oa.process.service.ApprovalTemplate;
+import com.lautung.lingshu.oa.vo.process.ApprovalVo;
 import org.flowable.engine.RepositoryService;
 import org.flowable.engine.TaskService;
 import org.junit.jupiter.api.AfterEach;

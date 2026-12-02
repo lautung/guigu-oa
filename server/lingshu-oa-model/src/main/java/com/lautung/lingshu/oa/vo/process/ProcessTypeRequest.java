@@ -1,6 +1,6 @@
-package com.lautung.oa.vo.process;
+package com.lautung.lingshu.oa.vo.process;
 
-import com.lautung.oa.model.process.ProcessType;
+import com.lautung.lingshu.oa.model.process.ProcessType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
 import lombok.Data;

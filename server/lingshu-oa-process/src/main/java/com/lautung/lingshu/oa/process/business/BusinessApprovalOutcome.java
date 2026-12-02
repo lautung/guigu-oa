@@ -1,4 +1,4 @@
-package com.lautung.oa.process.business;
+package com.lautung.lingshu.oa.process.business;
 
 /**
  * 业务审批终态三分类（ADR 0067，#289）：process 侧只讲这三类，{@code oa_process.status}

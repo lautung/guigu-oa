@@ -1,4 +1,4 @@
-package com.lautung.oa.storage.image;
+package com.lautung.lingshu.oa.storage.image;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;

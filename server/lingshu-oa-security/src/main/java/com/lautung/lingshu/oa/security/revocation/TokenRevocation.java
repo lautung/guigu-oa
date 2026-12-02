@@ -1,4 +1,4 @@
-package com.lautung.oa.security.revocation;
+package com.lautung.lingshu.oa.security.revocation;
 
 /** Remembers turned-in session ids so their access and refresh tokens stop authenticating. */
 public interface TokenRevocation {

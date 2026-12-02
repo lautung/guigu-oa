@@ -1,4 +1,4 @@
-package com.lautung.oa.auth.profile;
+package com.lautung.lingshu.oa.auth.profile;
 
 /**
  * 头像读出的字节与 Content-Type（#254）：类型按魔数识别，不信任对象元数据，

@@ -1,7 +1,7 @@
-package com.lautung.oa.auth;
+package com.lautung.lingshu.oa.auth;
 
 import com.jayway.jsonpath.JsonPath;
-import com.lautung.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.common.jwt.JwtHelper;
 import db.migration.V123__SysDeptMenu;
 import org.flywaydb.core.api.migration.Context;
 import org.junit.jupiter.api.AfterEach;

@@ -1,6 +1,6 @@
-package com.lautung.oa.security.response;
+package com.lautung.lingshu.oa.security.response;
 
-import com.lautung.oa.common.result.ResultCodeEnum;
+import com.lautung.lingshu.oa.common.result.ResultCodeEnum;
 
 /**
  * 认证家族失败（#145 起 HTTP 401 + 业务码；ADR 0037 续期同族）：只有两种——

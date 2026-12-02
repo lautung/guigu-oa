@@ -1,4 +1,4 @@
-package com.lautung.oa.dict.cache;
+package com.lautung.lingshu.oa.dict.cache;
 
 /**
  * 字典缓存键的唯一构造点（#251，ADR 0062）：{@code dict:<dictType>}。

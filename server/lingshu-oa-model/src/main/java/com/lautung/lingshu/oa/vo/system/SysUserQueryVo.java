@@ -1,6 +1,6 @@
 //
 //
-package com.lautung.oa.vo.system;
+package com.lautung.lingshu.oa.vo.system;
 
 
 import lombok.Data;

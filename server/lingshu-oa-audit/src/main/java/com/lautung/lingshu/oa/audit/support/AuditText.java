@@ -1,4 +1,4 @@
-package com.lautung.oa.audit.support;
+package com.lautung.lingshu.oa.audit.support;
 
 /**
  * 审计字段的截断（ADR 0054）：{@code oper_param}/{@code error_msg} 2000 字符、

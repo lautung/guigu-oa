@@ -1,8 +1,8 @@
-package com.lautung.oa.model.system;
+package com.lautung.lingshu.oa.model.system;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.lautung.oa.model.base.BaseEntity;
+import com.lautung.lingshu.oa.model.base.BaseEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 

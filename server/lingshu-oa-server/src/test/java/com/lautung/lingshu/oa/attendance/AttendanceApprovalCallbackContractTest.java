@@ -1,9 +1,9 @@
-package com.lautung.oa.attendance;
+package com.lautung.lingshu.oa.attendance;
 
-import com.lautung.oa.attendance.approval.AttendanceLeaveApprovalCallback;
-import com.lautung.oa.attendance.approval.AttendanceOvertimeApprovalCallback;
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.process.business.BusinessApprovalOutcome;
+import com.lautung.lingshu.oa.attendance.approval.AttendanceLeaveApprovalCallback;
+import com.lautung.lingshu.oa.attendance.approval.AttendanceOvertimeApprovalCallback;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.process.business.BusinessApprovalOutcome;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,7 +19,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Map;
 
-import static com.lautung.oa.auth.LoginAuthContractTest.InMemoryRedisConfig;
+import static com.lautung.lingshu.oa.auth.LoginAuthContractTest.InMemoryRedisConfig;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;

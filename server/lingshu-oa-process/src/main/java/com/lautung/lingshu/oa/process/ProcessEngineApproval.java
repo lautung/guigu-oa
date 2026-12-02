@@ -1,6 +1,6 @@
-package com.lautung.oa.process;
+package com.lautung.lingshu.oa.process;
 
-import com.lautung.oa.framework.page.PageWindow;
+import com.lautung.lingshu.oa.framework.page.PageWindow;
 import org.flowable.bpmn.model.BpmnModel;
 import org.flowable.bpmn.model.EndEvent;
 import org.flowable.bpmn.model.FlowNode;

@@ -1,4 +1,4 @@
-package com.lautung.oa.vo.attendance;
+package com.lautung.lingshu.oa.vo.attendance;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -10,7 +10,7 @@ import java.time.LocalTime;
 /**
  * 逐日推导结果（#281，ADR 0073）：后台下钻与办事考勤记录页共用。
  *
- * <p>{@code status} 取 {@link com.lautung.oa.model.attendance.AttendanceDayStatus}
+ * <p>{@code status} 取 {@link com.lautung.lingshu.oa.model.attendance.AttendanceDayStatus}
  * 的九枚举之一；未到下班时刻且缺槽位时为空且 {@code pending=true}（「未打卡」）；
  * 未来日期与未加入考勤组也为空。{@code clockInTime}/{@code clockOutTime} 是槽位
  * 有效时刻：有补卡行取最新一条补卡行，否则上班最早网页行/下班最晚网页行。

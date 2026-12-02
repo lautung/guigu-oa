@@ -1,4 +1,4 @@
-package com.lautung.oa.model.attendance;
+package com.lautung.lingshu.oa.model.attendance;
 
 /**
  * 逐日状态类型（#279，ADR 0073）：工作日判定与页面展示共用一套编号。

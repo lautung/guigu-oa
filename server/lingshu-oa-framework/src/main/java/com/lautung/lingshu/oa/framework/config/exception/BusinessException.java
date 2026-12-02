@@ -1,6 +1,6 @@
-package com.lautung.oa.framework.config.exception;
+package com.lautung.lingshu.oa.framework.config.exception;
 
-import com.lautung.oa.common.result.ResultCodeEnum;
+import com.lautung.lingshu.oa.common.result.ResultCodeEnum;
 import lombok.Data;
 
 @Data

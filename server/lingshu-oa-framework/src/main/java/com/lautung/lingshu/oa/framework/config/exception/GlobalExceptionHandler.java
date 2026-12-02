@@ -1,7 +1,7 @@
-package com.lautung.oa.framework.config.exception;
+package com.lautung.lingshu.oa.framework.config.exception;
 
-import com.lautung.oa.common.result.Result;
-import com.lautung.oa.common.validation.ValidationMessages;
+import com.lautung.lingshu.oa.common.result.Result;
+import com.lautung.lingshu.oa.common.validation.ValidationMessages;
 import org.springframework.security.access.AccessDeniedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

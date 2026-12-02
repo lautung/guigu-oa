@@ -1,6 +1,6 @@
-package com.lautung.oa.process.approval;
+package com.lautung.lingshu.oa.process.approval;
 
-import com.lautung.oa.process.membership.MembershipEvidence;
+import com.lautung.lingshu.oa.process.membership.MembershipEvidence;
 
 import java.util.Date;
 import java.util.List;

@@ -1,8 +1,8 @@
-package com.lautung.oa.auth.service;
+package com.lautung.lingshu.oa.auth.service;
 
-import com.lautung.oa.model.system.DataScope;
-import com.lautung.oa.vo.system.SysUserQueryVo;
-import com.lautung.oa.vo.system.UserImportResultVo;
+import com.lautung.lingshu.oa.model.system.DataScope;
+import com.lautung.lingshu.oa.vo.system.SysUserQueryVo;
+import com.lautung.lingshu.oa.vo.system.UserImportResultVo;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.OutputStream;

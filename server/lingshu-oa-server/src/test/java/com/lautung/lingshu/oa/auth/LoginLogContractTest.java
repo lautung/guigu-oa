@@ -1,9 +1,9 @@
-package com.lautung.oa.auth;
+package com.lautung.lingshu.oa.auth;
 
-import com.lautung.oa.security.login.LoginAttemptLimiter;
-import com.lautung.oa.security.login.LoginAttemptPolicy;
-import com.lautung.oa.security.login.LoginAudit;
-import com.lautung.oa.security.login.RedisLoginAttemptLimiter;
+import com.lautung.lingshu.oa.security.login.LoginAttemptLimiter;
+import com.lautung.lingshu.oa.security.login.LoginAttemptPolicy;
+import com.lautung.lingshu.oa.security.login.LoginAudit;
+import com.lautung.lingshu.oa.security.login.RedisLoginAttemptLimiter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

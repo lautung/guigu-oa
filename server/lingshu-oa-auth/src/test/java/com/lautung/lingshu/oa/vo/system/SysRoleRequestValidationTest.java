@@ -1,6 +1,6 @@
-package com.lautung.oa.vo.system;
+package com.lautung.lingshu.oa.vo.system;
 
-import com.lautung.oa.model.system.SysRole;
+import com.lautung.lingshu.oa.model.system.SysRole;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;

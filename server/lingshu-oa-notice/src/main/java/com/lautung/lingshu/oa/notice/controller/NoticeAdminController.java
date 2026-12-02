@@ -1,16 +1,16 @@
-package com.lautung.oa.notice.controller;
+package com.lautung.lingshu.oa.notice.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.lautung.oa.common.result.Result;
-import com.lautung.oa.framework.operlog.BusinessType;
-import com.lautung.oa.framework.operlog.OperLog;
-import com.lautung.oa.notice.service.NoticeImageService;
-import com.lautung.oa.notice.service.NoticeService;
-import com.lautung.oa.security.custom.LoginUserInfoHelper;
-import com.lautung.oa.vo.notice.NoticeAdminDetailVo;
-import com.lautung.oa.vo.notice.NoticeAdminListVo;
-import com.lautung.oa.vo.notice.NoticeImageVo;
-import com.lautung.oa.vo.notice.NoticeRequest;
+import com.lautung.lingshu.oa.common.result.Result;
+import com.lautung.lingshu.oa.framework.operlog.BusinessType;
+import com.lautung.lingshu.oa.framework.operlog.OperLog;
+import com.lautung.lingshu.oa.notice.service.NoticeImageService;
+import com.lautung.lingshu.oa.notice.service.NoticeService;
+import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
+import com.lautung.lingshu.oa.vo.notice.NoticeAdminDetailVo;
+import com.lautung.lingshu.oa.vo.notice.NoticeAdminListVo;
+import com.lautung.lingshu.oa.vo.notice.NoticeImageVo;
+import com.lautung.lingshu.oa.vo.notice.NoticeRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

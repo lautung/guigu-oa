@@ -1,4 +1,4 @@
-package com.lautung.oa.vo.notice;
+package com.lautung.lingshu.oa.vo.notice;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;

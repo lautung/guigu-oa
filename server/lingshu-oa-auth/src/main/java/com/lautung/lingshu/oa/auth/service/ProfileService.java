@@ -1,11 +1,11 @@
-package com.lautung.oa.auth.service;
+package com.lautung.lingshu.oa.auth.service;
 
-import com.lautung.oa.auth.profile.ProfileAvatarContent;
-import com.lautung.oa.auth.profile.ProfileAvatarPaths;
-import com.lautung.oa.model.system.SysUser;
-import com.lautung.oa.vo.system.ProfileAvatarVo;
-import com.lautung.oa.vo.system.ProfileUpdateRequest;
-import com.lautung.oa.vo.system.ProfileVo;
+import com.lautung.lingshu.oa.auth.profile.ProfileAvatarContent;
+import com.lautung.lingshu.oa.auth.profile.ProfileAvatarPaths;
+import com.lautung.lingshu.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.vo.system.ProfileAvatarVo;
+import com.lautung.lingshu.oa.vo.system.ProfileUpdateRequest;
+import com.lautung.lingshu.oa.vo.system.ProfileVo;
 import org.springframework.web.multipart.MultipartFile;
 
 /**

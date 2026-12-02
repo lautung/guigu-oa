@@ -1,16 +1,16 @@
-package com.lautung.oa.notice.service;
+package com.lautung.lingshu.oa.notice.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.lautung.oa.framework.config.exception.BusinessException;
-import com.lautung.oa.model.notice.Notice;
-import com.lautung.oa.model.notice.NoticeImage;
-import com.lautung.oa.notice.image.NoticeImageContent;
-import com.lautung.oa.notice.image.NoticeImageStore;
-import com.lautung.oa.notice.image.NoticeImageTypes;
-import com.lautung.oa.notice.mapper.NoticeImageMapper;
-import com.lautung.oa.notice.mapper.NoticeMapper;
-import com.lautung.oa.vo.notice.NoticeImageVo;
+import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.model.notice.Notice;
+import com.lautung.lingshu.oa.model.notice.NoticeImage;
+import com.lautung.lingshu.oa.notice.image.NoticeImageContent;
+import com.lautung.lingshu.oa.notice.image.NoticeImageStore;
+import com.lautung.lingshu.oa.notice.image.NoticeImageTypes;
+import com.lautung.lingshu.oa.notice.mapper.NoticeImageMapper;
+import com.lautung.lingshu.oa.notice.mapper.NoticeMapper;
+import com.lautung.lingshu.oa.vo.notice.NoticeImageVo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;

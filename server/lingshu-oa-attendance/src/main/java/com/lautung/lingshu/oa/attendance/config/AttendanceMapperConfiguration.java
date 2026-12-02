@@ -1,7 +1,7 @@
-package com.lautung.oa.attendance.config;
+package com.lautung.lingshu.oa.attendance.config;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.lautung.oa.attendance.service.AttendanceClock;
+import com.lautung.lingshu.oa.attendance.service.AttendanceClock;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
  * 测试替换该类型即可固定/推进时间。
  */
 @Configuration
-@MapperScan(basePackages = "com.lautung.oa.attendance.mapper", markerInterface = BaseMapper.class)
+@MapperScan(basePackages = "com.lautung.lingshu.oa.attendance.mapper", markerInterface = BaseMapper.class)
 public class AttendanceMapperConfiguration {
 
     @Bean

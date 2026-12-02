@@ -1,4 +1,4 @@
-package com.lautung.oa.attendance.application;
+package com.lautung.lingshu.oa.attendance.application;
 
 /**
  * 单据写请求的文本规范化（#294，ADR 0075）：两个适配器共用这一份，避免第四次复制。
