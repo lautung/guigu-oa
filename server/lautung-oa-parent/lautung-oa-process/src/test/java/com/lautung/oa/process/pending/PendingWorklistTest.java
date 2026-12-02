@@ -156,6 +156,69 @@ class PendingWorklistTest {
     }
 
     @Test
+    void pendingHandlerNamesSnapshotOverloadDoesNotReadEngine() {
+        // #301：写路径交进自己已取的任务快照，投影不得为此再读一次引擎。
+        engine.currentTasks("instance-1", List.of(
+                new ApprovalEngine.CurrentTask("task-a", "alice", List.of("bob"))));
+        when(userService.getUserByUserName("alice")).thenReturn(user(3L, "alice", "张三"));
+        when(userService.getUserByUserName("bob")).thenReturn(null);
+        engine.currentTasksCalls = 0;
+
+        List<String> names = worklist().pendingHandlerNames(
+                process(42L, "instance-1"),
+                List.of(new ApprovalEngine.CurrentTask("task-a", "alice", List.of("bob"))));
+
+        assertIterableEquals(List.of("张三", "bob"), names);
+        assertEquals(0, engine.currentTasksCalls, "快照路径不得读引擎");
+    }
+
+    @Test
+    void handlersSnapshotOverloadDoesNotReadEngine() {
+        signEvidence.pending.add(
+                new PendingSignTaskEvidence.SignTaskSnapshot(9001L, 42L, "task-a", "BEFORE", 5L, date(1)));
+        engine.currentTasksCalls = 0;
+
+        List<HandlerEntry> handlers = worklist().handlers(
+                process(42L, "instance-1"),
+                List.of(new ApprovalEngine.CurrentTask("task-a", "alice")));
+
+        assertEquals(2, handlers.size());
+        assertEquals(0, engine.currentTasksCalls, "快照路径不得读引擎");
+    }
+
+    @Test
+    void nullSnapshotIsTreatedAsEmptyAndNeverFallsBackToEngine() {
+        // null 与空列表同义：调用方已取、结果为空；不回落到读引擎。
+        engine.currentTasks("instance-1", List.of(
+                new ApprovalEngine.CurrentTask("task-a", "alice")));
+        when(userService.getUserByUserName("alice")).thenReturn(user(3L, "alice", "张三"));
+        engine.currentTasksCalls = 0;
+
+        assertIterableEquals(List.of(), worklist().pendingHandlerNames(process(42L, "instance-1"), null));
+        assertIterableEquals(List.of(),
+                worklist().pendingHandlerNames(process(42L, "instance-1"), List.of()));
+        assertEquals(0, engine.currentTasksCalls, "null/空快照不得读引擎");
+        assertTrue(worklist().handlers(process(42L, "instance-1"), null).isEmpty());
+    }
+
+    @Test
+    void nullSnapshotStillReadsAddSignFacts() {
+        // null 快照只表示「引擎侧没有当前任务」：加签任务事实照常按审批读取。
+        signEvidence.pending.add(
+                new PendingSignTaskEvidence.SignTaskSnapshot(9001L, 42L, "gone-task", "BEFORE", 5L, date(1)));
+        when(userService.listByIds(anyList())).thenReturn(List.of(user(5L, "dave", "Dave")));
+        engine.currentTasksCalls = 0;
+
+        List<HandlerEntry> handlers = worklist().handlers(process(42L, "instance-1"), null);
+
+        assertEquals(1, handlers.size());
+        assertEquals(HandlerEntry.Source.ADD_SIGN, handlers.get(0).source());
+        assertEquals(0, engine.currentTasksCalls);
+        assertIterableEquals(List.of("Dave"),
+                worklist().pendingHandlerNames(process(42L, "instance-1"), null));
+    }
+
+    @Test
     void pendingSynthesizesThreeSourcesAndSortsWithinTheWindow() {
         SysUser alice = user(3L, "alice", "小艾");
         engine.pendingTasks(3, List.of(
@@ -400,6 +463,8 @@ class PendingWorklistTest {
         private long pendingCount;
         private int lastFirstResult;
         private int lastMaxResults;
+        /** currentTasks 被调用次数（#301）：快照路径不得读引擎。 */
+        private int currentTasksCalls;
 
         void pendingTasks(long total, List<PendingTask> tasks) {
             this.pendingCount = total;
@@ -459,6 +524,7 @@ class PendingWorklistTest {
 
         @Override
         public List<CurrentTask> currentTasks(String processInstanceId) {
+            currentTasksCalls++;
             return currentByInstance.getOrDefault(processInstanceId, List.of());
         }
     }

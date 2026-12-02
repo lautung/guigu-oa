@@ -4,6 +4,7 @@ import com.lautung.oa.framework.config.exception.BusinessException;
 import com.lautung.oa.model.process.ProcessRecord;
 import com.lautung.oa.model.process.ProcessTemplate;
 import com.lautung.oa.model.system.SysUser;
+import com.lautung.oa.process.approval.TestApprovalEngine;
 import com.lautung.oa.process.read.ApprovalListReader;
 import com.lautung.oa.process.service.Approval;
 import com.lautung.oa.process.service.ApprovalTemplate;
@@ -92,11 +93,15 @@ public class ApprovalActionContractTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private TestApprovalEngine testApprovalEngine;
+
     @BeforeEach
     public void deployPublishedTemplateEngineDefinition() throws Exception {
         LoginUserInfoHelper.removeUserId();
         LoginUserInfoHelper.removeUsername();
         clearEngineInstances();
+        testApprovalEngine.reset();
         repositoryService.createProcessDefinitionQuery()
                 .processDefinitionKey("approvalTwoStep")
                 .list()
@@ -371,6 +376,27 @@ public class ApprovalActionContractTest {
             // MockMvc 登录链的限流/会话读写在进程内完成（与 LoginAuthContractTest 同款夹具）。
             return new com.lautung.oa.support.InMemoryRedisTemplate();
         }
+
+        /** 引擎探针（#301）：催办只读一次引擎，读次数在写路径上断言。 */
+        @Bean
+        @Primary
+        public TestApprovalEngine testApprovalEngine(
+                com.lautung.oa.process.approval.FlowableApprovalEngine delegate, JdbcTemplate jdbcTemplate) {
+            return new TestApprovalEngine(delegate, jdbcTemplate);
+        }
+    }
+
+    @Test
+    public void urgeReadsCurrentTasksOncePerRequest() {
+        // #301：催办本来只读一次（没有前置引擎读），本票不得让它回归。
+        SysUser alice = user(2L, "alice", "小艾");
+        approval.startUp(alice, publishedLeaveForm());
+        Long processId = started(alice).getRecords().get(0).getId();
+        testApprovalEngine.resetCurrentTasksCalls();
+
+        approval.urge(alice, processId);
+
+        assertEquals(1, testApprovalEngine.currentTasksCalls(), "催办只读一次引擎");
     }
 
     // ---- 夹具与 helpers（与 ApprovalContractTest 同款形状） ----

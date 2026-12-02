@@ -236,6 +236,18 @@ public class PendingWorklist {
         return handlers(process.getId(), process.getProcessInstanceId());
     }
 
+    /**
+     * 处理人事实的快照重载（#301）：调用方已经取到引擎当前任务时交进来复用，本方法不再读引擎。
+     * {@code null} 与空列表同义——都表示「已取、结果为空」，不回落到读引擎。语义与
+     * {@link #handlers(Process)} 完全一致。
+     */
+    public List<HandlerEntry> handlers(Process process, List<ApprovalEngine.CurrentTask> currentTasks) {
+        if (process == null) {
+            return List.of();
+        }
+        return handlers(process.getId(), currentTasks);
+    }
+
     private List<HandlerEntry> handlers(Long processId, String processInstanceId) {
         if (processId == null) {
             return List.of();
@@ -243,6 +255,17 @@ public class PendingWorklist {
         List<ApprovalEngine.CurrentTask> currentTasks = StringUtils.hasText(processInstanceId)
                 ? approvalEngine.currentTasks(processInstanceId)
                 : List.of();
+        return handlers(processId, currentTasks);
+    }
+
+    /**
+     * 取数之后的唯一核心（#301）：读引擎的门只有 {@link #handlers(Long, String)} 一个，
+     * 快照路径与自取路径都落到这里，批次标记与加签事实的合并因此只有一份。
+     */
+    private List<HandlerEntry> handlers(Long processId, List<ApprovalEngine.CurrentTask> currentTasks) {
+        if (processId == null) {
+            return List.of();
+        }
         List<ApprovalEngine.CurrentTask> validTasks = currentTasks == null
                 ? List.of()
                 : currentTasks.stream()
@@ -315,7 +338,20 @@ public class PendingWorklist {
         if (process == null) {
             return List.of();
         }
-        return pendingHandlerNames(process.getId(), process.getProcessInstanceId());
+        return pendingHandlerNames(handlers(process.getId(), process.getProcessInstanceId()));
+    }
+
+    /**
+     * 待处理名单显示名的快照重载（#301）：写路径已取到引擎当前任务时交进来复用，本方法不再
+     * 读引擎。{@code null} 与空列表同义，都表示「引擎侧已取、没有当前任务」——加签任务事实
+     * 仍按审批照常读取，只是引擎条目为空。语义与 {@link #pendingHandlerNames(Process)} 相同。
+     */
+    public List<String> pendingHandlerNames(
+            Process process, List<ApprovalEngine.CurrentTask> currentTasks) {
+        if (process == null) {
+            return List.of();
+        }
+        return pendingHandlerNames(handlers(process.getId(), currentTasks));
     }
 
     /**
@@ -323,7 +359,10 @@ public class PendingWorklist {
      * 构造 {@code Process} 壳，也不把 VO 类型带进本包。语义与 {@link #pendingHandlerNames(Process)} 相同。
      */
     public List<String> pendingHandlerNames(Long processId, String processInstanceId) {
-        List<HandlerEntry> handlers = handlers(processId, processInstanceId);
+        return pendingHandlerNames(handlers(processId, processInstanceId));
+    }
+
+    private List<String> pendingHandlerNames(List<HandlerEntry> handlers) {
         if (handlers.isEmpty()) {
             return List.of();
         }

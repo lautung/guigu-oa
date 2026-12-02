@@ -1263,6 +1263,35 @@ public class ApprovalContractTest {
     }
 
     @Test
+    public void startUpReadsCurrentTasksOncePerRequest() {
+        // #301：发起只读一次引擎——取任务 id 与等待文案共用同一份快照。
+        SysUser alice = user(2L, "alice", "小艾");
+        testApprovalEngine.resetCurrentTasksCalls();
+
+        approval.startUp(alice, publishedLeaveForm());
+
+        assertEquals(1, testApprovalEngine.currentTasksCalls(), "发起写路径只读一次引擎");
+        assertEquals("等待张三审批", started(alice).getRecords().get(0).getDescription());
+    }
+
+    @Test
+    public void approveReadsCurrentTasksOnceBeforeAndOnceAfterTheEngineWrite() {
+        // #301：处理审批的授权读在引擎写之前，姓名投影必须在写之后，两次不合并；
+        // 断言写那一刻恰好读过 1 次，防止为了凑「每请求一次」把授权挪到写之后。
+        SysUser alice = user(2L, "alice", "小艾");
+        SysUser zhangsan = user(3L, "zhangsan", "张三");
+
+        approval.startUp(alice, publishedLeaveForm());
+        ProcessVo pending = pending(zhangsan).getRecords().get(0);
+        testApprovalEngine.resetCurrentTasksCalls();
+
+        approval.approve(zhangsan, decision(pending, 通过));
+
+        assertEquals(2, testApprovalEngine.currentTasksCalls(), "写前授权 1 次 + 写后投影 1 次");
+        assertEquals(1, testApprovalEngine.currentTasksCallsAtComplete(), "授权读必须在引擎写之前");
+    }
+
+    @Test
     public void startUpEngineFailureDeletesBoundCopyAndKeepsPendingUploadRetryable() {
         SysUser alice = user(2L, "alice", "小艾");
         String draftId = UUID.randomUUID().toString();

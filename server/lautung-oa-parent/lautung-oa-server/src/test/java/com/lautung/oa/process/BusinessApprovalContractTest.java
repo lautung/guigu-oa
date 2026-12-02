@@ -6,6 +6,8 @@ import com.lautung.oa.model.process.ProcessRecord;
 import com.lautung.oa.model.process.ProcessTemplate;
 import com.lautung.oa.model.system.SysUser;
 import com.lautung.oa.process.attachment.TestAttachmentObjectStore;
+import com.lautung.oa.process.approval.FlowableApprovalEngine;
+import com.lautung.oa.process.approval.TestApprovalEngine;
 import com.lautung.oa.process.business.BusinessApprovalCallback;
 import com.lautung.oa.process.business.BusinessApprovalOutcome;
 import com.lautung.oa.process.business.BusinessApprovalReader;
@@ -117,10 +119,14 @@ public class BusinessApprovalContractTest {
 	@Autowired
 	private TestAttachmentObjectStore objectStore;
 
+	@Autowired
+	private TestApprovalEngine testApprovalEngine;
+
 	@BeforeEach
 	public void deployPublishedTemplateEngineDefinition() throws IOException {
 		clearEngineInstances();
 		objectStore.clear();
+		testApprovalEngine.reset();
 		repositoryService.createProcessDefinitionQuery()
 				.processDefinitionKey("approvalTwoStep")
 				.list()
@@ -137,6 +143,7 @@ public class BusinessApprovalContractTest {
 
 	@AfterEach
 	public void resetStubState() {
+		testApprovalEngine.reset();
 		jdbcTemplate.update("DELETE FROM business_approval_stub_doc");
 		jdbcTemplate.update("DELETE FROM business_approval_stub_callback_log");
 		jdbcTemplate.update("DELETE FROM oa_business_template");
@@ -146,7 +153,6 @@ public class BusinessApprovalContractTest {
 	public void businessStartWritesBusinessKeyRowAndRendersThroughExistingPaths() {
 		SysUser alice = user(2L, "alice", "小艾");
 		Approval.StartOutcome started = startLeave(alice, 501L, "biz-start-1");
-
 		assertNotNull(started.processId());
 		Process row = processMapper.selectById(started.processId());
 		assertEquals(STUB_TYPE, row.getBusinessType());
@@ -184,6 +190,18 @@ public class BusinessApprovalContractTest {
 		ProcessVo queried = instanceQueryRows().get(0);
 		assertNull(queried.getBusinessType());
 		assertNull(queried.getBusinessId());
+	}
+
+	@Test
+	public void businessStartReadsCurrentTasksOncePerRequest() {
+		// #301：业务发起与通用发起同型，取任务 id 与等待文案共用同一份快照。
+		SysUser alice = user(2L, "alice", "小艾");
+		testApprovalEngine.resetCurrentTasksCalls();
+
+		Approval.StartOutcome started = startLeave(alice, 511L, "biz-once-1");
+
+		assertEquals(1, testApprovalEngine.currentTasksCalls(), "业务发起只读一次引擎");
+		assertEquals(1, started.currentTaskIds().size());
 	}
 
 	@Test
@@ -610,6 +628,14 @@ public class BusinessApprovalContractTest {
 		@Primary
 		public TestAttachmentObjectStore testAttachmentObjectStore() {
 			return new TestAttachmentObjectStore();
+		}
+
+		/** 引擎探针（#301）：业务发起只读一次引擎，读次数在写路径上断言。 */
+		@Bean
+		@Primary
+		public TestApprovalEngine testApprovalEngine(
+				FlowableApprovalEngine delegate, JdbcTemplate jdbcTemplate) {
+			return new TestApprovalEngine(delegate, jdbcTemplate);
 		}
 
 		@Bean
