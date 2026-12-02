@@ -19,7 +19,6 @@ env:
   CLIENT_IMAGE: security-client
   # ZAP 版本只在这里写一次：缓存键、下载 URL、ZAP_HOME 三处都从它派生。
   ZAP_VERSION: "2.17.0"
-  PLAYWRIGHT_VERSION: "1.64.0"
 
 jobs:
   security:
@@ -39,13 +38,20 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
         working-directory: web
-      # 浏览器缓存（#315）：键含固定版本，命中时只需补装系统依赖，不再下载浏览器包。
+      # 浏览器缓存（#315）：键取 package.json 的精确版本，升级依赖自动换键，不另设版本号；
+      # 命中时只需补装系统依赖，不再下载浏览器包。
+      - name: Read Playwright version
+        id: playwright-version
+        run: >-
+          echo "value=$(node -p
+          "require('./web/package.json').devDependencies['@playwright/test']")"
+          >> "$GITHUB_OUTPUT"
       - name: Cache Playwright browsers
         id: playwright-cache
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}-chromium
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.value }}-chromium
       - name: Install Playwright browsers (cache miss)
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
