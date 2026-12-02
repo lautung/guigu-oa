@@ -31,6 +31,29 @@ class NoticeContentSanitizerTest {
         assertTrue(result.contains("<pre><code>x</code></pre>"), result);
     }
 
+    /**
+     * 钉住「消毒输出紧凑且逐字保留」：全标签集原样输出、不插换行。
+     *
+     * 这一条是**升级护栏**：jsoup 1.17.2 与 1.23.2 的输出逐字节相同，所以在两个版本上
+     * 都会绿——它证明的是升级没有把格式改坏，不是「1.23 才有的行为」。真正只在 1.23
+     * 变红/变绿的样本见 {@link #dropsHttpHttpsHrefsWithoutHost()} 与
+     * {@link #dropsCustomRawTextElementContentInsteadOfLeakingItAsText()}。
+     * 与 {@link #stripsScriptsAndKeepsAllowedMarkup()} 的分工：那条管「恶意输入被清掉」，
+     * 这条管「合法输入的每个标签都留下了、且没有被 pretty print 重排」。
+     */
+    @Test
+    void keepsTheWholeAllowedTagSetCompactAndVerbatim() {
+        String result = sanitizer.sanitize(
+                "<p>正文</p><h1>标题</h1><h2>二级</h2><h3>三级</h3><h4>四级</h4>"
+                        + "<strong>粗</strong><em>斜</em><u>下</u><s>删</s><blockquote>引</blockquote>"
+                        + "<ol><li>一</li></ol><ul><li>二</li></ul><pre><code>x &lt; y</code></pre>");
+
+        assertEquals("<p>正文</p><h1>标题</h1><h2>二级</h2><h3>三级</h3><h4>四级</h4>"
+                + "<strong>粗</strong><em>斜</em><u>下</u><s>删</s><blockquote>引</blockquote>"
+                + "<ol><li>一</li></ol><ul><li>二</li></ul><pre><code>x &lt; y</code></pre>", result);
+        assertFalse(result.contains("\n"), "紧凑输出不该插入换行：" + result);
+    }
+
     @Test
     void stripsEveryEventHandlerAttribute() {
         String result = sanitizer.sanitize(
@@ -59,6 +82,47 @@ class NoticeContentSanitizerTest {
                 .contains("href=\"https://example.com\""));
         assertTrue(sanitizer.sanitize("<a href=\"mailto:oa@example.com\">x</a>")
                 .contains("href=\"mailto:oa@example.com\""));
+    }
+
+    /**
+     * jsoup 1.23.2 起按 RFC 9110 在清洗阶段拒绝「有协议但无主机」的地址（1.17.2 会留下
+     * 形如 {@code href="http:"} 的残值）。锁住该收紧结果，避免将来回退。
+     */
+    @Test
+    void dropsHttpHttpsHrefsWithoutHost() {
+        for (String href : new String[]{"http://", "https://", "http:///path", "https://?q=1"}) {
+            String result = sanitizer.sanitize("<a href=\"" + href + "\">x</a>");
+            assertFalse(result.contains("href"), href + " 的 href 应被丢弃：" + result);
+            assertTrue(result.contains("<a>x</a>"), result);
+        }
+    }
+
+    /**
+     * jsoup 1.23.1 修了 Cleaner 对自定义原始文本元素（如 {@code xmp}）的清理漏洞：这些元素里的
+     * 内容不再以转义文本残留到正文里。锁住「被丢弃」这一结果，而不是残留形式。
+     */
+    @Test
+    void dropsCustomRawTextElementContentInsteadOfLeakingItAsText() {
+        String result = sanitizer.sanitize(
+                "<xmp><img src=x onerror=alert(1)></xmp><p>正文</p>");
+
+        assertFalse(result.contains("onerror"), result);
+        assertFalse(result.toLowerCase().contains("img src=x"), result);
+        assertTrue(result.contains("<p>正文</p>"), result);
+    }
+
+    /** 外链图即便带着合法路径片段，也只能按整串匹配，不能被前缀骗过。 */
+    @Test
+    void rejectsImageSrcThatOnlyLooksLikeTheWhitelistedPath() {
+        for (String src : new String[]{
+                "/admin/notices/images/12?x=1",
+                "/admin/notices/images/12/../13",
+                "/admin/notices/images/%313",
+                "/ADMIN/notices/images/12",
+                "http://localhost/admin/notices/images/12"}) {
+            String result = sanitizer.sanitize("<img src=\"" + src + "\">");
+            assertFalse(result.contains("<img"), src + " 应被丢弃：" + result);
+        }
     }
 
     @Test

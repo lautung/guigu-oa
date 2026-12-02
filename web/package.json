@@ -13,7 +13,7 @@
     "typecheck": "vue-tsc --noEmit",
     "verify": "npm run verify:static && npm run test:unit",
     "verify:ci": "npm run verify:static && npm run test:unit:coverage",
-    "verify:static": "npm run lint && npm run typecheck && npm run format:check && npm run check:docs && npm run check:legacy && npm run check:shell && npm run check:v-html && npm run check:contracts && npm run check:test-tooling && npm run check:env && npm run check:self",
+    "verify:static": "npm run lint && npm run typecheck && npm run format:check && npm run check:docs && npm run check:legacy && npm run check:shell && npm run check:v-html && npm run check:contracts && npm run check:test-tooling && npm run check:env && npm run check:self && npm run check:security-report",
     "format:check": "prettier --check \"src/**/*.{ts,vue}\" \"tests/**/*.{js,ts}\" \"scripts/**/*.mjs\" playwright.config.ts playwright.api.config.ts vite.config.js eslint.config.js tsconfig.json .prettierrc.json ../.github/workflows/ci.yml ../.github/workflows/regression.yml ../.github/workflows/security.yml ../.github/workflows/release.yml",
     "format": "prettier --write \"src/**/*.{ts,vue}\" \"tests/**/*.{js,ts}\" \"scripts/**/*.mjs\" playwright.config.ts playwright.api.config.ts vite.config.js eslint.config.js tsconfig.json .prettierrc.json ../.github/workflows/ci.yml ../.github/workflows/regression.yml ../.github/workflows/security.yml ../.github/workflows/release.yml",
     "test:unit": "vitest run",
@@ -31,19 +31,20 @@
     "check:test-tooling": "node scripts/check-test-tooling.mjs",
     "check:v-html": "node scripts/check-v-html.mjs",
     "check:env": "node ../scripts/check-env-template.mjs",
-    "check:self": "node ../scripts/self-test-checks.mjs"
+    "check:self": "node ../scripts/self-test-checks.mjs",
+    "check:security-report": "node ../scripts/security-scan.mjs --self-test"
   },
   "dependencies": {
     "@form-create/designer": "3.5.0",
     "@form-create/element-ui": "3.3.3",
-    "axios": "1.19.0",
+    "axios": "1.22.0",
     "element-plus": "2.14.4",
     "js-cookie": "3.0.8",
     "normalize.css": "7.0.0",
     "nprogress": "0.2.0",
     "pinia": "4.0.3",
     "quill": "2.0.3",
-    "vue": "3.5.41",
+    "vue": "3.5.46",
     "vue-i18n": "^11.4.18",
     "vue-router": "5.2.0"
   },
@@ -53,7 +54,7 @@
     "@types/js-cookie": "^3.0.6",
     "@types/nprogress": "^0.2.3",
     "@vitejs/plugin-vue": "6.0.8",
-    "@vitest/coverage-v8": "4.1.11",
+    "@vitest/coverage-v8": "4.1.12",
     "@vue/test-utils": "2.4.11",
     "eslint": "^10.12.0",
     "eslint-config-prettier": "^10.1.8",
@@ -64,8 +65,8 @@
     "sass": "1.102.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.71.1",
-    "vite": "8.2.1",
-    "vitest": "4.1.11",
+    "vite": "8.4.1",
+    "vitest": "4.1.12",
     "vue-tsc": "^3.3.13"
   }
 }
