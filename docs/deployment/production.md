@@ -1,0 +1,221 @@
+# 生产部署
+
+本文描述如何用 `compose.prod.yaml` 在一台 Linux 宿主上部署灵枢办公（Lingshu OA）。它与本机演示栈
+（`compose.yaml`）是两套相互独立、可同机并行的编排：项目名不同（`lingshu-oa-prod` 与目录名）、
+网段不同、镜像来源不同、profile 与数据初始化方式不同。
+
+目标读者是运维或具备 Docker 基础的实施人员。演示与本地开发的说明见
+[Compose 演示环境](../development/compose-demo.md) 与 [本地启动](../development/local-dev.md)。
+
+## 与演示栈的差异
+
+| 维度 | 演示栈 `compose.yaml` | 生产编排 `compose.prod.yaml` |
+| --- | --- | --- |
+| 项目名 | 随目录名 | 固定 `lingshu-oa-prod` |
+| Spring profile | `dev,demo` | `prod`（不带 dev、不带 demo） |
+| 演示种子数据 | demo profile 播种账号与示例审批 | 不播种，只有基础表与种子菜单 |
+| 接口文档 | demo 关闭 | prod 关闭 |
+| 镜像 | 本机构建 | GHCR 版本化标签，`pull` 获取 |
+| 密钥 | 库口令、JWT、S3 都有弱默认值 | 全部必填，缺失即 `config` 失败 |
+| 端口 | 五个服务都映射宿主端口 | 只映射客户端入口与对象存储 |
+| 资源 | 无限制 | `deploy.resources` 上限与预留 |
+| 日志 | 10m × 3 | 10m × 5（可调） |
+| 健康检查 | 后端用 readiness 探针 | 后端用 `/actuator/health`，前端 HTTP 探活 |
+
+## 前置条件
+
+- Docker Engine 24+ 与 Compose v2；建议 4 vCPU / 8 GB 内存起步（编排的内存上限合计约 5.8 GB）。
+- 可拉取 `ghcr.io/lautung/lingshu-oa-server` 与 `ghcr.io/lautung/lingshu-oa-web` 的凭据
+  （公开仓库可直接拉；私有仓库先 `docker login ghcr.io`）。
+- 一个对外入口（反向代理/负载均衡）承接 TLS 与访问控制。`client` 容器只监听纯 HTTP 的 80 端口，
+  TLS 不在容器内终止。
+- 浏览器可访问的对象存储地址：可以是同机 MinIO 的对外入口，也可以是外部 S3 兼容服务。
+  该地址会同时用于后端预签名与前端 CSP，必须是最终用户可达的来源。
+
+## 必需环境变量
+
+把 `.env.example` 复制为 `.env` 放在仓库根（或 `compose.prod.yaml` 同目录），逐项填写。
+下表的「缺失时」一列即 `docker compose -f compose.prod.yaml config` 的行为。
+
+### 镜像版本
+
+| 变量 | 说明 | 缺失时 |
+| --- | --- | --- |
+| `LINGSHU_OA_VERSION` | GHCR 镜像标签，来自 `v*` 发布流（如 `1.0.0`），须与前后端镜像同时存在 | 失败 |
+
+### 数据库与缓存
+
+| 变量 | 说明 | 缺失时 |
+| --- | --- | --- |
+| `MYSQL_ROOT_PASSWORD` | MySQL root 口令，仅初始化与运维使用 | 失败 |
+| `MYSQL_PASSWORD` | 应用账号 `MYSQL_USER` 的口令，后端用它连接 | 失败 |
+| `MYSQL_USER` | 应用账号，默认 `lingshu`；首次初始化时由镜像创建并授予库权限 | 用默认值 |
+| `MYSQL_DATABASE` | 库名，默认 `lingshu_oa` | 用默认值 |
+| `REDIS_PASSWORD` | Redis 访问口令；Redis 以 `--requirepass` 启动，且开启 AOF | 失败 |
+
+Redis 是权限失效与在线会话的存储，必须持久化（本编排使用 AOF + `redis-data` 卷）。
+
+### 应用密钥与对象存储
+
+| 变量 | 说明 | 缺失时 |
+| --- | --- | --- |
+| `JWT_SECRET` | JWT 签名密钥，至少 64 个 UTF-8 字节；`openssl rand -base64 64 \| tr -d '\n'` | 失败 |
+| `S3_ACCESS_KEY` | 对象存储 Access Key，同时是 MinIO 的 root 用户 | 失败 |
+| `S3_SECRET_KEY` | 对象存储 Secret Key，同时是 MinIO 的 root 口令 | 失败 |
+| `S3_BUCKET` | 附件桶名（默认约定 `lingshu-oa-attachments`） | 失败 |
+| `S3_PUBLIC_ENDPOINT` | 浏览器可达的对象存储地址（如 `https://oss.example.com`），同时用于前端 CSP | 失败 |
+| `S3_REGION` | 对象存储区域，默认 `us-east-1` | 用默认值 |
+
+`S3_ENDPOINT`（容器内地址）在编排里固定为 `http://minio:9000`，不需要手配；若使用外部对象存储，
+把它改成外部服务的内网地址。
+
+### 网络与端口
+
+| 变量 | 说明 | 默认值 |
+| --- | --- | --- |
+| `PROD_SUBNET` | 生产栈固定子网 | `172.31.251.0/24` |
+| `PROD_CLIENT_IP` | `client` 容器固定地址；后端只把这一条 `/32` 配成受信代理 | `172.31.251.10` |
+| `LINGSHU_OA_HTTP_PORT` | 客户端入口映射到宿主的端口 | `8080` |
+| `S3_PUBLIC_PORT` | MinIO S3 端口映射到宿主的端口 | `9000` |
+
+MySQL、Redis 与 MinIO Console 不映射宿主端口。入口代理把 HTTPS 终止后转发到
+`LINGSHU_OA_HTTP_PORT`，并由它负责追加 `X-Forwarded-For`；`client` 容器是后端唯一的受信代理，
+所以后端只读它追加的来源头（见 ADR 0064）。
+
+### 可选调优
+
+| 变量 | 说明 | 默认值 |
+| --- | --- | --- |
+| `MYSQL_VERSION` / `REDIS_VERSION` | 基础镜像版本 | `8.4` / `7.4-alpine` |
+| `FLOWABLE_DATABASE_SCHEMA_UPDATE` | 首次部署由引擎建 `ACT_*`/`FLW_*` 表；建好后可置 `false` | `true` |
+| `LINGSHU_OA_SQL_SLOW_SQL_ENABLED` | 慢 SQL 采集，生产默认关闭，排障时临时打开 | `false` |
+| `LOG_MAX_SIZE` / `LOG_MAX_FILE` | 日志轮转单文件上限与保留份数 | `10m` / `5` |
+| `MYSQL_*` / `REDIS_*` / `MINIO_*` / `SERVER_*` / `CLIENT_*` 的 `CPU`、`MEMORY` | 各服务资源上限与预留 | 见 `.env.example` |
+
+## 配置校验
+
+启动前先只做解析，缺变量会立刻报错并指出变量名：
+
+```bash
+docker compose -f compose.prod.yaml config -q
+```
+
+也可以只做一次完整渲染检查（会打印解析后的完整编排，注意输出含密钥）：
+
+```bash
+docker compose -f compose.prod.yaml config >/dev/null
+```
+
+## 拉取镜像与启动
+
+```bash
+# 1. 准备 .env（参考上一节的变量表）
+cp .env.example .env
+${EDITOR:-vi} .env
+
+# 2. 校验编排与密钥
+docker compose -f compose.prod.yaml config -q
+
+# 3. 拉取版本化镜像
+docker compose -f compose.prod.yaml pull
+
+# 4. 启动并等待全部健康
+docker compose -f compose.prod.yaml up -d --wait
+```
+
+`up -d --wait` 会等 MySQL/Redis/MinIO 健康、`minio-init` 建桶完成、后端 `/actuator/health`
+返回 `UP`、客户端 HTTP 探活通过后才返回。首次启动时 Flyway 建业务表、Flowable 建引擎表，
+会比后续启动慢几十秒。
+
+浏览器访问 `https://<入口域名>`；入口代理的回源地址是 `http://127.0.0.1:${LINGSHU_OA_HTTP_PORT}`。
+
+## 健康检查与日志
+
+| 组件 | 检查方式 |
+| --- | --- |
+| `lingshu-oa-server` | 容器内 `curl http://127.0.0.1:8800/actuator/health`，要求 `"status":"UP"` |
+| `client` | 容器内 `wget --spider http://127.0.0.1/` |
+| `mysql` | `mysqladmin ping` |
+| `redis` | `redis-cli -a ... ping` 返回 `PONG` |
+| `minio` | `/minio/health/live` |
+
+prod 关闭了 actuator 探针（`/actuator/health/liveness`、`/actuator/health/readiness` 不可读），
+因此编排只探测聚合的 `/actuator/health`。不要把探针改回 readiness，否则健康检查会一直失败。
+
+日常查看与排障：
+
+```bash
+docker compose -f compose.prod.yaml ps
+docker compose -f compose.prod.yaml logs -f --tail=200 lingshu-oa-server
+docker compose -f compose.prod.yaml logs --since 30m client
+```
+
+每条服务都配置了 json-file 轮转（`max-size`/`max-file`），避免日志无限增长。采集到集中式日志平台时，
+把 `logging` 驱动换成对应插件即可，不要同时保留宿主上的无限留存。
+
+## 升级
+
+1. 确认新版本镜像已发布到 GHCR（`v*` 发布流）。
+2. 备份数据库与对象存储（见下一节）。
+3. 修改 `.env` 的 `LINGSHU_OA_VERSION`。
+4. 拉取并滚动替换：
+
+   ```bash
+   docker compose -f compose.prod.yaml pull
+   docker compose -f compose.prod.yaml up -d --wait
+   ```
+
+5. 观察 `/actuator/health` 与业务登录。Flyway 升级在启动时自动执行；升级前务必先备份，
+   它的迁移不可自动回退。
+
+只改了环境变量时不需要重建镜像，`up -d` 会重建容器并保留卷。
+
+## 回滚
+
+1. 把 `LINGSHU_OA_VERSION` 改回上一个可用标签。
+2. `docker compose -f compose.prod.yaml up -d --wait`。
+3. 若本次升级包含数据库迁移，按发布说明用备份恢复数据库后再回滚镜像；不要只回滚镜像而
+   保留新 schema，Flyway 在校验和/版本不匹配时会拒绝启动。
+
+回滚不删除卷：
+
+```bash
+docker compose -f compose.prod.yaml down --remove-orphans
+```
+
+## 数据持久化
+
+四个命名卷承载全部状态，编排里的服务名与卷名固定，不要改成匿名卷：
+
+| 卷 | 挂载点 | 内容 |
+| --- | --- | --- |
+| `lingshu-oa-prod_mysql-data` | `/var/lib/mysql` | 业务表、Flowable 引擎表、附件元数据 |
+| `lingshu-oa-prod_redis-data` | `/data` | AOF 落盘的权限失效与在线会话 |
+| `lingshu-oa-prod_minio-data` | `/data` | 附件二进制 |
+| `lingshu-oa-prod_process-definitions` | `/var/lib/lingshu-oa/process-definitions` | 上传的流程定义包 |
+
+生产环境应把上述卷落到底层有备份能力的存储，并纳入定期备份：
+
+```bash
+# 数据库逻辑备份（一致性快照用 mysqldump --single-transaction）
+docker compose -f compose.prod.yaml exec -T mysql \
+  mysqldump --single-transaction -uroot -p"$MYSQL_ROOT_PASSWORD" lingshu_oa \
+  | gzip > backup-$(date +%F).sql.gz
+
+# 对象存储：mc mirror 到另一台 S3 或本地目录
+docker run --rm --network lingshu-oa-prod_default \
+  -e MC_HOST_src="http://$S3_ACCESS_KEY:$S3_SECRET_KEY@minio:9000" \
+  -v "$PWD/backup/minio:/backup" bitnamilegacy/minio-client:2025.7.21-debian-12-r3 \
+  mc mirror --overwrite src/lingshu-oa-attachments /backup
+```
+
+`docker compose -f compose.prod.yaml down --volumes` 会删除以上全部数据，只在确认要重建环境时使用。
+
+## 安全与运维提示
+
+- `.env`、备份与导出日志含明文密钥，不要提交到仓库（`.env` 与 `.env.*` 已在 `.gitignore`）。
+- `JWT_SECRET` 轮换会让所有已签发 token 失效，需要安排在维护窗口。
+- 附件桶保持私有；下载走后端按审批成员身份校验后的预签名地址，不要给桶开匿名读。
+- 入口代理必须追加（而不是透传）`X-Forwarded-For`，并保证只有它能访问客户端的宿主端口；
+  后端只信任 `client` 容器这一条固定地址。
+- 生产不开 springdoc（`/v3/api-docs`、`/swagger-ui` 返回 404），入口不要额外放开这两个路径。
