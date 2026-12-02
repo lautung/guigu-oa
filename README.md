@@ -127,7 +127,7 @@ docker compose up --build
 
 五类测试（功能、接口、性能、安全、兼容性）的方案在 [docs/testing/plan.md](docs/testing/plan.md)，用例与阈值在 [docs/testing/plan/](docs/testing/plan/)，结论与缺陷账本在 [docs/testing/report.md](docs/testing/report.md)。干净环境一键复跑用 `./scripts/test-round.sh all`。CI 在 draft PR 期间不触发，转正后按 [ADR 0070](docs/adr/0070-PR门禁按draft态触发且镜像构建归主栈回归.md) 开跑。
 
-覆盖率是**可报告、不卡红**的指标：不设阈值，只写进 CI 的 job summary 并上传 HTML artifact。当前基线：客户端行 91.3% / 分支 83.6%，服务端行 93.4% / 分支 81.8%。
+覆盖率是**可报告、不卡红**的指标：不设阈值，只写进 CI 的 job summary 并上传 HTML artifact。当前基线：客户端行 88.1% / 分支 79.8%（`web/coverage/coverage-summary.json`，1229 个单测），服务端行 93.3% / 分支 79.1%（352 个类，lines 8014/8590、branches 3324/4200，1131 个测试）。
 
 ```bash
 # 客户端：Vitest 覆盖率，报告在 coverage/
