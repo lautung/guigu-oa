@@ -1,0 +1,103 @@
+version: 2
+
+updates:
+  # 前端 npm：扁平后的 web/ 工作区
+  - package-ecosystem: "npm"
+    directory: "/web"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+      include: "scope"
+    groups:
+      npm-minor-patch:
+        applies-to: "version-updates"
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+      npm-major:
+        applies-to: "version-updates"
+        patterns: ["*"]
+        update-types: ["major"]
+
+  # 后端 Maven：扁平后的 server/ 多模块父工程
+  - package-ecosystem: "maven"
+    directory: "/server"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+      include: "scope"
+    groups:
+      maven-minor-patch:
+        applies-to: "version-updates"
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+      maven-major:
+        applies-to: "version-updates"
+        patterns: ["*"]
+        update-types: ["major"]
+
+  # GitHub Actions 工作流
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+      include: "scope"
+    groups:
+      github-actions:
+        applies-to: "version-updates"
+        patterns: ["*"]
+
+  # 容器镜像：根 compose.yaml 引用的基础镜像（mysql、redis、minio 等）
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+      include: "scope"
+    groups:
+      docker-minor-patch:
+        applies-to: "version-updates"
+        patterns: ["*"]
+
+  # 容器镜像：后端 Dockerfile（maven / eclipse-temurin）
+  # Dependabot 不递归子目录，必须直指 Dockerfile 所在目录。
+  - package-ecosystem: "docker"
+    directory: "/server/lingshu-oa-server"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+      include: "scope"
+    groups:
+      docker-server:
+        applies-to: "version-updates"
+        patterns: ["*"]
+
+  # 容器镜像：前端 Dockerfile（node / nginx）
+  - package-ecosystem: "docker"
+    directory: "/web"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+      include: "scope"
+    groups:
+      docker-web:
+        applies-to: "version-updates"
+        patterns: ["*"]
