@@ -16,7 +16,7 @@ spring:
         enabled: false
 
 mybatis-plus:
-  mapper-locations: classpath*:com/lautung/oa/*/mapper/xml/*.xml
+  mapper-locations: classpath*:com/lautung/lingshu/oa/*/mapper/xml/*.xml
   configuration:
     map-underscore-to-camel-case: true
 
@@ -37,12 +37,12 @@ lingshu:
       # 「对端不受信」的合同另起上下文覆盖该值（ClientAddressTrustContractTest 混入非法 CIDR）。
       trusted-proxies: 127.0.0.1/32
 
-# root WARN keeps Flowable/Spring quiet; com.lautung.oa must stay INFO because
+# root WARN keeps Flowable/Spring quiet; com.lautung.lingshu.oa must stay INFO because
 # ObservabilityContractTest asserts the structured request log from TraceIdFilter.
 logging:
   level:
     root: WARN
-    com.lautung.oa: INFO
+    com.lautung.lingshu.oa: INFO
 
 # 合同测试无外部环境（CI 裸 runner 没有本地 MySQL/Redis），而 /actuator 暴露面合同
 # （ActuatorExposureContractTest）钉的是「只暴露 health + 匿名白名单」，不是聚合健康

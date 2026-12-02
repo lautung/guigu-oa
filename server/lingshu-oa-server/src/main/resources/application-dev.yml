@@ -10,8 +10,8 @@ mybatis-plus:
   configuration:
     log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
   # auth / process 的 mapper XML 随各自模块的 jar 发布：classpath* 才会扫遍所有 jar 根
-  # （classpath: 只取第一个 com/lautung/oa/ 根，拆分后会漏掉其它 jar 里的 XML）。
-  mapper-locations: classpath*:com/lautung/oa/*/mapper/xml/*.xml
+  # （classpath: 只取第一个 com/lautung/lingshu/oa/ 根，拆分后会漏掉其它 jar 里的 XML）。
+  mapper-locations: classpath*:com/lautung/lingshu/oa/*/mapper/xml/*.xml
 
 spring:
   datasource:
