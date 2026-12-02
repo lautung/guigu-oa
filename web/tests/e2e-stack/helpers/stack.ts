@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
 /**
@@ -8,12 +9,23 @@ import { fileURLToPath } from 'node:url'
  * 失败可原地重跑，连跑不互相污染。唯一不清理的是发布后的模板（ADR 0005 冻结，无法删除）。
  */
 
+/**
+ * 造唯一后缀用的随机串。用 `crypto.randomBytes` 而不是 `Math.random`：
+ * 后者被 CodeQL 的 js/insecure-randomness 判为不安全随机源，而它的输出会流进
+ * 用户名、流程 key 等落库字段，静态扫描无从区分测试与生产，统一用密码学随机源。
+ */
+export function randomToken(length = 6): string {
+  return randomBytes(Math.ceil(length / 2))
+    .toString('hex')
+    .slice(0, length)
+}
+
 let cachedRunId = ''
 
 /** 每个进程一次运行共用一个 runId（单 worker 串行，进程即一轮）。 */
 export function runId(): string {
   if (!cachedRunId) {
-    cachedRunId = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36)
+    cachedRunId = Date.now().toString(36) + randomToken(2)
   }
   return cachedRunId
 }

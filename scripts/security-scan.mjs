@@ -1990,6 +1990,16 @@ function environmentSummary() {
   }
 }
 
+/**
+ * Markdown 表格单元格转义：先转义反斜杠本身，再转义竖线。
+ * 只转义竖线时，输入里的 `\` 会与模板生成的 `\|` 拼成 `\\|`，
+ * 把竖线重新暴露成列分隔符（CodeQL js/incomplete-sanitization）。
+ * 换行同样会打断表格，压成空格。
+ */
+function markdownCell(value) {
+  return String(value).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ')
+}
+
 function writeEvidence(outDir) {
   fs.mkdirSync(outDir, { recursive: true })
   const results = { environment: environmentSummary(), results: state.results }
@@ -2011,7 +2021,7 @@ function writeEvidence(outDir) {
   for (const item of state.results) {
     const mark = item.skipped ? '跳过' : item.pass ? '通过' : '**失败**'
     lines.push(
-      `| ${item.id} | ${item.family} | ${item.severity ?? '-'} | ${mark} | ${String(item.actual).replace(/\|/g, '\\|')} |`,
+      `| ${item.id} | ${item.family} | ${item.severity ?? '-'} | ${mark} | ${markdownCell(item.actual)} |`,
     )
   }
   lines.push('')

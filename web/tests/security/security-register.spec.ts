@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto'
+
 import { expect, test, type APIRequestContext } from '@playwright/test'
 
 import { PASSWORD } from './helpers'
@@ -120,7 +122,7 @@ function registerFromBackend(
 
 test.describe.serial('SEC-REGISTER 匿名注册', () => {
   // 每个用例用独立来源；关闭态那一次也计数，共用 IP 会让限流用例提前量到窗口。
-  const randomHost = () => Math.floor(Math.random() * 200) + 20
+  const randomHost = () => (randomBytes(1)[0] % 200) + 20
   const closedIp = `198.51.100.${randomHost()}`
 
   test('探测端点匿名可读且只回布尔', async ({ request }) => {

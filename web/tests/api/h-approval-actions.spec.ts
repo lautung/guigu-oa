@@ -21,7 +21,7 @@ import {
   type ProcessRecord,
   type UserRecord,
 } from './helpers/api'
-import { bpmnXml, buildZip, runId } from '../e2e-stack/helpers/stack'
+import { bpmnXml, buildZip, randomToken, runId } from '../e2e-stack/helpers/stack'
 
 /**
  * H W1 审批动作与动态审批人（#290，票 #285–#288 的 HTTP 面）。
@@ -103,7 +103,7 @@ async function userIdOf(username: string): Promise<number> {
 /** 造一条带流程 zip 的未发布模板（bpmnXml 的节点 id 固定是 review / 名称 复核）。 */
 async function createZippedTemplate(name: string): Promise<number> {
   const id = await createUnpublishedTemplate(api, name)
-  const processKey = `api${runId()}${Math.random().toString(36).slice(2, 6)}`
+  const processKey = `api${runId()}${randomToken(4)}`
   const zip = buildZip([{ name: 'process.bpmn20.xml', data: bpmnXml(processKey) }])
   const upload = await api.uploadProcessZip(ADMIN, { name: `${processKey}.zip`, buffer: zip })
   if (upload.body.code !== 200 || !upload.body.data) {
@@ -218,7 +218,7 @@ test.describe.serial('H W1 审批动作与动态审批人', () => {
   })
 
   test('H3 upload 返回 userTasks（BPMN 节点清单）', async () => {
-    const processKey = `api${runId()}${Math.random().toString(36).slice(2, 6)}`
+    const processKey = `api${runId()}${randomToken(4)}`
     const zip = buildZip([{ name: 'process.bpmn20.xml', data: bpmnXml(processKey) }])
     const upload = await api.uploadProcessZip(ADMIN, { name: `${processKey}.zip`, buffer: zip })
     expectCode(upload.body, 200, 'H3 上传')

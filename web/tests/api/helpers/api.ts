@@ -1,6 +1,6 @@
 import { expect, type APIRequestContext } from '@playwright/test'
 
-import { bpmnXml, buildZip, marker, runId } from '../../e2e-stack/helpers/stack'
+import { bpmnXml, buildZip, marker, randomToken, runId } from '../../e2e-stack/helpers/stack'
 import { apiBaseURL } from './env'
 
 /**
@@ -193,9 +193,7 @@ let sequence = 0
 export function unique(tag: string): string {
   sequence += 1
   const prefix = tag.replace(/[^a-zA-Z0-9]/g, '').slice(0, 8)
-  const suffix = `${runId().slice(-4)}${sequence.toString(36)}${Math.random()
-    .toString(36)
-    .slice(2, 4)}`
+  const suffix = `${runId().slice(-4)}${sequence.toString(36)}${randomToken(2)}`
   return `${prefix}${suffix}`
 }
 
@@ -463,7 +461,7 @@ export async function getTemplate(api: Api, id: number): Promise<TemplateRecord>
  */
 export async function publishTemplate(api: Api, name: string): Promise<number> {
   const id = await createUnpublishedTemplate(api, name)
-  const processKey = `api${runId()}${Math.random().toString(36).slice(2, 6)}`
+  const processKey = `api${runId()}${randomToken(4)}`
   const zip = buildZip([{ name: 'process.bpmn20.xml', data: bpmnXml(processKey) }])
   const upload = await api.uploadProcessZip(ADMIN, { name: `${processKey}.zip`, buffer: zip })
   if (upload.body.code !== 200 || !upload.body.data) {
@@ -552,7 +550,7 @@ export async function startApproval(
       ? await demoTemplate(api)
       : { id: options.templateId, processTypeId: options.processTypeId, name: '' }
   // 每次调用必须有独立标记：同一轮里发起多条审批时 marker('接口') 会完全相同。
-  const text = `${marker('接口')}${Math.random().toString(36).slice(2, 8)}`
+  const text = `${marker('接口')}${randomToken(6)}`
   await api.call(user, 'post', '/admin/process/startUp', {
     processTemplateId: template.id,
     processTypeId: template.processTypeId,

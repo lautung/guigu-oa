@@ -498,7 +498,14 @@ export default defineComponent({
       if (cryptoApi && typeof cryptoApi.randomUUID === 'function') {
         return cryptoApi.randomUUID()
       }
-      return `apply-${Date.now()}-${Math.random().toString(16).slice(2)}`
+      // 幂等键参与服务端去重，不能用 Math.random：非安全上下文（HTTP 部署）缺
+      // randomUUID 时退到 getRandomValues，仍是密码学随机源。
+      if (cryptoApi && typeof cryptoApi.getRandomValues === 'function') {
+        const bytes = cryptoApi.getRandomValues(new Uint8Array(16))
+        const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+        return `apply-${Date.now()}-${hex}`
+      }
+      throw new Error('当前环境缺少可用的随机源，无法生成幂等键')
     }
 
     function replaceLeaveRow(record: AttendanceLeaveApplicationRecord): void {

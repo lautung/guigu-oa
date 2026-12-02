@@ -10,7 +10,7 @@ import Quill from 'quill'
 import 'quill/dist/quill.snow.css'
 
 import { fetchNoticeImage } from '@/notice/api'
-import { createNoticeImageHydrator } from '@/notice/notice-images'
+import { createNoticeImageHydrator, noticeImageId } from '@/notice/notice-images'
 import { noticeQuillFormats, noticeQuillToolbar } from '@/notice/quill'
 
 /**
@@ -74,6 +74,10 @@ const hydrator = createNoticeImageHydrator({
 /**
  * 序列化必须用克隆：编辑器 DOM 里的 `src` 是 `blob:`，服务端只接受同源路径。
  * 克隆上从 `data-notice-src` 回写 `src` 并去掉标记，原 DOM 保持 blob 预览。
+ *
+ * 回写前必须过 `noticeImageId` 白名单：正文经 `dangerouslyPasteHTML` 进入 DOM，
+ * 服务端内容里若有伪造的 `data-notice-src`，不过白名单就会把任意地址写进 `src`
+ * 并随保存载荷提交（CodeQL `js/xss-through-dom`）。不是同源公告图片路径的一律丢弃。
  */
 function currentHtml(): string {
   if (!quill) return ''
@@ -81,7 +85,7 @@ function currentHtml(): string {
   for (const image of clone.querySelectorAll(`img[${ORIGIN_ATTRIBUTE}]`)) {
     const origin = image.getAttribute(ORIGIN_ATTRIBUTE)
     image.removeAttribute(ORIGIN_ATTRIBUTE)
-    if (origin) image.setAttribute('src', origin)
+    if (origin && noticeImageId(origin) != null) image.setAttribute('src', origin)
   }
   return clone.innerHTML
 }

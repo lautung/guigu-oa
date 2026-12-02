@@ -1,5 +1,6 @@
 import { test, expect, type APIRequestContext } from '@playwright/test'
 
+import { randomToken } from '../e2e-stack/helpers/stack'
 import {
   ADMIN,
   ALICE,
@@ -333,7 +334,7 @@ async function approveAsBob(processId: number): Promise<void> {
 }
 
 function newKey(tag: string): string {
-  return `${tag}-${Date.now()}-${Math.random().toString(16).slice(2)}`
+  return `${tag}-${Date.now()}-${randomToken(6)}`
 }
 
 test.beforeAll(async ({ playwright }) => {
