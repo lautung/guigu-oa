@@ -1,14 +1,23 @@
+# 演示栈：一条命令拉起可评估的完整环境（#313）。
+# 关键值都可用环境变量覆盖（.env.example 列了清单与含义），不设置时沿用本地默认值。
+# 日志统一走 json-file 轮转，避免长跑演示栈把宿主磁盘写满。
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "${LOG_MAX_SIZE:-10m}"
+    max-file: "${LOG_MAX_FILE:-3}"
+
 services:
   mysql:
-    image: mysql:8.4
+    image: mysql:${MYSQL_VERSION:-8.4}
     # 会话时区与应用同源（ADR 0031）：容器默认 UTC，会让 CURRENT_TIMESTAMP 兜底值
     # 与业务时间差 8 小时，人工 mysql 排查时也会看到另一套时钟。
     command: ["--default-time-zone=+08:00"]
     environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: lingshu_oa
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-lingshu_oa}
     ports:
-      - "3306:3306"
+      - "${MYSQL_PORT:-3306}:3306"
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
@@ -16,11 +25,12 @@ services:
       interval: 5s
       timeout: 5s
       retries: 30
+    logging: *default-logging
 
   redis:
-    image: redis:7.4-alpine
+    image: redis:${REDIS_VERSION:-7.4-alpine}
     ports:
-      - "6379:6379"
+      - "${REDIS_PORT:-6379}:6379"
     volumes:
       - redis-data:/data
     healthcheck:
@@ -28,6 +38,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+    logging: *default-logging
 
   minio:
     # minio/minio 与 minio/mc 已从 Docker Hub 和 quay.io 撤下匿名可拉取的镜像，
@@ -37,16 +48,17 @@ services:
     entrypoint: ["/opt/bitnami/minio/bin/minio"]
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
-      MINIO_ROOT_USER: local-access-key
-      MINIO_ROOT_PASSWORD: local-secret-key
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-local-access-key}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-local-secret-key}
       # MinIO 不实现 PutBucketCors（mc cors set 会返回 NotImplemented），
       # 浏览器直传所需的跨域只能在服务端按来源放行。
-      MINIO_API_CORS_ALLOW_ORIGIN: http://localhost:9530
+      MINIO_API_CORS_ALLOW_ORIGIN: ${DEMO_ORIGIN:-http://localhost:9530}
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "${S3_PORT:-9000}:9000"
+      - "${S3_CONSOLE_PORT:-9001}:9001"
     volumes:
       - minio-data:/data
+    logging: *default-logging
 
   minio-init:
     image: bitnamilegacy/minio-client:2025.7.21-debian-12-r3
@@ -58,11 +70,13 @@ services:
       - >-
         MC=/opt/bitnami/minio-client/bin/mc;
         until $$MC alias set local http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}"; do sleep 2; done;
-        $$MC mb --ignore-existing local/lingshu-oa-attachments
+        $$MC mb --ignore-existing "local/$${S3_BUCKET}"
     environment:
-      MINIO_ROOT_USER: local-access-key
-      MINIO_ROOT_PASSWORD: local-secret-key
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-local-access-key}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-local-secret-key}
+      S3_BUCKET: ${S3_BUCKET:-lingshu-oa-attachments}
     restart: "no"
+    logging: *default-logging
 
   lingshu-oa-server:
     build:
@@ -71,10 +85,10 @@ services:
       args:
         MAVEN_MIRROR_URL: ${MAVEN_MIRROR_URL:-}
     environment:
-      SPRING_PROFILES_ACTIVE: dev,demo
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/lingshu_oa?serverTimezone=GMT%2B8&useSSL=false&useUnicode=true&characterEncoding=utf-8&allowPublicKeyRetrieval=true&sessionVariables=time_zone='%2B08:00'
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev,demo}
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-lingshu_oa}?serverTimezone=GMT%2B8&useSSL=false&useUnicode=true&characterEncoding=utf-8&allowPublicKeyRetrieval=true&sessionVariables=time_zone='%2B08:00'
       SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
       LINGSHU_OA_PROCESS_DEFINITION_DIR: /var/lib/lingshu-oa/process-definitions
@@ -82,14 +96,17 @@ services:
       # 只信 client 容器的固定地址（/32）。宿主直连 8800 的对端是网桥网关，即使它与
       # client 同网段也不在 /32 里，伪造头无效；写整个子网会把网关一起信进来。
       TRUSTED_PROXIES: ${DEMO_CLIENT_IP:-172.31.250.10}/32
-      S3_ENDPOINT: http://minio:9000
-      S3_PUBLIC_ENDPOINT: http://localhost:9000
-      S3_BUCKET: lingshu-oa-attachments
-      S3_REGION: us-east-1
-      S3_ACCESS_KEY: local-access-key
-      S3_SECRET_KEY: local-secret-key
+      # 本地演示的 JWT 弱默认值只用于演示栈；生产编排要求显式注入强密钥。
+      JWT_SECRET: ${JWT_SECRET:-local-development-jwt-secret-not-for-production-00000000000000000000000000000000}
+      LINGSHU_OA_SQL_SLOW_SQL_ENABLED: ${LINGSHU_OA_SQL_SLOW_SQL_ENABLED:-true}
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:9000}
+      S3_BUCKET: ${S3_BUCKET:-lingshu-oa-attachments}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-local-access-key}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-local-secret-key}
     ports:
-      - "8800:8800"
+      - "${SERVER_PORT:-8800}:8800"
     volumes:
       - process-definitions:/var/lib/lingshu-oa/process-definitions
     depends_on:
@@ -100,6 +117,7 @@ services:
       minio-init:
         condition: service_completed_successfully
     restart: unless-stopped
+    logging: *default-logging
 
   client:
     build:
@@ -112,7 +130,7 @@ services:
       # 与 lingshu-oa-server 的 S3_PUBLIC_ENDPOINT 成对配置。
       CSP_CONNECT_SRC: ${CSP_CONNECT_SRC:-http://localhost:9000}
     ports:
-      - "9530:80"
+      - "${CLIENT_PORT:-9530}:80"
     networks:
       default:
         # 固定地址供后端作为受信代理识别；与 backend 的 TRUSTED_PROXIES、上面的 subnet 成对。
@@ -121,6 +139,7 @@ services:
       lingshu-oa-server:
         condition: service_healthy
     restart: unless-stopped
+    logging: *default-logging
 
 networks:
   # #262：固定子网让 client 有可配置的固定地址；换地址/网段时三处一起改

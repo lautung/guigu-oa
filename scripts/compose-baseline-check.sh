@@ -4,6 +4,9 @@
 # 用法：在仓库根目录执行 ./scripts/compose-baseline-check.sh
 set -uo pipefail
 
+# 容器名随 Compose 项目名（默认取目录名）变化：worktree 里是 wt-313-mysql-1，
+# 主检出里才是 lingshu-oa-mysql-1。这里优先从当前项目的 compose 解析，解析不到再回落。
+DB_CONTAINER="${DB_CONTAINER:-$(docker compose ps -q mysql 2>/dev/null | head -1)}"
 DB_CONTAINER="${DB_CONTAINER:-lingshu-oa-mysql-1}"
 API="${API:-http://localhost:8800}"
 CLIENT="${CLIENT:-http://localhost:9530}"

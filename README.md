@@ -170,6 +170,7 @@ mvn -f server/pom.xml test
 
 - [本地启动与数据库](docs/development/local-dev.md)
 - [Compose 演示与种子数据](docs/development/compose-demo.md)
+- [生产部署](docs/deployment/production.md)
 - [面试作品化改造规格](docs/spec/面试作品化改造规格.md)
 - [领域词汇](GLOSSARY.md)
 - [两端能力与路由对照](docs/research/现有两端能力与路由对照.md)
