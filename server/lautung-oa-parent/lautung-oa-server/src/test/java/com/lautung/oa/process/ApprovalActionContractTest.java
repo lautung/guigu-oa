@@ -28,6 +28,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -60,6 +61,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Import(com.lautung.oa.support.TestApprovalEngineConfig.class)
 @Sql({"/auth-contract-schema.sql", "/approval-contract-schema.sql"})
 public class ApprovalActionContractTest {
 
@@ -368,24 +370,6 @@ public class ApprovalActionContractTest {
                 .andExpect(jsonPath("$.message").value("只有审批中的审批可以撤回"));
     }
 
-    @TestConfiguration
-    static class InMemoryRedisConfig {
-        @Bean
-        @Primary
-        public org.springframework.data.redis.core.RedisTemplate<String, String> redisTemplate() {
-            // MockMvc 登录链的限流/会话读写在进程内完成（与 LoginAuthContractTest 同款夹具）。
-            return new com.lautung.oa.support.InMemoryRedisTemplate();
-        }
-
-        /** 引擎探针（#301）：催办只读一次引擎，读次数在写路径上断言。 */
-        @Bean
-        @Primary
-        public TestApprovalEngine testApprovalEngine(
-                com.lautung.oa.process.approval.FlowableApprovalEngine delegate, JdbcTemplate jdbcTemplate) {
-            return new TestApprovalEngine(delegate, jdbcTemplate);
-        }
-    }
-
     @Test
     public void urgeReadsCurrentTasksOncePerRequest() {
         // #301：催办本来只读一次（没有前置引擎读），本票不得让它回归。
@@ -397,6 +381,16 @@ public class ApprovalActionContractTest {
         approval.urge(alice, processId);
 
         assertEquals(1, testApprovalEngine.currentTasksCalls(), "催办只读一次引擎");
+    }
+
+    @TestConfiguration
+    static class InMemoryRedisConfig {
+        @Bean
+        @Primary
+        public org.springframework.data.redis.core.RedisTemplate<String, String> redisTemplate() {
+            // MockMvc 登录链的限流/会话读写在进程内完成（与 LoginAuthContractTest 同款夹具）。
+            return new com.lautung.oa.support.InMemoryRedisTemplate();
+        }
     }
 
     // ---- 夹具与 helpers（与 ApprovalContractTest 同款形状） ----

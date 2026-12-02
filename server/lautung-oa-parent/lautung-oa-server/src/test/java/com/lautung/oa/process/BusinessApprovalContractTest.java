@@ -6,7 +6,6 @@ import com.lautung.oa.model.process.ProcessRecord;
 import com.lautung.oa.model.process.ProcessTemplate;
 import com.lautung.oa.model.system.SysUser;
 import com.lautung.oa.process.attachment.TestAttachmentObjectStore;
-import com.lautung.oa.process.approval.FlowableApprovalEngine;
 import com.lautung.oa.process.approval.TestApprovalEngine;
 import com.lautung.oa.process.business.BusinessApprovalCallback;
 import com.lautung.oa.process.business.BusinessApprovalOutcome;
@@ -36,6 +35,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -71,6 +71,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 @SpringBootTest
 @ActiveProfiles("test")
+@Import(com.lautung.oa.support.TestApprovalEngineConfig.class)
 @Sql({"/auth-contract-schema.sql", "/approval-contract-schema.sql", "/business-approval-contract-schema.sql"})
 public class BusinessApprovalContractTest {
 
@@ -153,6 +154,7 @@ public class BusinessApprovalContractTest {
 	public void businessStartWritesBusinessKeyRowAndRendersThroughExistingPaths() {
 		SysUser alice = user(2L, "alice", "小艾");
 		Approval.StartOutcome started = startLeave(alice, 501L, "biz-start-1");
+
 		assertNotNull(started.processId());
 		Process row = processMapper.selectById(started.processId());
 		assertEquals(STUB_TYPE, row.getBusinessType());
@@ -628,14 +630,6 @@ public class BusinessApprovalContractTest {
 		@Primary
 		public TestAttachmentObjectStore testAttachmentObjectStore() {
 			return new TestAttachmentObjectStore();
-		}
-
-		/** 引擎探针（#301）：业务发起只读一次引擎，读次数在写路径上断言。 */
-		@Bean
-		@Primary
-		public TestApprovalEngine testApprovalEngine(
-				FlowableApprovalEngine delegate, JdbcTemplate jdbcTemplate) {
-			return new TestApprovalEngine(delegate, jdbcTemplate);
 		}
 
 		@Bean

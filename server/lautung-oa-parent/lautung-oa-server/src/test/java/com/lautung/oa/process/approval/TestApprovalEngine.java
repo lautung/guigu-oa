@@ -65,9 +65,16 @@ public class TestApprovalEngine implements ApprovalEngine {
     /**
      * 进入 {@code complete} 之前的 currentTasks 次数（#301）：处理审批的授权读必须在引擎写之前，
      * 这个值等于 1 才说明没有为了凑「每请求一次」把授权挪到写之后。
+     *
+     * @throws IllegalStateException {@code complete} 从未被调用——用哨兵值 -1 会让「没走到写」和
+     *     「写前读了 0 次」混成同一个断言失败，指错方向
      */
     public int currentTasksCallsAtComplete() {
-        return currentTasksCallsAtComplete.get();
+        int calls = currentTasksCallsAtComplete.get();
+        if (calls < 0) {
+            throw new IllegalStateException("complete 尚未被调用，无法断言写前的引擎读次数");
+        }
+        return calls;
     }
 
     public void failNextStart() {

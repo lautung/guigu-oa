@@ -6,7 +6,6 @@ import com.lautung.oa.model.process.ProcessRecord;
 import com.lautung.oa.model.process.ProcessTemplate;
 import com.lautung.oa.model.system.SysUser;
 import com.lautung.oa.process.ProcessApprovalSupport;
-import com.lautung.oa.process.approval.FlowableApprovalEngine;
 import com.lautung.oa.process.approval.TestApprovalEngine;
 import com.lautung.oa.process.attachment.AttachmentMapper;
 import com.lautung.oa.process.attachment.TestAttachmentObjectStore;
@@ -44,6 +43,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.MediaType;
@@ -92,6 +92,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Import(com.lautung.oa.support.TestApprovalEngineConfig.class)
 @Sql({"/auth-contract-schema.sql", "/approval-contract-schema.sql"})
 public class ApprovalContractTest {
 
@@ -1289,6 +1290,8 @@ public class ApprovalContractTest {
 
         assertEquals(2, testApprovalEngine.currentTasksCalls(), "写前授权 1 次 + 写后投影 1 次");
         assertEquals(1, testApprovalEngine.currentTasksCallsAtComplete(), "授权读必须在引擎写之前");
+        // 快照接错（比如传了写前那份）时等待文案会指向已处理的人；文案钉住接线正确。
+        assertEquals("等待李四审批", started(alice).getRecords().get(0).getDescription());
     }
 
     @Test
@@ -1628,13 +1631,6 @@ public class ApprovalContractTest {
         @Primary
         public TestAttachmentObjectStore testAttachmentObjectStore() {
             return new TestAttachmentObjectStore();
-        }
-
-        @Bean
-        @Primary
-        public TestApprovalEngine testApprovalEngine(
-                FlowableApprovalEngine delegate, JdbcTemplate jdbcTemplate) {
-            return new TestApprovalEngine(delegate, jdbcTemplate);
         }
 
         @Bean

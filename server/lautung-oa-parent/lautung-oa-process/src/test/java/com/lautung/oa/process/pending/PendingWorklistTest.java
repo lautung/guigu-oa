@@ -158,31 +158,37 @@ class PendingWorklistTest {
     @Test
     void pendingHandlerNamesSnapshotOverloadDoesNotReadEngine() {
         // #301：写路径交进自己已取的任务快照，投影不得为此再读一次引擎。
+        // 引擎里的状态故意与快照不同——如果实现偷偷读引擎，断言的姓名会变成「张三」。
         engine.currentTasks("instance-1", List.of(
-                new ApprovalEngine.CurrentTask("task-a", "alice", List.of("bob"))));
+                new ApprovalEngine.CurrentTask("task-zzz", "alice")));
         when(userService.getUserByUserName("alice")).thenReturn(user(3L, "alice", "张三"));
-        when(userService.getUserByUserName("bob")).thenReturn(null);
+        when(userService.getUserByUserName("snapshot-user")).thenReturn(user(4L, "snapshot-user", "快照人"));
         engine.currentTasksCalls = 0;
 
         List<String> names = worklist().pendingHandlerNames(
                 process(42L, "instance-1"),
-                List.of(new ApprovalEngine.CurrentTask("task-a", "alice", List.of("bob"))));
+                List.of(new ApprovalEngine.CurrentTask("task-a", "snapshot-user")));
 
-        assertIterableEquals(List.of("张三", "bob"), names);
+        assertIterableEquals(List.of("快照人"), names);
         assertEquals(0, engine.currentTasksCalls, "快照路径不得读引擎");
     }
 
     @Test
     void handlersSnapshotOverloadDoesNotReadEngine() {
+        // 引擎与快照给不同的任务 id，确保断言会被快照驱动而不是被引擎驱动。
+        engine.currentTasks("instance-1", List.of(new ApprovalEngine.CurrentTask("task-engine", "alice")));
         signEvidence.pending.add(
                 new PendingSignTaskEvidence.SignTaskSnapshot(9001L, 42L, "task-a", "BEFORE", 5L, date(1)));
         engine.currentTasksCalls = 0;
 
         List<HandlerEntry> handlers = worklist().handlers(
                 process(42L, "instance-1"),
-                List.of(new ApprovalEngine.CurrentTask("task-a", "alice")));
+                List.of(new ApprovalEngine.CurrentTask("task-a", "snapshot-user")));
 
         assertEquals(2, handlers.size());
+        assertEquals("snapshot-user", handlers.get(0).username());
+        assertEquals("task-a", handlers.get(0).engineTaskId());
+        assertTrue(handlers.get(0).suspended(), "批次标记来自快照里的 task-a");
         assertEquals(0, engine.currentTasksCalls, "快照路径不得读引擎");
     }
 

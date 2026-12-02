@@ -32,6 +32,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -68,6 +69,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Import(com.lautung.oa.support.TestApprovalEngineConfig.class)
 @Sql({"/auth-contract-schema.sql", "/approval-contract-schema.sql"})
 public class ApprovalTransferAddSignContractTest {
 
@@ -653,14 +655,6 @@ public class ApprovalTransferAddSignContractTest {
         @Primary
         public org.springframework.data.redis.core.RedisTemplate<String, String> redisTemplate() {
             return new com.lautung.oa.support.InMemoryRedisTemplate();
-        }
-
-        /** 引擎探针（#301）：后加签批次收口只读一次引擎，读次数在写路径上断言。 */
-        @Bean
-        @Primary
-        public TestApprovalEngine testApprovalEngine(
-                com.lautung.oa.process.approval.FlowableApprovalEngine delegate, JdbcTemplate jdbcTemplate) {
-            return new TestApprovalEngine(delegate, jdbcTemplate);
         }
     }
 
