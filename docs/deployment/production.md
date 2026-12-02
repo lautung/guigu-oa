@@ -199,14 +199,14 @@ docker compose -f compose.prod.yaml down --remove-orphans
 ```bash
 # 数据库逻辑备份（一致性快照用 mysqldump --single-transaction）
 docker compose -f compose.prod.yaml exec -T mysql \
-  mysqldump --single-transaction -uroot -p"$MYSQL_ROOT_PASSWORD" lingshu_oa \
+  mysqldump --single-transaction -uroot -p"$MYSQL_ROOT_PASSWORD" "${MYSQL_DATABASE:-lingshu_oa}" \
   | gzip > backup-$(date +%F).sql.gz
 
 # 对象存储：mc mirror 到另一台 S3 或本地目录
 docker run --rm --network lingshu-oa-prod_default \
   -e MC_HOST_src="http://$S3_ACCESS_KEY:$S3_SECRET_KEY@minio:9000" \
   -v "$PWD/backup/minio:/backup" bitnamilegacy/minio-client:2025.7.21-debian-12-r3 \
-  mc mirror --overwrite src/lingshu-oa-attachments /backup
+  mc mirror --overwrite "src/$S3_BUCKET" /backup
 ```
 
 `docker compose -f compose.prod.yaml down --volumes` 会删除以上全部数据，只在确认要重建环境时使用。
