@@ -12,7 +12,7 @@ import java.util.List;
 
 /**
  * 数据监控读侧（ADR 0060）：Hikari 段与服务监控共用 {@link HikariMonitorReader}；
- * 慢 SQL 段 {@code enabled} 直读 {@code lautung.oa.sql.slow-sql.enabled}，缓冲从
+ * 慢 SQL 段 {@code enabled} 直读 {@code lingshu.oa.sql.slow-sql.enabled}，缓冲从
  * framework 的 {@link SlowSqlCollector} bean 取（开关关闭时 bean 不存在，entries 为空，
  * 客户端据此显示「采集未开启」）。SQL 统计只聚合该环（不是全量 SQL），连接池历史由
  * {@link PoolHistorySampler} 在进程内采样。不建表、无保留期、不引 Micrometer。
@@ -36,9 +36,9 @@ public class DataMonitorService {
             HikariMonitorReader hikariReader,
             ObjectProvider<SlowSqlCollector> collectorProvider,
             PoolHistorySampler poolHistorySampler,
-            @Value("${lautung.oa.sql.slow-sql.enabled:false}") boolean slowSqlEnabled,
-            @Value("${lautung.oa.sql.slow-sql.threshold-ms:500}") long slowSqlThresholdMs,
-            @Value("${lautung.oa.monitor.pool-history.interval-ms:30000}") long poolHistoryIntervalMs) {
+            @Value("${lingshu.oa.sql.slow-sql.enabled:false}") boolean slowSqlEnabled,
+            @Value("${lingshu.oa.sql.slow-sql.threshold-ms:500}") long slowSqlThresholdMs,
+            @Value("${lingshu.oa.monitor.pool-history.interval-ms:30000}") long poolHistoryIntervalMs) {
         this.hikariReader = hikariReader;
         this.collectorProvider = collectorProvider;
         this.poolHistorySampler = poolHistorySampler;

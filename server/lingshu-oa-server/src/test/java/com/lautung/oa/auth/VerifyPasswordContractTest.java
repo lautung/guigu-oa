@@ -35,7 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 锁屏校验（#255）：已认证端点只校验当前用户密码。错误口令是业务失败（200 + 201），
  * 不入登录失败计数、不签发令牌、不改会话；未认证仍是认证家族（401 + 208）。
  */
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:guigu_oa_verify_password_contract;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;INIT=CREATE DOMAIN IF NOT EXISTS DATETIME AS TIMESTAMP")
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:lingshu_oa_verify_password_contract;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;INIT=CREATE DOMAIN IF NOT EXISTS DATETIME AS TIMESTAMP")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Sql("/auth-contract-schema.sql")

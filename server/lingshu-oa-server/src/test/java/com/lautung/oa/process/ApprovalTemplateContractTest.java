@@ -68,7 +68,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
 @ActiveProfiles("test")
-@TestPropertySource(properties = "lautung.oa.process-definition-dir=target/test-process-definitions")
+@TestPropertySource(properties = "lingshu.oa.process-definition-dir=target/test-process-definitions")
 @Sql({"/auth-contract-schema.sql", "/approval-contract-schema.sql"})
 public class ApprovalTemplateContractTest {
 

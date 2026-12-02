@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 每个夹具用户都只被授予 {@code /system/sysUser} 页面（不含 {@code /system/sysDept}）。
  * 夹具统一 1xx / 2xx（角色）/ 3xx（岗位）段，结束时按段清理。
  */
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:guigu_oa_sys_user_dept;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;INIT=CREATE DOMAIN IF NOT EXISTS DATETIME AS TIMESTAMP")
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:lingshu_oa_sys_user_dept;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;INIT=CREATE DOMAIN IF NOT EXISTS DATETIME AS TIMESTAMP")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(LoginAuthContractTest.InMemoryRedisConfig.class)

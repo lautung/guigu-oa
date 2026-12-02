@@ -38,7 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * <p>正向路径依赖真实 Flyway 迁移与 V129 种子授予（{@code super_admin}）；夹具统一
  * {@code t256} 前缀，结束时按前缀清理。205 用例不要求固定消息，但码 + HTTP 200 足以指认分支。
  */
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:guigu_oa_role_users_256;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;INIT=CREATE DOMAIN IF NOT EXISTS DATETIME AS TIMESTAMP")
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:lingshu_oa_role_users_256;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;INIT=CREATE DOMAIN IF NOT EXISTS DATETIME AS TIMESTAMP")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(LoginAuthContractTest.InMemoryRedisConfig.class)

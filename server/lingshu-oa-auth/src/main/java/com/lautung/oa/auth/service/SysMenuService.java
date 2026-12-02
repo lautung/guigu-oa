@@ -11,7 +11,6 @@ import java.util.List;
  * 菜单表 服务类
  * </p>
  *
- * @author atguigu
  * @since 2023-02-02
  */
 public interface SysMenuService extends IService<SysMenu> {

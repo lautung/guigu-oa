@@ -64,7 +64,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * <p>夹具统一 t282 前缀；请假区间用固定周（2026-12-07 周一至 2026-12-13 周日），
  * 周中休假日 12-09、周六补班 12-12，避免依赖运行日。
  */
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:guigu_oa_attendance_application;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;LOCK_TIMEOUT=10000;INIT=CREATE DOMAIN IF NOT EXISTS DATETIME AS TIMESTAMP")
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:lingshu_oa_attendance_application;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;LOCK_TIMEOUT=10000;INIT=CREATE DOMAIN IF NOT EXISTS DATETIME AS TIMESTAMP")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(LoginAuthContractTest.InMemoryRedisConfig.class)

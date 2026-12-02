@@ -42,7 +42,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * <p>读侧是内置面：这些用例的用户没有任何角色授予，仍然全部可读（ADR 0056）；
  * 撤回/软删对读侧立即不可见，但回执保留、重新发布不重置。
  */
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:guigu_oa_notice_read_contract;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;INIT=CREATE DOMAIN IF NOT EXISTS DATETIME AS TIMESTAMP")
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:lingshu_oa_notice_read_contract;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;INIT=CREATE DOMAIN IF NOT EXISTS DATETIME AS TIMESTAMP")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(LoginAuthContractTest.InMemoryRedisConfig.class)

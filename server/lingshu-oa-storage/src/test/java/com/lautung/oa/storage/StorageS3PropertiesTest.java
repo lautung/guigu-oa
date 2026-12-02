@@ -1,6 +1,7 @@
 package com.lautung.oa.storage;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.time.Duration;
 
@@ -9,13 +10,21 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class StorageS3PropertiesTest {
 
     @Test
+    void bindsUnderTheLingshuPropertyPrefix() {
+        ConfigurationProperties properties = StorageS3Properties.class
+                .getAnnotation(ConfigurationProperties.class);
+
+        assertEquals("lingshu.oa.attachments", properties.prefix());
+    }
+
+    @Test
     void exposesDefaultsForLocalDevelopment() {
         StorageS3Properties properties = new StorageS3Properties();
 
         assertEquals("http://localhost:9000", properties.getEndpoint());
         assertEquals("http://localhost:9000", properties.getPublicEndpoint());
         assertEquals("us-east-1", properties.getRegion());
-        assertEquals("guigu-oa-attachments", properties.getBucket());
+        assertEquals("lingshu-oa-attachments", properties.getBucket());
         assertEquals("local-access-key", properties.getAccessKey());
         assertEquals("local-secret-key", properties.getSecretKey());
         assertEquals(Duration.ofMinutes(5), properties.getUploadUrlTtl());

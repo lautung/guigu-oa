@@ -25,7 +25,7 @@ public class ProcessDefinitionStorage {
 
     @Autowired
     public ProcessDefinitionStorage(
-            @Value("${lautung.oa.process-definition-dir}") String directory) {
+            @Value("${lingshu.oa.process-definition-dir}") String directory) {
         this(Path.of(directory));
     }
 

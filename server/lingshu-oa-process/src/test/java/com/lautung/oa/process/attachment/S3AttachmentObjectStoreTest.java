@@ -47,7 +47,7 @@ class S3AttachmentObjectStoreTest {
                 ArgumentCaptor.forClass(PutObjectPresignRequest.class);
         verify(presigner).presignPutObject(captor.capture());
         PutObjectRequest request = captor.getValue().putObjectRequest();
-        assertEquals("guigu-oa-attachments", request.bucket());
+        assertEquals("lingshu-oa-attachments", request.bucket());
         assertEquals("pending/abc", request.key());
         assertEquals("text/plain", request.contentType());
         assertEquals(Duration.ofMinutes(5), captor.getValue().signatureDuration());
@@ -66,7 +66,7 @@ class S3AttachmentObjectStoreTest {
         assertEquals("application/pdf", stored.contentType());
         ArgumentCaptor<HeadObjectRequest> captor = ArgumentCaptor.forClass(HeadObjectRequest.class);
         verify(client).headObject(captor.capture());
-        assertEquals("guigu-oa-attachments", captor.getValue().bucket());
+        assertEquals("lingshu-oa-attachments", captor.getValue().bucket());
         assertEquals("pending/abc", captor.getValue().key());
     }
 
@@ -77,14 +77,14 @@ class S3AttachmentObjectStoreTest {
 
         ArgumentCaptor<CopyObjectRequest> copy = ArgumentCaptor.forClass(CopyObjectRequest.class);
         verify(client).copyObject(copy.capture());
-        assertEquals("guigu-oa-attachments", copy.getValue().sourceBucket());
+        assertEquals("lingshu-oa-attachments", copy.getValue().sourceBucket());
         assertEquals("pending/a", copy.getValue().sourceKey());
-        assertEquals("guigu-oa-attachments", copy.getValue().destinationBucket());
+        assertEquals("lingshu-oa-attachments", copy.getValue().destinationBucket());
         assertEquals("attachments/a", copy.getValue().destinationKey());
 
         ArgumentCaptor<DeleteObjectRequest> delete = ArgumentCaptor.forClass(DeleteObjectRequest.class);
         verify(client).deleteObject(delete.capture());
-        assertEquals("guigu-oa-attachments", delete.getValue().bucket());
+        assertEquals("lingshu-oa-attachments", delete.getValue().bucket());
         assertEquals("pending/a", delete.getValue().key());
     }
 

@@ -20,8 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 @ExtendWith(OutputCaptureExtension.class)
 @SpringBootTest(properties = {
-        "lautung.oa.sql.slow-sql.enabled=true",
-        "lautung.oa.sql.slow-sql.threshold-ms=0"})
+        "lingshu.oa.sql.slow-sql.enabled=true",
+        "lingshu.oa.sql.slow-sql.threshold-ms=0"})
 @ActiveProfiles("test")
 @Sql("/auth-contract-schema.sql")
 class SlowSqlLoggingContractTest {

@@ -19,7 +19,7 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
     # sessionVariables 把会话时区钉成 +08:00（ADR 0031）：数据库 CURRENT_TIMESTAMP 兜底值、
     # 引擎历史与 Jackson 输出必须同源，否则同一列里会出现两套时钟。
-    url: jdbc:mysql://localhost:3306/guigu-oa?serverTimezone=GMT%2B8&useSSL=false&useUnicode=true&characterEncoding=utf-8&allowPublicKeyRetrieval=true&sessionVariables=time_zone='%2B08:00'
+    url: jdbc:mysql://localhost:3306/lingshu_oa?serverTimezone=GMT%2B8&useSSL=false&useUnicode=true&characterEncoding=utf-8&allowPublicKeyRetrieval=true&sessionVariables=time_zone='%2B08:00'
     username: root
     password: root
     # #147：HikariCP 默认池 10 在 ~300 req/s 就饱和（连接等待，非 CPU/慢 SQL）。
@@ -45,9 +45,10 @@ spring:
 lautung:
   jwt:
     secret: ${JWT_SECRET:local-development-jwt-secret-not-for-production-00000000000000000000000000000000}
+lingshu:
   oa:
     # #151：dev/demo 打开慢 SQL 观测，阈值沿用 base 的 500ms；压测时用
-    # LAUTUNG_OA_SQL_SLOW_SQL_THRESHOLD_MS 调低或置 0 全量输出。
+    # LINGSHU_OA_SQL_SLOW_SQL_THRESHOLD_MS 调低或置 0 全量输出。
     sql:
       slow-sql:
         enabled: true
@@ -55,7 +56,7 @@ lautung:
       endpoint: ${S3_ENDPOINT:http://localhost:9000}
       public-endpoint: ${S3_PUBLIC_ENDPOINT:http://localhost:9000}
       region: ${S3_REGION:us-east-1}
-      bucket: ${S3_BUCKET:guigu-oa-attachments}
+      bucket: ${S3_BUCKET:lingshu-oa-attachments}
       access-key: ${S3_ACCESS_KEY:local-access-key}
       secret-key: ${S3_SECRET_KEY:local-secret-key}
       upload-url-ttl: ${S3_UPLOAD_URL_TTL:PT5M}
@@ -78,4 +79,4 @@ flowable:
   history-level: full
   check-process-definitions: false
 
-# 切库后再部署已发布模板（不改模板状态）：启动时加 --lautung.oa.cutover.redeploy-published=true
+# 切库后再部署已发布模板（不改模板状态）：启动时加 --lingshu.oa.cutover.redeploy-published=true

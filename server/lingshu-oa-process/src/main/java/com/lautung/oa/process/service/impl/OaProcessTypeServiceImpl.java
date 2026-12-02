@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
  * 审批类型 服务实现类
  * </p>
  *
- * @author atguigu
  * @since 2023-02-14
  */
 @Service

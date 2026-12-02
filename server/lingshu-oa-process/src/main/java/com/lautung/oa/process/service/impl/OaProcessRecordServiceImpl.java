@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
  * 审批记录 服务实现类
  * </p>
  *
- * @author atguigu
  * @since 2023-02-15
  */
 @Service

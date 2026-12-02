@@ -25,7 +25,7 @@ import static org.mockito.Mockito.when;
  * #278 的迁移合同：V139 在 H2 上跑真迁移建出九表与全部索引、菜单（/business 与考勤管理两级目录/五页/八按钮）
  * 与 super_admin 补授、假期类型五项预置；迁移重复执行幂等。
  */
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:guigu_oa_attendance_migration;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;INIT=CREATE DOMAIN IF NOT EXISTS DATETIME AS TIMESTAMP")
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:lingshu_oa_attendance_migration;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;INIT=CREATE DOMAIN IF NOT EXISTS DATETIME AS TIMESTAMP")
 @ActiveProfiles("test")
 @Import(InMemoryRedisConfig.class)
 class AttendanceMigrationContractTest {

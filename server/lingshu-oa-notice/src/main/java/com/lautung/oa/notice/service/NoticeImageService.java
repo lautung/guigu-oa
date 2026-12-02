@@ -198,8 +198,8 @@ public class NoticeImageService {
      * 与附件的 pending 清理同一形状（每小时一次），测试直接调本方法。
      */
     @Scheduled(
-            fixedDelayString = "${lautung.oa.notices.cleanup-interval:PT1H}",
-            initialDelayString = "${lautung.oa.notices.cleanup-interval:PT1H}")
+            fixedDelayString = "${lingshu.oa.notices.cleanup-interval:PT1H}",
+            initialDelayString = "${lingshu.oa.notices.cleanup-interval:PT1H}")
     @Transactional
     public void cleanupOrphans() {
         Date cutoff = Date.from(Instant.now().minusSeconds(ORPHAN_TTL_HOURS * 3600));

@@ -52,7 +52,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 不经过参数管理页；限流与登录失败限流互不相干，分别用 {@code register:attempt:} 与
  * {@code login:attempt:} 前缀证明。
  */
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:guigu_oa_register_contract;"
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:lingshu_oa_register_contract;"
         + "DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;"
         + "INIT=CREATE DOMAIN IF NOT EXISTS DATETIME AS TIMESTAMP")
 @AutoConfigureMockMvc

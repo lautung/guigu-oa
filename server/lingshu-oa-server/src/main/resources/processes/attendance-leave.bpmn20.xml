@@ -2,7 +2,7 @@
 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
              xmlns:flowable="http://flowable.org/bpmn"
-             targetNamespace="http://guigu-oa.com/attendance">
+             targetNamespace="https://lautung.dev/lingshu-oa/attendance">
   <process id="attendanceLeave" name="考勤请假审批" isExecutable="true">
     <startEvent id="start" />
     <userTask id="deptLeaderReview" name="部门负责人审批" />

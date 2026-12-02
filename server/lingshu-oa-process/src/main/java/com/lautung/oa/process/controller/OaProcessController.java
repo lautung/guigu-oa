@@ -25,7 +25,6 @@ import org.springframework.web.bind.annotation.RestController;
  * 审批类型 前端控制器
  * </p>
  *
- * @author atguigu
  * @since 2023-02-14
  */
 @RestController

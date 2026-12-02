@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
  * 切库后一次性再部署全部已发布审批模板的流程 zip。不改 HTTP，不改模板状态。
  */
 @Component
-@ConditionalOnProperty(name = "lautung.oa.cutover.redeploy-published", havingValue = "true")
+@ConditionalOnProperty(name = "lingshu.oa.cutover.redeploy-published", havingValue = "true")
 public class PublishedTemplateRedeployRunner implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(PublishedTemplateRedeployRunner.class);

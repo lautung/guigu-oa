@@ -116,7 +116,7 @@ export function bpmnXml(processKey: string): string {
 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
              xmlns:flowable="http://flowable.org/bpmn"
-             targetNamespace="http://guigu-oa.com/stack">
+             targetNamespace="https://lautung.dev/lingshu-oa/stack">
   <process id="${processKey}" name="栈测试流程" isExecutable="true">
     <startEvent id="start" />
     <userTask id="review" name="复核" flowable:assignee="bob" />

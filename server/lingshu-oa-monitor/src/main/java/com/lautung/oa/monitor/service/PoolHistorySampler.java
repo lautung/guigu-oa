@@ -15,7 +15,7 @@ import java.util.List;
 
 /**
  * 连接池历史采样（#258）：进程内环形缓冲保留最近 {@value #CAPACITY} 个点，每 30 秒
- * （{@code lautung.oa.monitor.pool-history.interval-ms}）经 {@link HikariMonitorReader}
+ * （{@code lingshu.oa.monitor.pool-history.interval-ms}）经 {@link HikariMonitorReader}
  * 读一次活跃/空闲/总数/等待线程。只存内存，重启清零，不落库、不做时序存储。
  *
  * <p>采样失败（读不到池、池未启动、读法抛错）只跳过本点，不冒泡——监控页整页不因此报错。
@@ -53,7 +53,7 @@ public class PoolHistorySampler {
         sample();
     }
 
-    @Scheduled(fixedRateString = "${lautung.oa.monitor.pool-history.interval-ms:30000}")
+    @Scheduled(fixedRateString = "${lingshu.oa.monitor.pool-history.interval-ms:30000}")
     public void sample() {
         HikariMonitorVo metrics;
         try {

@@ -29,7 +29,7 @@ MYSQL_HOST="${MYSQL_HOST:-127.0.0.1}"
 MYSQL_PORT="${MYSQL_PORT:-3306}"
 MYSQL_USER="${MYSQL_USER:-root}"
 MYSQL_PASSWORD="${MYSQL_PASSWORD:-root}"
-MYSQL_DATABASE="${MYSQL_DATABASE:-guigu-oa}"
+MYSQL_DATABASE="${MYSQL_DATABASE:-lingshu_oa}"
 
 if ! command -v mysql >/dev/null 2>&1; then
   echo "切库停止：未找到 mysql 客户端" >&2

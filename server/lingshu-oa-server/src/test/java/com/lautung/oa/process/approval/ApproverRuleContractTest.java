@@ -47,7 +47,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@TestPropertySource(properties = "lautung.oa.process-definition-dir=target/test-process-definitions")
+@TestPropertySource(properties = "lingshu.oa.process-definition-dir=target/test-process-definitions")
 @Sql({"/auth-contract-schema.sql", "/approval-contract-schema.sql", "/approver-contract-schema.sql"})
 class ApproverRuleContractTest {
 

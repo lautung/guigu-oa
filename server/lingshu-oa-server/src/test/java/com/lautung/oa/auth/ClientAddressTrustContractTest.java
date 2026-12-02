@@ -32,10 +32,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 启动的细节由 {@code TrustedProxyClientAddressResolverTest} 的 WARN 断言钉住。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:guigu_oa_client_address_contract;"
+        "spring.datasource.url=jdbc:h2:mem:lingshu_oa_client_address_contract;"
                 + "DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;"
                 + "INIT=CREATE DOMAIN IF NOT EXISTS DATETIME AS TIMESTAMP",
-        "lautung.oa.security.trusted-proxies=not-a-cidr, 10.0.0.0/8"
+        "lingshu.oa.security.trusted-proxies=not-a-cidr, 10.0.0.0/8"
 })
 @AutoConfigureMockMvc
 @ActiveProfiles("test")

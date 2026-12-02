@@ -35,9 +35,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 与 120 点上限。阈值调到很高，只让测试直接写入的条目进环，避免认证链查询干扰口径。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:guigu_oa_data_statistics_contract;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;INIT=CREATE DOMAIN IF NOT EXISTS DATETIME AS TIMESTAMP",
-        "lautung.oa.sql.slow-sql.enabled=true",
-        "lautung.oa.sql.slow-sql.threshold-ms=999999"})
+        "spring.datasource.url=jdbc:h2:mem:lingshu_oa_data_statistics_contract;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;INIT=CREATE DOMAIN IF NOT EXISTS DATETIME AS TIMESTAMP",
+        "lingshu.oa.sql.slow-sql.enabled=true",
+        "lingshu.oa.sql.slow-sql.threshold-ms=999999"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(LoginAuthContractTest.InMemoryRedisConfig.class)

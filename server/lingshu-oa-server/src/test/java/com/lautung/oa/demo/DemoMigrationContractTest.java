@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DemoMigrationContractTest {
 
-    private static final String URL = "jdbc:h2:mem:guigu_oa_demo_migration;DB_CLOSE_DELAY=-1;"
+    private static final String URL = "jdbc:h2:mem:lingshu_oa_demo_migration;DB_CLOSE_DELAY=-1;"
             + "DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;"
             + "INIT=CREATE DOMAIN IF NOT EXISTS DATETIME AS TIMESTAMP";
 

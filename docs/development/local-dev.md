@@ -15,7 +15,7 @@
 
 前端 Vite 把 `/dev-api` 代理到 `http://localhost:8800`，所以后端必须在 8800 运行。客户端可见前缀仍是 `/dev-api`（`VITE_APP_BASE_API`）。
 
-Compose 项目名随工作目录（worktree 下即目录名），接手他人在跑的栈先 `docker compose ls` 盘点再按项目 down；`perf/ops/restore.sh`/`snapshot.sh` 硬编码 `guigu-oa_*` 卷名，非主仓目录起栈要带 `COMPOSE_PROJECT_NAME=guigu-oa`，否则快照恢复静默落空。
+Compose 项目名随工作目录（worktree 下即目录名），接手他人在跑的栈先 `docker compose ls` 盘点再按项目 down；`perf/ops/restore.sh`/`snapshot.sh` 硬编码 `lingshu-oa_*` 卷名，非主仓目录起栈要带 `COMPOSE_PROJECT_NAME=lingshu-oa`，否则快照恢复静默落空。
 
 ## 后端启动
 
@@ -30,10 +30,10 @@ Compose 项目名随工作目录（worktree 下即目录名），接手他人在
 
 ## 数据库初始化
 
-后端连接 MySQL 库 `guigu-oa`（`root`/`root`）。库不存在时先创建空库：
+后端连接 MySQL 库 `lingshu_oa`（`root`/`root`）。库不存在时先创建空库：
 
 ```sh
-mysql -uroot -proot -h127.0.0.1 -e 'CREATE DATABASE IF NOT EXISTS `guigu-oa` CHARACTER SET utf8mb4;'
+mysql -uroot -proot -h127.0.0.1 -e 'CREATE DATABASE IF NOT EXISTS `lingshu_oa` CHARACTER SET utf8mb4;'
 ```
 
 首次启动 `lingshu-oa-server` 时，Flyway 自动创建业务 `sys_*` / `oa_*` 表并写入基础种子，迁移位于 `server/lingshu-oa-server/src/main/resources/db/migration/`；`lingshu-oa-server/src/main/java/db/migration/` 下还有 Java 迁移（如 V104），选下一个版本号时两个目录一起看。这是空库启动路径；由旧初始化脚本创建的现有库不会自动 baseline，切换前需另行安排 baseline。`ACT_*` / `FLW_*` 引擎表仍由 Flowable 根据 `application-dev.yml` 自动创建（空库首启动的当前限制见「后端启动」第 3 条与 #158）。

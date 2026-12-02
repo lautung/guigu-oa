@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 数据监控后台接口（ADR 0060）：连接池实时指标 + 慢 SQL 内存环。
- * 采集跟随 {@code lautung.oa.sql.slow-sql.enabled}，页面授予覆盖读，无按钮点（ADR 0056）。
+ * 采集跟随 {@code lingshu.oa.sql.slow-sql.enabled}，页面授予覆盖读，无按钮点（ADR 0056）。
  */
 @Tag(name = "数据监控接口")
 @RestController

@@ -52,11 +52,11 @@ public class WebSecurityConfig {
 
     /**
      * 来源地址的唯一解析（#262）：默认空配置 = 不信任任何转发头，只信 socket 对端；
-     * 只有直接对端落在 {@code lautung.oa.security.trusted-proxies} 的 CIDR 内才读头。
+     * 只有直接对端落在 {@code lingshu.oa.security.trusted-proxies} 的 CIDR 内才读头。
      */
     @Bean
     public ClientAddressResolver clientAddressResolver(
-            @Value("${lautung.oa.security.trusted-proxies:}") String trustedProxies
+            @Value("${lingshu.oa.security.trusted-proxies:}") String trustedProxies
     ) {
         return new TrustedProxyClientAddressResolver(trustedProxies);
     }

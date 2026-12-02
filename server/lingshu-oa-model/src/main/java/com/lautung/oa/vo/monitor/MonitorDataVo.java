@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * 数据监控页快照（ADR 0060）：Hikari 段与服务监控共用同一个读法；慢 SQL 段跟随
- * {@code lautung.oa.sql.slow-sql.enabled}——关闭时 {@code enabled=false} 且 entries 为空，
+ * {@code lingshu.oa.sql.slow-sql.enabled}——关闭时 {@code enabled=false} 且 entries 为空，
  * 客户端据此显示「采集未开启」。
  */
 @Data

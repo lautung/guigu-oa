@@ -228,8 +228,8 @@ public class AttachmentService {
     }
 
     @Scheduled(
-            fixedDelayString = "${lautung.oa.attachments.cleanup-interval:PT1H}",
-            initialDelayString = "${lautung.oa.attachments.cleanup-interval:PT1H}")
+            fixedDelayString = "${lingshu.oa.attachments.cleanup-interval:PT1H}",
+            initialDelayString = "${lingshu.oa.attachments.cleanup-interval:PT1H}")
     @Transactional
     public void cleanupExpiredPending() {
         Date cutoff = Date.from(Instant.now().minus(properties.getPendingTtl()));

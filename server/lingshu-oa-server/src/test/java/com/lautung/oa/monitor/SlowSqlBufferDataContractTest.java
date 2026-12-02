@@ -34,9 +34,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 没有参数字段是 ADR 0039 的安全边界，出现 params 键即红。
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:guigu_oa_slow_sql_data_contract;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;INIT=CREATE DOMAIN IF NOT EXISTS DATETIME AS TIMESTAMP",
-        "lautung.oa.sql.slow-sql.enabled=true",
-        "lautung.oa.sql.slow-sql.threshold-ms=0"})
+        "spring.datasource.url=jdbc:h2:mem:lingshu_oa_slow_sql_data_contract;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;INIT=CREATE DOMAIN IF NOT EXISTS DATETIME AS TIMESTAMP",
+        "lingshu.oa.sql.slow-sql.enabled=true",
+        "lingshu.oa.sql.slow-sql.threshold-ms=0"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(LoginAuthContractTest.InMemoryRedisConfig.class)

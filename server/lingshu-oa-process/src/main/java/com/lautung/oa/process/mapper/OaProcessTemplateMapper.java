@@ -11,7 +11,6 @@ import java.util.List;
  * 审批模板 Mapper 接口
  * </p>
  *
- * @author atguigu
  * @since 2023-02-14
  */
 public interface OaProcessTemplateMapper extends BaseMapper<ProcessTemplate> {

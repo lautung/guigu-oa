@@ -1,4 +1,4 @@
--- 云尚办公业务表与基础种子。Flyway 管理 sys_* / oa_*；ACT_* / FLW_* 仍由 Flowable 创建。
+-- 灵枢办公业务表与基础种子。Flyway 管理 sys_* / oa_*；ACT_* / FLW_* 仍由 Flowable 创建。
 -- 新库直接使用 BCrypt；历史 MD5 账号会在首次成功登录时升级为 BCrypt。
 
 -- ----------------------------

@@ -16,8 +16,8 @@ class SlowSqlLoggingWiringTest {
     void enabledPropertyRegistersInterceptorWithBoundThreshold() {
         new ApplicationContextRunner()
                 .withUserConfiguration(SlowSqlLoggingConfiguration.class)
-                .withPropertyValues("lautung.oa.sql.slow-sql.enabled=true",
-                        "lautung.oa.sql.slow-sql.threshold-ms=123")
+                .withPropertyValues("lingshu.oa.sql.slow-sql.enabled=true",
+                        "lingshu.oa.sql.slow-sql.threshold-ms=123")
                 .run(context -> {
                     assertThat(context).hasSingleBean(Interceptor.class);
                     assertThat(context.getBean(SlowSqlLoggingInterceptor.class).getThresholdMs())
@@ -30,7 +30,7 @@ class SlowSqlLoggingWiringTest {
     void enabledPropertyAlsoRegistersTheCollectorTheInterceptorWritesInto() {
         new ApplicationContextRunner()
                 .withUserConfiguration(SlowSqlLoggingConfiguration.class)
-                .withPropertyValues("lautung.oa.sql.slow-sql.enabled=true")
+                .withPropertyValues("lingshu.oa.sql.slow-sql.enabled=true")
                 .run(context -> {
                     assertThat(context).hasSingleBean(SlowSqlCollector.class);
                     assertThat(context).hasSingleBean(SlowSqlLoggingInterceptor.class);
@@ -55,7 +55,7 @@ class SlowSqlLoggingWiringTest {
     void explicitFalseDoesNotRegister() {
         new ApplicationContextRunner()
                 .withUserConfiguration(SlowSqlLoggingConfiguration.class)
-                .withPropertyValues("lautung.oa.sql.slow-sql.enabled=false")
+                .withPropertyValues("lingshu.oa.sql.slow-sql.enabled=false")
                 .run(context -> assertThat(context).doesNotHaveBean(Interceptor.class));
     }
 
@@ -63,7 +63,7 @@ class SlowSqlLoggingWiringTest {
     void explicitFalseDoesNotRegisterTheCollectorEither() {
         new ApplicationContextRunner()
                 .withUserConfiguration(SlowSqlLoggingConfiguration.class)
-                .withPropertyValues("lautung.oa.sql.slow-sql.enabled=false")
+                .withPropertyValues("lingshu.oa.sql.slow-sql.enabled=false")
                 .run(context -> assertThat(context).doesNotHaveBean(SlowSqlCollector.class));
     }
 }
