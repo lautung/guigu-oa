@@ -31,6 +31,16 @@ class NoticeContentSanitizerTest {
         assertTrue(result.contains("<pre><code>x</code></pre>"), result);
     }
 
+    /**
+     * 钉住「消毒输出紧凑且逐字保留」：全标签集原样输出、不插换行。
+     *
+     * 这一条是**升级护栏**：jsoup 1.17.2 与 1.23.2 的输出逐字节相同，所以在两个版本上
+     * 都会绿——它证明的是升级没有把格式改坏，不是「1.23 才有的行为」。真正只在 1.23
+     * 变红/变绿的样本见 {@link #dropsHttpHttpsHrefsWithoutHost()} 与
+     * {@link #dropsCustomRawTextElementContentInsteadOfLeakingItAsText()}。
+     * 与 {@link #stripsScriptsAndKeepsAllowedMarkup()} 的分工：那条管「恶意输入被清掉」，
+     * 这条管「合法输入的每个标签都留下了、且没有被 pretty print 重排」。
+     */
     @Test
     void keepsTheWholeAllowedTagSetCompactAndVerbatim() {
         String result = sanitizer.sanitize(

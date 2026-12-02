@@ -39,7 +39,7 @@
 ./scripts/verify.sh
 ```
 
-它会执行客户端的 `npm run verify`（lint、类型检查、格式、文档链接与模块地图、旧品牌词、shell、合同断言、测试工具检查、Vitest）以及服务端的 `mvn -pl lingshu-oa-server -am test`。
+它会执行客户端的 `npm run verify`（lint、类型检查、格式、文档链接与模块地图、旧品牌词、shell、合同断言、测试工具检查、门禁自测、安全扫描报告转义自测、Vitest）以及服务端的 `mvn -pl lingshu-oa-server -am test`。
 
 ## PR 流程
 

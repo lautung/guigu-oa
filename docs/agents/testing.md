@@ -18,7 +18,7 @@
 
 仓库：
 
-- `./scripts/verify.sh`：客户端 `npm run verify` + 服务端 `mvn -pl lingshu-oa-server -am test`。
+- `./scripts/verify.sh`：客户端 `npm run verify` + 服务端 `mvn -pl lingshu-oa-server -am test`。安全扫描报告转义自测在 `verify:static` 的 `check:security-report` 里，本地与 CI 共用同一步。
 - `./scripts/test-round.sh all`：五类测试一键复跑（按类子命令见 `--help`；方案与证据在 `docs/testing/`）。常态化拓扑见 ADR 0030：PR 轻量，push main 跑栈回归，每周跑安全，性能只在本地。
 - `./scripts/test-round.sh fast`：日常快速真栈验证（起栈可复用 + 单轮接口 + 功能，约 3–5 分钟），日常改动用它，不必跑 `all`。
 - `./scripts/test-round.sh compat-static`：只跑静态兼容矩阵（`build:prod` + `vite preview`，不依赖后端/数据库）；`COMPAT_PROJECTS` 可只跑指定 project（CI 按 Chromium/WebKit 拆分）。

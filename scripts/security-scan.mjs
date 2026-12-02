@@ -2032,7 +2032,12 @@ function writeEvidence(outDir) {
     lines.push('## 失败项（候选缺陷）')
     lines.push('')
     for (const item of failed) {
-      lines.push(`- **${item.id}**（${item.severity ?? '-'}）${item.title}：${item.actual}`)
+      // 与表格单元格同一套转义：失败项列表里的 actual/title 同样是实测文本（可能含
+      // 服务端回显的输入），不转义会被当成 Markdown 结构。
+      lines.push(
+        `- **${markdownCell(item.id)}**（${item.severity ?? '-'}）` +
+          `${markdownCell(item.title)}：${markdownCell(item.actual)}`,
+      )
       if (item.evidence) lines.push(`  - 证据：\`${JSON.stringify(item.evidence)}\``)
     }
     lines.push('')

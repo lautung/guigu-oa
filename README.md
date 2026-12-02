@@ -123,7 +123,7 @@ docker compose up --build
 ./scripts/verify.sh
 ```
 
-它执行客户端 `npm run verify`（lint、类型检查、格式、Markdown 相对链接、模块地图、文档结构、旧品牌词零容忍、shell、合同断言、测试工具对齐、Vitest）与服务端 `mvn -pl lingshu-oa-server -am test`（单元、合同与 ArchUnit 分层测试）。
+它执行客户端 `npm run verify`（lint、类型检查、格式、Markdown 相对链接、模块地图、文档结构、旧品牌词零容忍、shell、合同断言、测试工具对齐、门禁自测、安全扫描报告转义自测、Vitest）与服务端 `mvn -pl lingshu-oa-server -am test`（单元、合同与 ArchUnit 分层测试）。
 
 五类测试（功能、接口、性能、安全、兼容性）的方案在 [docs/testing/plan.md](docs/testing/plan.md)，用例与阈值在 [docs/testing/plan/](docs/testing/plan/)，结论与缺陷账本在 [docs/testing/report.md](docs/testing/report.md)。干净环境一键复跑用 `./scripts/test-round.sh all`。CI 在 draft PR 期间不触发，转正后按 [ADR 0070](docs/adr/0070-PR门禁按draft态触发且镜像构建归主栈回归.md) 开跑。
 
