@@ -4,8 +4,12 @@ FROM node:22.18-alpine AS build
 ARG NPM_REGISTRY=""
 
 WORKDIR /app
+# 依赖层（#313）：只拷包清单与锁文件，npm ci 层不被 src/tests 变更污染；
+# .dockerignore 已排除宿主 node_modules，COPY . . 不会把依赖目录带进镜像。
 COPY package.json package-lock.json ./
-RUN if [ -n "$NPM_REGISTRY" ]; then npm config set registry "$NPM_REGISTRY"; fi; npm ci
+RUN --mount=type=cache,target=/root/.npm \
+    if [ -n "$NPM_REGISTRY" ]; then npm config set registry "$NPM_REGISTRY"; fi; npm ci
+# 应用层：源码变更只影响这一层。
 COPY . .
 RUN npm run build:prod
 
