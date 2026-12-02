@@ -27,7 +27,7 @@ public class JwtHelper {
     public JwtHelper(String secret) {
         byte[] keyBytes = secret == null ? new byte[0] : secret.getBytes(StandardCharsets.UTF_8);
         if (keyBytes.length < 64) {
-            throw new IllegalArgumentException("lautung.jwt.secret must contain at least 64 UTF-8 bytes");
+            throw new IllegalArgumentException("lingshu.oa.jwt.secret must contain at least 64 UTF-8 bytes");
         }
         this.secretKey = Keys.hmacShaKeyFor(keyBytes);
     }

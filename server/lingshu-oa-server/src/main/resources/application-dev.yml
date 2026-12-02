@@ -42,11 +42,10 @@ spring:
         max-idle: 5
         min-idle: 0
 
-lautung:
-  jwt:
-    secret: ${JWT_SECRET:local-development-jwt-secret-not-for-production-00000000000000000000000000000000}
 lingshu:
   oa:
+    jwt:
+      secret: ${JWT_SECRET:local-development-jwt-secret-not-for-production-00000000000000000000000000000000}
     # #151：dev/demo 打开慢 SQL 观测，阈值沿用 base 的 500ms；压测时用
     # LINGSHU_OA_SQL_SLOW_SQL_THRESHOLD_MS 调低或置 0 全量输出。
     sql:

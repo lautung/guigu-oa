@@ -27,7 +27,8 @@ class ProdProfileContractTest {
 
     @Test
     void jwtSecretHasNoWeakDefault() {
-        assertEquals("${JWT_SECRET}", nested(nested(prod, "lautung"), "jwt").get("secret"),
+        Map<String, Object> oa = nested(nested(prod, "lingshu"), "oa");
+        assertEquals("${JWT_SECRET}", nested(oa, "jwt").get("secret"),
                 "prod 的 JWT 密钥必须无默认值，缺失时启动失败");
     }
 

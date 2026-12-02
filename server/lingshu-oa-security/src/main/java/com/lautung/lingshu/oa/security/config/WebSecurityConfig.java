@@ -46,7 +46,7 @@ import java.time.Clock;
 public class WebSecurityConfig {
 
     @Bean
-    public JwtHelper jwtHelper(@Value("${lautung.jwt.secret}") String secret) {
+    public JwtHelper jwtHelper(@Value("${lingshu.oa.jwt.secret}") String secret) {
         return new JwtHelper(secret);
     }
 
