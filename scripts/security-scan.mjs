@@ -2064,6 +2064,74 @@ function writeEvidence(outDir) {
   return failedCount
 }
 
+/**
+ * markdownCell 的最小行为自测（`--self-test`）：不连栈、不需要 --out。
+ * 断言顺序、输出形状，以及把转义结果拼进表格行后按未转义竖线切分的列数不变。
+ */
+function runSelfTest() {
+  const failures = []
+  let assertions = 0
+
+  function expect(name, actual, expected) {
+    assertions += 1
+    if (actual !== expected) {
+      failures.push(`${name}：期望 ${JSON.stringify(expected)}，实际 ${JSON.stringify(actual)}`)
+    }
+  }
+
+  // 竖线被转义一次。
+  expect('竖线转义一次', markdownCell('a|b'), 'a\\|b')
+  // 反斜杠先被转义，注入的 `\|` 不会把竖线重新暴露成列分隔符。
+  expect('反斜杠先转义', markdownCell('a\\|b'), 'a\\\\\\|b')
+  // 换行会打断表格，压成单行空格。
+  expect('换行压成空格', markdownCell('a\nb'), 'a b')
+  expect('回车换行压成空格', markdownCell('a\r\nb'), 'a b')
+
+  // 端到端：拼进表格行后按未转义竖线切列，列数不变。
+  // 按 markdown 规则，反斜杠串为偶数时其后的竖线才是列分隔符。
+  function splitRow(row) {
+    const cells = []
+    let current = ''
+    let backslashes = 0
+    for (const char of row) {
+      if (char === '\\') {
+        backslashes += 1
+        current += char
+        continue
+      }
+      if (char === '|' && backslashes % 2 === 0) {
+        cells.push(current)
+        current = ''
+      } else {
+        current += char
+      }
+      backslashes = 0
+    }
+    cells.push(current)
+    return cells
+  }
+
+  const header = '| 用例 | 实际 |'
+  const hostile = 'a|b\\|c\nd'
+  const dataRow = `| CASE-1 | ${markdownCell(hostile)} |`
+  expect('注入竖线后列数不变', String(splitRow(dataRow).length), String(splitRow(header).length))
+
+  // 负向对照：只转义竖线时，注入的 `\|` 会把列切乱——这正是要修的行为。
+  const naiveRow = `| CASE-1 | ${String(hostile).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ')} |`
+  expect('只转义竖线会多出列', String(splitRow(naiveRow).length > splitRow(header).length), 'true')
+
+  if (failures.length > 0) {
+    console.error('security-scan self-test 失败：')
+    for (const failure of failures) console.error(`- ${failure}`)
+    return 1
+  }
+  console.log(`security-scan self-test ok (${assertions} assertions)`)
+  return 0
+}
+
+// `--self-test` 在解析参数、连栈之前短路：只验证 markdownCell 的可观测行为。
+const selfTest = process.argv.slice(2).includes('--self-test')
+
 async function main() {
   const options = parseArgs(process.argv.slice(2))
   if (!options.out) {
@@ -2092,7 +2160,12 @@ async function main() {
   process.exitCode = failedCount > 0 ? 1 : 0
 }
 
-main().catch((error) => {
-  console.error(`安全扫描准备失败：${error.message}`)
-  process.exitCode = 2
-})
+if (selfTest) {
+  // 自测分支不读 --out、不连栈，只跑 markdownCell 的断言。
+  process.exitCode = runSelfTest()
+} else {
+  main().catch((error) => {
+    console.error(`安全扫描准备失败：${error.message}`)
+    process.exitCode = 2
+  })
+}
