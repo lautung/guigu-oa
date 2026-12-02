@@ -2,7 +2,7 @@
 
 #276。PR 每次 `synchronize` 都付一次全量 CI（`gh run list` 实测 12–16 分钟，`frontend` job 15m53s 是瓶颈，`backend` 8m29s）。`ci.yml:16-18` 的 `concurrency` 只取消旧 run，不减少最新一次的成本；波次开发用 draft PR 承载中间提交，这些提交本来不需要门禁，却各自跑满一轮。
 
-同时有两处既存浪费：前端单测跑两遍（`npm run verify` 内含 `test:unit`，`ci.yml:79-82` 又跑一遍 `npm run coverage`）；push main 上每个业务镜像被构建两次——`ci.yml:59`/`:106` 一次，Regression 的 `docker compose up -d --build --wait`（`scripts/test-round.sh:287`）又一次，两个 runner 不共享缓存。`ci.yml:57` 的 `mvn -DskipTests package` 产物连它自己的 `docker build` 都没用上：`.dockerignore:1` 排除 `**/target`，镜像内重新 `mvn package`（`lautung-oa-server/Dockerfile:14,26`）。
+同时有两处既存浪费：前端单测跑两遍（`npm run verify` 内含 `test:unit`，`ci.yml:79-82` 又跑一遍 `npm run coverage`）；push main 上每个业务镜像被构建两次——`ci.yml:59`/`:106` 一次，Regression 的 `docker compose up -d --build --wait`（`scripts/test-round.sh:287`）又一次，两个 runner 不共享缓存。`ci.yml:57` 的 `mvn -DskipTests package` 产物连它自己的 `docker build` 都没用上：`.dockerignore:1` 排除 `**/target`，镜像内重新 `mvn package`（`lingshu-oa-server/Dockerfile:14,26`）。
 
 决定：
 
