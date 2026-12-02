@@ -3,80 +3,80 @@
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <parent>
-        <artifactId>lautung-oa-parent</artifactId>
-        <groupId>com.lautung</groupId>
+        <artifactId>lingshu-oa-parent</artifactId>
+        <groupId>com.lautung.lingshu</groupId>
         <version>1.0-SNAPSHOT</version>
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
-    <artifactId>lautung-oa-server</artifactId>
+    <artifactId>lingshu-oa-server</artifactId>
 
     <dependencies>
         <!-- 装配模块：唯一启动完整 Spring 上下文的地方，依赖全部业务模块 -->
         <dependency>
-            <groupId>com.lautung</groupId>
-            <artifactId>lautung-oa-common</artifactId>
+            <groupId>com.lautung.lingshu</groupId>
+            <artifactId>lingshu-oa-common</artifactId>
             <version>1.0-SNAPSHOT</version>
         </dependency>
         <dependency>
-            <groupId>com.lautung</groupId>
-            <artifactId>lautung-oa-framework</artifactId>
+            <groupId>com.lautung.lingshu</groupId>
+            <artifactId>lingshu-oa-framework</artifactId>
             <version>1.0-SNAPSHOT</version>
         </dependency>
         <dependency>
-            <groupId>com.lautung</groupId>
-            <artifactId>lautung-oa-security</artifactId>
+            <groupId>com.lautung.lingshu</groupId>
+            <artifactId>lingshu-oa-security</artifactId>
             <version>1.0-SNAPSHOT</version>
         </dependency>
         <dependency>
-            <groupId>com.lautung</groupId>
-            <artifactId>lautung-oa-model</artifactId>
+            <groupId>com.lautung.lingshu</groupId>
+            <artifactId>lingshu-oa-model</artifactId>
             <version>1.0-SNAPSHOT</version>
         </dependency>
         <dependency>
-            <groupId>com.lautung</groupId>
-            <artifactId>lautung-oa-storage</artifactId>
+            <groupId>com.lautung.lingshu</groupId>
+            <artifactId>lingshu-oa-storage</artifactId>
             <version>1.0-SNAPSHOT</version>
         </dependency>
         <dependency>
-            <groupId>com.lautung</groupId>
-            <artifactId>lautung-oa-audit</artifactId>
+            <groupId>com.lautung.lingshu</groupId>
+            <artifactId>lingshu-oa-audit</artifactId>
             <version>1.0-SNAPSHOT</version>
         </dependency>
         <dependency>
-            <groupId>com.lautung</groupId>
-            <artifactId>lautung-oa-auth</artifactId>
+            <groupId>com.lautung.lingshu</groupId>
+            <artifactId>lingshu-oa-auth</artifactId>
             <version>1.0-SNAPSHOT</version>
         </dependency>
         <dependency>
-            <groupId>com.lautung</groupId>
-            <artifactId>lautung-oa-notice</artifactId>
+            <groupId>com.lautung.lingshu</groupId>
+            <artifactId>lingshu-oa-notice</artifactId>
             <version>1.0-SNAPSHOT</version>
         </dependency>
         <dependency>
-            <groupId>com.lautung</groupId>
-            <artifactId>lautung-oa-process</artifactId>
+            <groupId>com.lautung.lingshu</groupId>
+            <artifactId>lingshu-oa-process</artifactId>
             <version>1.0-SNAPSHOT</version>
         </dependency>
         <dependency>
-            <groupId>com.lautung</groupId>
-            <artifactId>lautung-oa-monitor</artifactId>
+            <groupId>com.lautung.lingshu</groupId>
+            <artifactId>lingshu-oa-monitor</artifactId>
             <version>1.0-SNAPSHOT</version>
         </dependency>
         <dependency>
-            <groupId>com.lautung</groupId>
-            <artifactId>lautung-oa-dict</artifactId>
+            <groupId>com.lautung.lingshu</groupId>
+            <artifactId>lingshu-oa-dict</artifactId>
             <version>1.0-SNAPSHOT</version>
         </dependency>
         <dependency>
-            <groupId>com.lautung</groupId>
-            <artifactId>lautung-oa-config</artifactId>
+            <groupId>com.lautung.lingshu</groupId>
+            <artifactId>lingshu-oa-config</artifactId>
             <version>1.0-SNAPSHOT</version>
         </dependency>
 
         <dependency>
-            <groupId>com.lautung</groupId>
-            <artifactId>lautung-oa-attendance</artifactId>
+            <groupId>com.lautung.lingshu</groupId>
+            <artifactId>lingshu-oa-attendance</artifactId>
             <version>1.0-SNAPSHOT</version>
         </dependency>
 

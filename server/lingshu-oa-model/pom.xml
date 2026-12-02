@@ -3,20 +3,20 @@
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <parent>
-        <artifactId>lautung-oa-parent</artifactId>
-        <groupId>com.lautung</groupId>
+        <artifactId>lingshu-oa-parent</artifactId>
+        <groupId>com.lautung.lingshu</groupId>
         <version>1.0-SNAPSHOT</version>
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
-    <artifactId>lautung-oa-model</artifactId>
+    <artifactId>lingshu-oa-model</artifactId>
 
     <dependencies>
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
         </dependency>
-        <!-- 请求 DTO 的校验约束（实现由 lautung-oa-server 的 starter 提供，ADR 0033） -->
+        <!-- 请求 DTO 的校验约束（实现由 lingshu-oa-server 的 starter 提供，ADR 0033） -->
         <dependency>
             <groupId>jakarta.validation</groupId>
             <artifactId>jakarta.validation-api</artifactId>

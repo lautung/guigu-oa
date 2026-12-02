@@ -8,7 +8,7 @@ import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 /**
- * 头像的 S3 实现（#254）：复用 {@code lautung-oa-storage} 装配的私有附件桶，
+ * 头像的 S3 实现（#254）：复用 {@code lingshu-oa-storage} 装配的私有附件桶，
  * 对象键由 {@link ProfileAvatarPaths} 生成（{@code avatar/{userId}}），固定键覆盖式写入，
  * 不新增桶、不改桶策略、不经浏览器直传。
  */

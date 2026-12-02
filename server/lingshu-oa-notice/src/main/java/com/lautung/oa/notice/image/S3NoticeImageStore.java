@@ -9,7 +9,7 @@ import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 /**
- * 公告图片的 S3 实现（ADR 0055）：复用 {@code lautung-oa-storage} 装配的私有附件桶，
+ * 公告图片的 S3 实现（ADR 0055）：复用 {@code lingshu-oa-storage} 装配的私有附件桶，
  * 对象键由 notice 模块自己生成（{@code notices/<uuid>}），不新增桶、不改桶策略。
  * 上传经服务端转存，不使用预签名直传。
  */
