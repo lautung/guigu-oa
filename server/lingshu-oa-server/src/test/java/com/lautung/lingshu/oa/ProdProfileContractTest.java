@@ -61,6 +61,18 @@ class ProdProfileContractTest {
     }
 
     @Test
+    void attachmentTuningKnobsAreDeclaredInProd() {
+        // prod 不加载 dev：只有这里声明了，.env.example 里的这些变量在生产才会真正绑定。
+        Map<String, Object> storage = nested(nested(nested(prod, "lingshu"), "oa"), "attachments");
+        for (String key : new String[]{
+                "upload-url-ttl", "download-url-ttl", "pending-ttl", "cleanup-interval", "max-file-size-bytes"}) {
+            String value = String.valueOf(storage.get(key));
+            assertTrue(value.startsWith("${") && value.endsWith("}"),
+                    "prod 必须声明 attachments." + key + "（否则生产改该环境变量静默无效）：" + value);
+        }
+    }
+
+    @Test
     void interfaceDocsStayClosed() {
         Map<String, Object> springdoc = nested(prod, "springdoc");
         assertEquals(false, nested(springdoc, "api-docs").get("enabled"));

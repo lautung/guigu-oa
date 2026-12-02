@@ -29,6 +29,13 @@ lingshu:
       bucket: ${S3_BUCKET}
       access-key: ${S3_ACCESS_KEY}
       secret-key: ${S3_SECRET_KEY}
+      # 下面五项与 dev 对齐：prod 不加载 dev，若这里不声明，.env.example 里的变量在
+      # 生产会静默失效（Spring 宽松绑定只绑定已声明的键路径）。
+      upload-url-ttl: ${S3_UPLOAD_URL_TTL:PT5M}
+      download-url-ttl: ${S3_DOWNLOAD_URL_TTL:PT15M}
+      pending-ttl: ${S3_PENDING_TTL:PT24H}
+      cleanup-interval: ${S3_CLEANUP_INTERVAL:PT1H}
+      max-file-size-bytes: ${ATTACHMENT_MAX_FILE_SIZE_BYTES:52428800}
 
 flowable:
   # 首次部署由引擎建 ACT_/FLW_ 引擎表；建好后可置 false 交给 DBA 管理。

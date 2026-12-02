@@ -153,6 +153,37 @@ for (const name of REQUIRED_IN_PROD) {
   if (weak.test(uncommentedProd)) errors.push(`compose.prod.yaml 的 ${name} 不能有弱默认值`)
 }
 
+// #313 回归守卫：prod 是独立 profile，不加载 dev/demo/test。如果一个变量只在这些非生产配置里
+// 有 ${VAR} 占位、而 prod 的 application*.yml 与 compose.prod.yaml 都没读到它，那么部署者按
+// .env.example 在 .env 里设它，生产进程根本不会绑定——静默无效。跨 profile 取并集的检查发现不了。
+// 反向放行：base（application.yml 对所有 profile 生效）已声明的变量不需要在 prod 重复。
+const PROD_CONFIG_FILES = [
+  'server/lingshu-oa-server/src/main/resources/application.yml',
+  'server/lingshu-oa-server/src/main/resources/application-prod.yml',
+  'compose.prod.yaml',
+]
+const NON_PROD_CONFIG_FILES = [
+  'server/lingshu-oa-server/src/main/resources/application-dev.yml',
+  'server/lingshu-oa-server/src/main/resources/application-demo.yml',
+  'server/lingshu-oa-server/src/test/resources/application-test.yml',
+]
+const placeholdersIn = (files) =>
+  new Set(
+    files.flatMap((file) =>
+      [...read(file).matchAll(/\$\{([A-Za-z_][A-Za-z0-9_]*)(?::[^}]*)?\}/g)].map((match) => match[1]),
+    ),
+  )
+const readByProd = placeholdersIn(PROD_CONFIG_FILES)
+const readOnlyByNonProd = placeholdersIn(NON_PROD_CONFIG_FILES)
+for (const name of [...readOnlyByNonProd].sort()) {
+  if (readByProd.has(name) || BUILD_ONLY.has(name)) continue
+  if (!documented.has(name)) continue
+  errors.push(
+    `.env.example 列了 ${name}，但它只在非生产配置（dev/demo/test）里被读取，` +
+      `prod 的 application*.yml 与 compose.prod.yaml 都没有它——生产改它静默无效`,
+  )
+}
+
 if (errors.length) {
   console.error('环境变量模板检查失败：')
   for (const error of errors) console.error(`  - ${error}`)
