@@ -165,3 +165,14 @@ npm run dev
 - 参与贡献前请阅读 [贡献指南](CONTRIBUTING.md) 与[贡献者公约](CODE_OF_CONDUCT.md)。
 - 安全漏洞请走[私密漏洞报告](SECURITY.md)，不要开公开 issue。
 - 使用 [Apache License 2.0](LICENSE) 发布。
+
+## 文档导航
+
+- [本地启动与数据库](docs/development/local-dev.md)
+- [Compose 演示与种子数据](docs/development/compose-demo.md)
+- [生产部署](docs/deployment/production.md)
+- [架构与并发/事务边界](docs/architecture/审批并发与事务边界.md)
+- [可观测性](docs/architecture/observability.md)
+- [测试方案](docs/testing/plan.md)与[测试报告](docs/testing/report.md)
+- [架构决策记录](docs/adr/)与[领域词汇](GLOSSARY.md)
+- [客户端模块地图](docs/agents/client-modules.md)与[服务端模块地图](docs/agents/server-modules.md)

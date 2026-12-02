@@ -1,0 +1,162 @@
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+// #313：.env.example 必须与代码/compose 实际读取的变量名逐一对上（双向）。
+// 反向检查会拦下「模板里列了但没人读」的变量，避免部署者以为它在起作用。
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+
+const COMPOSE_FILES = ['compose.yaml', 'compose.prod.yaml']
+const BACKEND_CONFIG_FILES = [
+  'server/lingshu-oa-server/src/main/resources/application.yml',
+  'server/lingshu-oa-server/src/main/resources/application-dev.yml',
+  'server/lingshu-oa-server/src/main/resources/application-demo.yml',
+  'server/lingshu-oa-server/src/main/resources/application-prod.yml',
+  'server/lingshu-oa-server/src/test/resources/application-test.yml',
+]
+
+// 由构建工具读取、不进入运行期的变量。
+const BUILD_ONLY = new Set(['MAVEN_MIRROR_URL', 'NPM_REGISTRY'])
+
+const errors = []
+
+function read(relativePath) {
+  return readFileSync(resolve(root, relativePath), 'utf8')
+}
+
+// compose 自己插值的变量；`$${VAR}` 是转义后交给容器运行期的，不参与。
+function composeVariables(text) {
+  const names = new Set()
+  const uncommented = text
+    .split('\n')
+    .filter((line) => !line.trimStart().startsWith('#'))
+    .join('\n')
+  for (const match of uncommented.matchAll(/(?<!\$)\$\{([A-Za-z_][A-Za-z0-9_]*)(:[-?][^}]*)?\}/g)) {
+    names.add(match[1])
+  }
+  return names
+}
+
+// environment 段里写死的键也是运行期输入（如 SPRING_DATASOURCE_URL）。值是 `$${...}` 转义
+// 或完全由另一个变量插值（如 MINIO_ROOT_USER: ${S3_ACCESS_KEY:-...}）的键属于派生配置，
+// 用户改 .env 里的另一个变量即可，不要求在这里重复出现。
+function composeLiteralEnvironmentKeys(text) {
+  const names = new Set()
+  let inEnvironment = false
+  let environmentIndent = -1
+  for (const line of text.split('\n')) {
+    if (/^\s*environment:\s*$/.test(line)) {
+      inEnvironment = true
+      environmentIndent = line.search(/\S/)
+      continue
+    }
+    if (!inEnvironment) continue
+    const indent = line.search(/\S/)
+    if (!line.trim() || indent <= environmentIndent) {
+      inEnvironment = false
+      continue
+    }
+    const match = /^\s+([A-Z][A-Z0-9_]*):\s*(.*)$/.exec(line)
+    if (!match) continue
+    if (match[2].trim().startsWith('${')) continue
+    names.add(match[1])
+  }
+  return names
+}
+
+function backendConfigVariables() {
+  const names = new Set()
+  for (const file of BACKEND_CONFIG_FILES) {
+    for (const match of read(file).matchAll(/\$\{([A-Z][A-Z0-9_]*)(?::[^}]*)?\}/g)) {
+      names.add(match[1])
+    }
+  }
+  return names
+}
+
+// application*.yml 的完整属性路径（含子键），用来验证 Spring 宽松绑定式环境变量确有对应键，
+// 例如 SPRING_JACKSON_DATE_FORMAT → spring.jackson.date-format。
+function backendPropertyPaths() {
+  const paths = new Set()
+  for (const file of BACKEND_CONFIG_FILES) {
+    const stack = []
+    for (const line of read(file).split('\n')) {
+      if (!line.trim() || line.trimStart().startsWith('#')) continue
+      const match = /^(\s*)(?:-\s+)?([A-Za-z0-9_.-]+):(\s|$)/.exec(line)
+      if (!match) continue
+      const depth = Math.floor(match[1].length / 2)
+      stack.length = depth
+      stack[depth] = match[2]
+      paths.add(stack.filter(Boolean).join('.').replaceAll('-', '.'))
+    }
+  }
+  return paths
+}
+
+function templateVariables() {
+  const names = new Set()
+  for (const line of read('.env.example').split('\n')) {
+    const trimmed = line.trim()
+    if (!trimmed || trimmed.startsWith('#')) continue
+    const match = /^([A-Z][A-Z0-9_]*)=/.exec(trimmed)
+    if (match) names.add(match[1])
+  }
+  return names
+}
+
+const composeTexts = COMPOSE_FILES.map(read)
+const consumed = new Set([
+  ...composeTexts.flatMap((text) => [...composeVariables(text)]),
+  ...composeTexts.flatMap((text) => [...composeLiteralEnvironmentKeys(text)]),
+  ...backendConfigVariables(),
+])
+const documented = templateVariables()
+const propertyPaths = backendPropertyPaths()
+
+for (const name of [...consumed].sort()) {
+  if (!documented.has(name)) {
+    errors.push(`.env.example 缺少变量 ${name}（compose/后端配置会读取它）`)
+  }
+}
+
+for (const name of [...documented].sort()) {
+  if (consumed.has(name) || BUILD_ONLY.has(name)) continue
+  // Spring 宽松绑定：SPRING_JACKSON_DATE_FORMAT → spring.jackson.date.format（yml 里是 date-format）。
+  const relaxedPath = name.toLowerCase().replaceAll('_', '.')
+  if (propertyPaths.has(relaxedPath)) continue
+  errors.push(`.env.example 列了 ${name}，但 compose/后端配置没有读取它`)
+}
+
+// 生产编排的敏感项必须是无默认的 :?，不能让弱默认值溜进生产。
+const prodText = composeTexts[1]
+const uncommentedProd = prodText
+  .split('\n')
+  .filter((line) => !line.trimStart().startsWith('#'))
+  .join('\n')
+const REQUIRED_IN_PROD = [
+  'LINGSHU_OA_VERSION',
+  'JWT_SECRET',
+  'MYSQL_ROOT_PASSWORD',
+  'MYSQL_PASSWORD',
+  'REDIS_PASSWORD',
+  'S3_ACCESS_KEY',
+  'S3_SECRET_KEY',
+  'S3_BUCKET',
+  'S3_PUBLIC_ENDPOINT',
+]
+for (const name of REQUIRED_IN_PROD) {
+  const required = new RegExp(`\\$\\{${name}:\\?[^}]*\\}`)
+  const weak = new RegExp(`\\$\\{${name}:-[^}]*\\}`)
+  if (!required.test(uncommentedProd)) {
+    errors.push(`compose.prod.yaml 的 ${name} 必须写成 \${${name}:?...}`)
+  }
+  if (weak.test(uncommentedProd)) errors.push(`compose.prod.yaml 的 ${name} 不能有弱默认值`)
+}
+
+if (errors.length) {
+  console.error('环境变量模板检查失败：')
+  for (const error of errors) console.error(`  - ${error}`)
+  process.exit(1)
+}
+
+console.log(`env template ok (${documented.size} variables documented, ${consumed.size} consumed)`)
