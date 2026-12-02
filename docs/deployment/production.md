@@ -194,20 +194,44 @@ docker compose -f compose.prod.yaml down --remove-orphans
 | `lingshu-oa-prod_minio-data` | `/data` | 附件二进制 |
 | `lingshu-oa-prod_process-definitions` | `/var/lib/lingshu-oa/process-definitions` | 上传的流程定义包 |
 
-生产环境应把上述卷落到底层有备份能力的存储，并纳入定期备份：
+生产环境应把上述卷落到底层有备份能力的存储，并纳入定期备份。
+
+**先明确一点**：`.env` 只由 compose 读取，不会导出到你的 shell。因此命令里**不要**写
+`$MYSQL_ROOT_PASSWORD`、`$S3_ACCESS_KEY` 这类宿主变量——它们展开为空，备份会以空口令失败或
+导出错库。用下面两种写法之一。
+
+推荐写法（密钥不进宿主环境，变量在容器内展开）：
 
 ```bash
-# 数据库逻辑备份（一致性快照用 mysqldump --single-transaction）
+# 数据库逻辑备份：-p"$MYSQL_ROOT_PASSWORD" 与 "$MYSQL_DATABASE" 都由容器自身环境展开，
+# --single-transaction 给 InnoDB 一致性快照；gzip 在宿主侧，输出写到当前目录。
 docker compose -f compose.prod.yaml exec -T mysql \
-  mysqldump --single-transaction -uroot -p"$MYSQL_ROOT_PASSWORD" "${MYSQL_DATABASE:-lingshu_oa}" \
+  sh -c 'exec mysqldump --single-transaction -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' \
   | gzip > backup-$(date +%F).sql.gz
 
-# 对象存储：mc mirror 到另一台 S3 或本地目录
-docker run --rm --network lingshu-oa-prod_default \
-  -e MC_HOST_src="http://$S3_ACCESS_KEY:$S3_SECRET_KEY@minio:9000" \
-  -v "$PWD/backup/minio:/backup" bitnamilegacy/minio-client:2025.7.21-debian-12-r3 \
-  mc mirror --overwrite "src/$S3_BUCKET" /backup
+# 对象存储：mc 用 --env-file 读 .env，别名在容器内用 S3_ACCESS_KEY / S3_SECRET_KEY 构造，
+# 宿主的 shell 不需要也不应该持有这些值。
+docker run --rm --network lingshu-oa-prod_default --env-file .env \
+  -v "$PWD/backup/minio:/backup" --entrypoint /bin/sh \
+  bitnamilegacy/minio-client:2025.7.21-debian-12-r3 \
+  -c 'exec /opt/bitnami/minio-client/bin/mc alias set src http://minio:9000 "$S3_ACCESS_KEY" "$S3_SECRET_KEY" \
+      && exec /opt/bitnami/minio-client/bin/mc mirror --overwrite "src/$S3_BUCKET" /backup'
 ```
+
+临时排障写法（把 `.env` 导入当前 shell，然后照旧用宿主变量）。只在交互式一次性执行时使用：
+导入后当前 shell 的所有子进程都能看到密钥，退出该 shell 才结束；写进脚本或 CI 会把这些值留给
+后来的进程与日志。
+
+```bash
+set -a; . ./.env; set +a   # 之后 $MYSQL_ROOT_PASSWORD / $S3_ACCESS_KEY ... 才可用
+docker compose -f compose.prod.yaml exec -T mysql \
+  sh -c 'exec mysqldump --single-transaction -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' \
+  | gzip > backup-$(date +%F).sql.gz
+```
+
+两条命令都以「数据库 dump 成功、gzip 非空」为准验收；`exec` 让 mysqldump 成为容器内 PID 1，
+`docker compose exec -T` 的退出码就是它的退出码，管道前半段失败不会被 gzip 掩盖（建议在脚本里
+配合 `set -o pipefail`）。
 
 `docker compose -f compose.prod.yaml down --volumes` 会删除以上全部数据，只在确认要重建环境时使用。
 
