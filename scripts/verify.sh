@@ -7,5 +7,5 @@ npm --prefix "$repo_root/client/guigu-oa-client" run verify
 
 (
   cd "$repo_root/server"
-  mvn -pl lautung-oa-server -am test
+  mvn -pl lingshu-oa-server -am test
 )

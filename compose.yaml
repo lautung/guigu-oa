@@ -64,10 +64,10 @@ services:
       MINIO_ROOT_PASSWORD: local-secret-key
     restart: "no"
 
-  lautung-oa-server:
+  lingshu-oa-server:
     build:
       context: ./server
-      dockerfile: lautung-oa-server/Dockerfile
+      dockerfile: lingshu-oa-server/Dockerfile
       args:
         MAVEN_MIRROR_URL: ${MAVEN_MIRROR_URL:-}
     environment:
@@ -109,7 +109,7 @@ services:
         NPM_REGISTRY: ${NPM_REGISTRY:-}
     environment:
       # 安全响应头（#139）：CSP 的 connect-src 需要放行浏览器直连的 MinIO 预签名上传源，
-      # 与 lautung-oa-server 的 S3_PUBLIC_ENDPOINT 成对配置。
+      # 与 lingshu-oa-server 的 S3_PUBLIC_ENDPOINT 成对配置。
       CSP_CONNECT_SRC: ${CSP_CONNECT_SRC:-http://localhost:9000}
     ports:
       - "9530:80"
@@ -118,7 +118,7 @@ services:
         # 固定地址供后端作为受信代理识别；与 backend 的 TRUSTED_PROXIES、上面的 subnet 成对。
         ipv4_address: ${DEMO_CLIENT_IP:-172.31.250.10}
     depends_on:
-      lautung-oa-server:
+      lingshu-oa-server:
         condition: service_healthy
     restart: unless-stopped
 

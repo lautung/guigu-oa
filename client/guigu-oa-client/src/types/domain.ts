@@ -428,7 +428,7 @@ export interface OnlineSessionListItem {
   current: boolean
 }
 
-/** 服务监控/数据监控（ADR 0060）：字段镜像 lautung-oa-model 的 monitor VO，单位字节/百分比(0-100)/秒。 */
+/** 服务监控/数据监控（ADR 0060）：字段镜像 lingshu-oa-model 的 monitor VO，单位字节/百分比(0-100)/秒。 */
 export interface HikariMetrics {
   activeConnections?: number | null
   idleConnections?: number | null

@@ -17,7 +17,7 @@
 #   E2E_ORIGIN       (http://127.0.0.1:9530)  兼容性矩阵页面入口（nginx 生产构建）
 #   MAVEN_MIRROR_URL / NPM_REGISTRY (空)      受限网络构建镜像源，透传 compose build
 #                                             （api/functional/compat/security 会先重建镜像）
-#   BASE_SNAPSHOT    (/tmp/guigu-oa-base-snapshot)  clean 产出的干净基线快照
+#   BASE_SNAPSHOT    (/tmp/lingshu-oa-base-snapshot)  clean 产出的干净基线快照
 #   OUT              (docs/test/evidence/<日期>-clean-rerun) 证据目录
 #   ZAP_HOME         (/tmp/zap/ZAP_2.17.0)    ZAP Core 解压目录（下载配方见 docs/agents/testing.md「安全套件」）
 #   PERF_TARGET / PERF_FINISHED (10000 / 4000)
@@ -32,7 +32,7 @@ cd "$repo_root"
 
 DEMO_ORIGIN=${DEMO_ORIGIN:-http://localhost:9530}
 E2E_ORIGIN=${E2E_ORIGIN:-http://127.0.0.1:9530}
-BASE_SNAPSHOT=${BASE_SNAPSHOT:-/tmp/guigu-oa-base-snapshot}
+BASE_SNAPSHOT=${BASE_SNAPSHOT:-/tmp/lingshu-oa-base-snapshot}
 OUT=${OUT:-docs/test/evidence/$(date +%Y-%m-%d)-clean-rerun}
 ZAP_HOME=${ZAP_HOME:-/tmp/zap/ZAP_2.17.0}
 PERF_TARGET=${PERF_TARGET:-10000}
@@ -60,7 +60,7 @@ usage() {
   DEMO_ORIGIN      (http://localhost:9530)  浏览器/接口套件入口
   E2E_ORIGIN       (http://127.0.0.1:9530)  兼容性矩阵页面入口（nginx 生产构建）
   MAVEN_MIRROR_URL / NPM_REGISTRY (空)      受限网络构建镜像源，透传 compose build
-  BASE_SNAPSHOT    (/tmp/guigu-oa-base-snapshot)  clean 产出的干净基线快照
+  BASE_SNAPSHOT    (/tmp/lingshu-oa-base-snapshot)  clean 产出的干净基线快照
   OUT              (docs/test/evidence/<日期>-clean-rerun) 证据目录
   ZAP_HOME         (/tmp/zap/ZAP_2.17.0)    ZAP Core 解压目录（下载配方见 docs/agents/testing.md「安全套件」）
   PERF_TARGET / PERF_FINISHED (10000 / 4000)
@@ -122,8 +122,8 @@ require_stack_origin() {
 # 套件打的是正在跑的镜像。源码改过而没重建时，`up -d` 会沿用旧 jar：
 # 新用例红得莫名其妙，旧套件则对着旧代码假绿。带 --build 起一次，有层缓存时只是几秒。
 refresh_stack() {
-  step "stack: up --build --wait lautung-oa-server client" \
-    docker compose up -d --build --wait lautung-oa-server client
+  step "stack: up --build --wait lingshu-oa-server client" \
+    docker compose up -d --build --wait lingshu-oa-server client
 }
 
 snapshot_base() {

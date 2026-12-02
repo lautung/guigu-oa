@@ -18,12 +18,12 @@
 
 仓库：
 
-- `./scripts/verify.sh`：客户端 `npm run verify` + 服务端 `mvn -pl lautung-oa-server -am test`。
+- `./scripts/verify.sh`：客户端 `npm run verify` + 服务端 `mvn -pl lingshu-oa-server -am test`。
 - `./scripts/test-round.sh all`：五类测试一键复跑（按类子命令见 `--help`；方案与证据在 `docs/test/`）。常态化拓扑见 ADR 0030：PR 轻量，push main 跑栈回归，每周跑安全，性能只在本地。
 
 服务端（`server/`）：
 
-- `mvn -pl lautung-oa-server -am test`：合同测试用 H2 + 内存 Redis，不需要本地 MySQL/Redis；纯单测随域模块，`@SpringBootTest` 集中在 `lautung-oa-server`，`-am` 会带上全部上游模块的测试（全量等价于父目录 `mvn test`）。
+- `mvn -pl lingshu-oa-server -am test`：合同测试用 H2 + 内存 Redis，不需要本地 MySQL/Redis；纯单测随域模块，`@SpringBootTest` 集中在 `lingshu-oa-server`，`-am` 会带上全部上游模块的测试（全量等价于父目录 `mvn test`）。
 - 改过 `src/test/resources` 后先 `mvn clean test`：Maven 不会清理 `target/test-classes` 里已删除的资源，旧配置会继续生效。
 - 单次运行会刷出数十 KB 结构化日志：重定向到文件后 `grep "Tests run:"` 看汇总；不要加 `-q`（会吞掉 surefire 汇总）。
 
@@ -60,7 +60,7 @@
 
 ## 服务端
 
-- 编译先行：改装配签名或贴着既有代码边界重构后，先 `mvn -pl lautung-oa-server -am compile`（秒级）再进全量 test——漏回构造参数、Edit 边界重复声明这类错不必等全量回环暴露。
+- 编译先行：改装配签名或贴着既有代码边界重构后，先 `mvn -pl lingshu-oa-server -am compile`（秒级）再进全量 test——漏回构造参数、Edit 边界重复声明这类错不必等全量回环暴露。
 - 服务/控制器用纯 Mockito，不启动 Spring：`mock(Mapper.class)` + `ReflectionTestUtils.setField(service, "baseMapper", mapper)` 注入字段。
 - MyBatis-Plus 的 `LambdaQueryWrapper` 在纯单元测试里需要先初始化元数据，否则抛 `can not find lambda cache`：
   `TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), Entity.class)`。
@@ -69,12 +69,12 @@
 - 新增或改断言先证明它会红：临时去掉被保护的行为（删掉 SQL 的 `<include>`、把文案改回旧值、拆掉签名注册），确认新断言变红并指名到语句/路径，再恢复。仍绿说明断言没落在被保护的那条路径上——绿的摆设比没有更贵（#198 的护栏与契约测试都是这么验的，护栏另加了「解析到 0 条语句即红」的防呆）。
 - 值的解析器先钉边界测试：`LocalDateTime.parse` 默认 SMART resolver 会把 `2026-02-30` 改成 `02-28`；要「只认一种形状」必须 `uuuu` + `ResolverStyle.STRICT`（#245 `SessionTime` 是现成例子）。
 - 文件上传用 `@TempDir` + `MockMultipartFile`；S3 相关 mock `S3Client` / `S3Presigner` 返回 `Presigned*Request` 的 mock，`url()` 直接 stub。
-- 真实 Spring 合同测试沿用现有 `@SpringBootTest` + H2 + 内存 Redis，不需要本地 MySQL/Redis；它们全在装配模块 `lautung-oa-server`。单测随域模块走：多数是纯 Mockito；少数需要装配资源的两例（`OpenApiExposureConfigTest` 读 profile YAML、`ProcessEngineCutoverTest` 起真 Flowable + BPMN 夹具）仍留在域模块，资源由 pom 的 `testResources` 从 `lautung-oa-server` 复制。
-- test profile（`lautung-oa-server/src/test/resources/application-test.yml`）统一关闭环境绑定的 health contributor（redis/mail/diskspace；datasource 走进程内 H2 不关）：合同测试无外部环境，`/actuator` 暴露面合同只钉暴露面与匿名白名单、不看聚合健康真相，而 Boot 的 `RedisHealthIndicator` 等直连自动配置的 factory——本地有 Redis 掩盖了 CI 裸 runner 无 Redis 导致 `/actuator/health` 503（此前 `ObservabilityContractTest` 曾被迫在类上单点 `@TestPropertySource` 关同一个配置，`ActuatorExposureContractTest` 漏配即 CI 两连红）。新的环境绑定 contributor 要关就进该文件统一管理，不要再类上单点。
-- 要起真实服务做验证（非合同测试）时：连 Compose 栈已发布的 MySQL/Redis（3306/6379），`java -jar target/lautung-oa-server.jar --server.port=8801 --spring.flyway.validate-on-migrate=false`——Compose 镜像带 V100/101 而本地 main 已无，关校验后两边迁移互补、零写入。不动 8800 的栈，测完 DROP 自己建的临时库。
+- 真实 Spring 合同测试沿用现有 `@SpringBootTest` + H2 + 内存 Redis，不需要本地 MySQL/Redis；它们全在装配模块 `lingshu-oa-server`。单测随域模块走：多数是纯 Mockito；少数需要装配资源的两例（`OpenApiExposureConfigTest` 读 profile YAML、`ProcessEngineCutoverTest` 起真 Flowable + BPMN 夹具）仍留在域模块，资源由 pom 的 `testResources` 从 `lingshu-oa-server` 复制。
+- test profile（`lingshu-oa-server/src/test/resources/application-test.yml`）统一关闭环境绑定的 health contributor（redis/mail/diskspace；datasource 走进程内 H2 不关）：合同测试无外部环境，`/actuator` 暴露面合同只钉暴露面与匿名白名单、不看聚合健康真相，而 Boot 的 `RedisHealthIndicator` 等直连自动配置的 factory——本地有 Redis 掩盖了 CI 裸 runner 无 Redis 导致 `/actuator/health` 503（此前 `ObservabilityContractTest` 曾被迫在类上单点 `@TestPropertySource` 关同一个配置，`ActuatorExposureContractTest` 漏配即 CI 两连红）。新的环境绑定 contributor 要关就进该文件统一管理，不要再类上单点。
+- 要起真实服务做验证（非合同测试）时：连 Compose 栈已发布的 MySQL/Redis（3306/6379），`java -jar target/lingshu-oa-server.jar --server.port=8801 --spring.flyway.validate-on-migrate=false`——Compose 镜像带 V100/101 而本地 main 已无，关校验后两边迁移互补、零写入。不动 8800 的栈，测完 DROP 自己建的临时库。
 - 每份 H2 schema 只裁到该组用例需要的表，**不是全库**：`auth-contract-schema.sql` 只有 `sys_user` / `sys_menu`（没有角色与授予行，配置 gate 恒拒绝），所以逐字段校验用例放那里成立（校验先于 gate），正向路径要用 `FlywayMigrationContractTest`（真迁移 + 种子授予）。新增合同测试前先看它挂的 schema 有没有你要的表。脚本由 `@Sql` 在每个测试方法前重放，状态靠末尾的 `DELETE FROM` 重置，负例（插一条软删行之类）可以直接写。
 - 加索引后必须用实发 SQL 验证执行计划：「索引建了 ≠ 优化器会用」——MySQL 8.4 在 join 上下文按 ref 成本取舍（差 0.45 即反转，`ANALYZE TABLE` 与显式 DESC 索引都救不回），优化器不认排序收益时 mapper 条件 hint 是合法兜底（#185）。实发 SQL 抓取与 EXPLAIN 配方见 `perf/README.md`「SQL 取证纪律」。
-- 单类/多类：`mvn -pl lautung-oa-server -am test -Dtest=A,B -Dsurefire.failIfNoSpecifiedTests=false`；漏掉最后一个参数会因上游模块没有匹配用例而整轮失败。
+- 单类/多类：`mvn -pl lingshu-oa-server -am test -Dtest=A,B -Dsurefire.failIfNoSpecifiedTests=false`；漏掉最后一个参数会因上游模块没有匹配用例而整轮失败。
 - 收紧入参规则（新增 `@Valid`/约束）时，grep `tests/api` 与 `tests/e2e-stack` 的负例载荷：仍返回 201 不代表走到了命名分支，必要时用 `expectCodeAndMessage` 钉住稳定消息片段。
 - 服务端合同测试同样受这条约束，且由 `npm run check:contracts`（`scripts/check-contract-assertions.mjs`）强制：断言 201 的用例必须同链钉 `$.message`；同一检查还禁止控制器把 MyBatis 实体当 `@RequestBody`、禁止 `*SaveRequest` 声明 `id`。205 不要求钉消息——它的文案由两个 producer 统一为「没有操作权限」，码加上 `status().isOk()` 已能指认分支。
 
@@ -106,5 +106,5 @@
 
 - `./scripts/coverage.sh`：两端一起跑并打印汇总；CI 用它同一份 `scripts/coverage-summary.mjs` 输出 summary。
 - 覆盖率只报告、不卡红；`npm run verify` 与 `scripts/verify.sh` 不包含覆盖率步骤。
-- 服务端 JaCoCo 聚合报告在 `lautung-oa-coverage-report/target/site/jacoco-aggregate/`；分母口径与排除项见 README「测试与覆盖率」。
+- 服务端 JaCoCo 聚合报告在 `lingshu-oa-coverage-report/target/site/jacoco-aggregate/`；分母口径与排除项见 README「测试与覆盖率」。
 - `@vitest/coverage-v8` 必须与 `vitest` 同版本，`npm run check:test-tooling` 会校验。

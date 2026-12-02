@@ -53,11 +53,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: backend-coverage
-          path: server/lautung-oa-coverage-report/target/site/jacoco-aggregate
+          path: server/lingshu-oa-coverage-report/target/site/jacoco-aggregate
           retention-days: 14
       - name: Assert backend coverage report
         if: always() && steps.backend-tests.outcome == 'success'
-        run: test -s server/lautung-oa-coverage-report/target/site/jacoco-aggregate/jacoco.csv
+        run: test -s server/lingshu-oa-coverage-report/target/site/jacoco-aggregate/jacoco.csv
       - name: Package backend
         run: mvn -B -f server/pom.xml -DskipTests package
 
