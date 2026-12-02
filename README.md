@@ -127,7 +127,7 @@ java -jar target/lingshu-oa-server.jar
 启动统一客户端：
 
 ```bash
-cd client/guigu-oa-client
+cd web
 npm install
 npm run dev
 ```

@@ -3,7 +3,7 @@ set -eu
 
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 
-npm --prefix "$repo_root/client/guigu-oa-client" run verify
+npm --prefix "$repo_root/web" run verify
 
 (
   cd "$repo_root/server"

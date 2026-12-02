@@ -89,7 +89,7 @@
 
 | 类别 | 复用的现有资产 | 本 effort 新增 |
 |---|---|---|
-| 功能 | 种子账号、演示审批、单测/mock e2e/MockMvc 原样保留 | `client/guigu-oa-client/tests/e2e-stack/`（13 个 spec）、`npm run test:e2e:stack` |
+| 功能 | 种子账号、演示审批、单测/mock e2e/MockMvc 原样保留 | `web/tests/e2e-stack/`（13 个 spec）、`npm run test:e2e:stack` |
 | 接口 | Playwright 1.64（已有依赖）、Compose 栈、登录 helper | `tests/api/`（9 个 spec）、`playwright.api.config.ts`、干净栈 `global-setup.ts` |
 | 性能 | Compose 栈、快照协议、演示审批 | `perf/`（`mixed.js` / `attachment.js` / `seed.mjs` / `ops/*`） |
 | 安全 | Playwright、Compose、账号矩阵、端点底稿 #110 | `scripts/security-scan.mjs`（61 条）、`scripts/zap-baseline.mjs`、`tests/security/`（3 个 spec） |
@@ -184,15 +184,15 @@
 | 目标 | 命令 | 前置 | 实测耗时 |
 |---|---|---|---|
 | 五类一键 | `./scripts/test-round.sh all` | 见脚本头部前置 | 见 `execution/2026-10-30-clean-rerun.md` |
-| 客户端静态检查 + 单测 | `cd client/guigu-oa-client && npm run verify` | `npm ci` | — |
+| 客户端静态检查 + 单测 | `cd web && npm run verify` | `npm ci` | — |
 | 服务端测试 | `cd server && mvn -pl lingshu-oa-server -am test` | — | — |
 | 全仓检查 | `./scripts/verify.sh` | — | — |
-| 功能（真实栈） | `cd client/guigu-oa-client && npm run test:e2e:stack` | 干净栈 | 57s（27 次运行） |
+| 功能（真实栈） | `cd web && npm run test:e2e:stack` | 干净栈 | 57s（27 次运行） |
 | 接口（黑盒） | `DEMO_ORIGIN=http://localhost:9530 npm run test:api` | 干净栈 | 14–16s/轮 |
 | mock e2e 全矩阵 | `E2E_BASE_URL=http://127.0.0.1:9530 npm run test:e2e` | 栈 + 生产构建 | 51s（189 次运行） |
 | 安全定向 | `node scripts/security-scan.mjs --out docs/test/evidence/<轮次>` | 栈 + 快照 | ~6min |
 | ZAP 被动 | `node scripts/zap-baseline.mjs --out docs/test/evidence/<轮次>` | 栈 + ZAP 2.17.0 Core | — |
-| 存储型 XSS | `cd client/guigu-oa-client && npm run test:security` | 栈 | — |
+| 存储型 XSS | `cd web && npm run test:security` | 栈 | — |
 | 性能整轮 | `./scripts/test-round.sh perf`（或逐档 `perf/ops/round.sh <name> <tier>`） | 造数 + 快照 | ~40min 全协议 |
 
 完整起栈与性能复跑细节见 `docs/development/compose-demo.md` 与 `perf/README.md`；

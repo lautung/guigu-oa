@@ -169,15 +169,15 @@
 | 目标 | 命令 | 前置 | 实测耗时 |
 |---|---|---|---|
 | 五类一键 | `./scripts/test-round.sh all`（或 `clean|api|functional|perf|security|compat`） | 见脚本头部前置 | 69m55s（本轮含脚本复跑验证） |
-| 客户端静态检查 + 单测 | `cd client/guigu-oa-client && npm run verify` | `npm ci` | — |
+| 客户端静态检查 + 单测 | `cd web && npm run verify` | `npm ci` | — |
 | 服务端测试 | `cd server && mvn -pl lingshu-oa-server -am test` | — | — |
 | 全仓检查 | `./scripts/verify.sh` | — | — |
-| 功能（真实栈） | `cd client/guigu-oa-client && npm run test:e2e:stack` | 干净栈 | 57 s |
+| 功能（真实栈） | `cd web && npm run test:e2e:stack` | 干净栈 | 57 s |
 | 接口（黑盒） | `DEMO_ORIGIN=http://localhost:9530 npm run test:api` | 干净栈 | 14–16 s/轮 |
 | mock e2e 全矩阵 | `E2E_BASE_URL=http://127.0.0.1:9530 npm run test:e2e` | 栈 + 生产构建 | 52 s |
 | 安全定向 | `node scripts/security-scan.mjs --out docs/test/evidence/<轮次>` | 栈 + 快照 | 5m33s（含 5 分钟过期等待） |
 | ZAP 被动 | `node scripts/zap-baseline.mjs --out docs/test/evidence/<轮次>` | 栈 + ZAP 2.17.0 Core | 31 s |
-| 存储型 XSS | `cd client/guigu-oa-client && npm run test:security` | 栈 | 10 s |
+| 存储型 XSS | `cd web && npm run test:security` | 栈 | 10 s |
 | 性能整轮 | `./scripts/test-round.sh perf`（或逐档 `perf/ops/round.sh <name> <tier>`） | 造数 + 快照 | 45m22s |
 
 起栈：`docker compose down --volumes --remove-orphans` 后
@@ -200,7 +200,7 @@
 | `evidence/2026-10-29-compatibility/` | 五格 35 张关键页截图 + 控制台 JSON + JUnit | 兼容性 |
 | `evidence/2026-10-30-clean-rerun/` | 干净环境五类复跑：接口/功能/性能/安全/兼容性 + 耗时表 | 干净环境复跑 |
 
-入仓证据遵循 #122：单文件 ≤100 KB、`evidence/` 整目录 ≤5 MB、必须脱敏。大件不入仓：完整 ZAP HTML（`/tmp/security-evidence-full/…`）、Playwright JSON/trace（`client/guigu-oa-client/test-results/`）、k6 原始结果（`perf/results/`）——路径与重跑命令见各执行记录与目录 README。证据总索引见 [`evidence/README.md`](evidence/README.md)。
+入仓证据遵循 #122：单文件 ≤100 KB、`evidence/` 整目录 ≤5 MB、必须脱敏。大件不入仓：完整 ZAP HTML（`/tmp/security-evidence-full/…`）、Playwright JSON/trace（`web/test-results/`）、k6 原始结果（`perf/results/`）——路径与重跑命令见各执行记录与目录 README。证据总索引见 [`evidence/README.md`](evidence/README.md)。
 
 ## 10. 后续工作
 

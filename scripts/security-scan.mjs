@@ -25,7 +25,7 @@ const REPO_ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)))
 const ORIGIN = (process.env.DEMO_ORIGIN || 'http://localhost:9530').replace(/\/$/, '')
 const API = `${ORIGIN}/dev-api`
 const API_DIRECT = (process.env.API_ORIGIN || 'http://localhost:8800').replace(/\/$/, '')
-const CLIENT_DIR = path.join(REPO_ROOT, 'client', 'guigu-oa-client')
+const CLIENT_DIR = path.join(REPO_ROOT, 'web')
 const PASSWORD = '111111'
 const UPLOAD_TTL_SECONDS = 300
 

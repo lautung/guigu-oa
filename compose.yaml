@@ -103,7 +103,7 @@ services:
 
   client:
     build:
-      context: ./client/guigu-oa-client
+      context: ./web
       dockerfile: Dockerfile
       args:
         NPM_REGISTRY: ${NPM_REGISTRY:-}

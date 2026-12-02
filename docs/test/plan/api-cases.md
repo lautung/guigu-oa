@@ -22,7 +22,7 @@
 ## 2. 工具链
 
 - `@playwright/test` 的 `request` fixture（`APIRequestContext`，1.64 已在 devDependencies），**不新增依赖**。
-- 独立配置 `client/guigu-oa-client/playwright.api.config.ts`：`testDir: './tests/api'`，
+- 独立配置 `web/playwright.api.config.ts`：`testDir: './tests/api'`，
   **不配 `webServer`**（打已运行的 Compose 栈），单 worker 串行、重试 0。
 - `use.baseURL = ${DEMO_ORIGIN:-http://localhost:9530}/dev-api`；确需直连后端时用 `API_BASE_URL`
   覆盖完整前缀（此时不带 `/dev-api`）。
@@ -187,14 +187,14 @@ B17 的「旧非配置 id 静默跳过」需要历史遗留数据才能构造，
 ## 9. 命令
 
 ```bash
-cd client/guigu-oa-client
+cd web
 DEMO_ORIGIN=http://localhost:9530 npm run test:api
 # 直连后端（不经 nginx）
 API_BASE_URL=http://localhost:8800 npm run test:api
 ```
 
 前置：Compose 栈已起且为**干净演示卷**（`global-setup.ts` 会拒绝压测造数卷）。
-报告落在 `client/guigu-oa-client/test-results/api/`；入仓证据按 #122 只放 JUnit XML 与小摘要。
+报告落在 `web/test-results/api/`；入仓证据按 #122 只放 JUnit XML 与小摘要。
 
 ## 10. 已知局限
 

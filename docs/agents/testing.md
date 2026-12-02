@@ -8,7 +8,7 @@
 
 ## 命令
 
-前端（都在 `client/guigu-oa-client/` 下执行）：
+前端（都在 `web/` 下执行）：
 
 - `npm run verify`：`verify:static` + 单测；`verify:static` 是 lint + typecheck + format:check + 文档检查（模块地图、Markdown 相对链接、证据路径与体积）+ 旧品牌词检查 + shell 检查 + 合同断言 + 测试工具检查（提交前必跑）。
 - `npm run verify:ci`：与 `verify` 同一条前置链，末位换成带覆盖率的单测（CI 用）；两条链的 parity 由 `check:test-tooling` 校验，不要只往一条加检查。

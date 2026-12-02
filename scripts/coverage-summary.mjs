@@ -20,7 +20,7 @@ const explicitScope = args.has('--frontend') || args.has('--client') || args.has
 const wantFrontend = !explicitScope || args.has('--frontend') || args.has('--client')
 const wantBackend = !explicitScope || args.has('--backend') || args.has('--server')
 
-const frontendReport = join(root, 'client/guigu-oa-client/coverage/coverage-summary.json')
+const frontendReport = join(root, 'web/coverage/coverage-summary.json')
 const backendReport = join(
   root,
   'server/lingshu-oa-coverage-report/target/site/jacoco-aggregate/jacoco.csv',
