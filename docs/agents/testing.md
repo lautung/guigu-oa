@@ -2,7 +2,7 @@
 
 测试怎么分层、挂载工具怎么用、服务端单元测试有哪些坑。命令见下节「命令」；覆盖率口径见 README「测试与覆盖率」。
 
-五类测试（功能、接口、性能、安全、兼容性）的资产在 `docs/test/`：`plan.md` 定测什么与怎么判，`execution/` 一文件一轮，`report.md` 是结论与缺陷账本，`evidence/README.md` 是证据索引。性能资产见 `perf/README.md`（压测命令以它为准；造数必须在宿主机 `localhost` 执行，容器改写预签名 Host 会 403）。一键复跑用 `./scripts/test-round.sh all`，按类子命令见 `--help`。常态化拓扑见 ADR 0030：PR 维持轻量，push main 跑栈回归，每周跑安全，性能只在本地。
+五类测试（功能、接口、性能、安全、兼容性）的资产在 `docs/testing/`：`plan.md` 定测什么与怎么判，`plan/` 是用例与阈值，`report.md` 是结论与缺陷账本；逐轮原始证据只留 CI artifact 与本机 `docs/testing/evidence/`（已 gitignore）。性能资产见 `perf/README.md`（压测命令以它为准；造数必须在宿主机 `localhost` 执行，容器改写预签名 Host 会 403）。一键复跑用 `./scripts/test-round.sh all`，按类子命令见 `--help`。常态化拓扑见 ADR 0030：PR 维持轻量，push main 跑栈回归，每周跑安全，性能只在本地。
 
 手工打栈的登录与调用范式见 `scripts/compose-demo-smoke.mjs`。可发起的模板只由 `/admin/process/findStartable` 回答：`oa_process_template.status = 1` 只是「已发布」，发布产物不可核验时仍不可发起。
 
@@ -19,7 +19,7 @@
 仓库：
 
 - `./scripts/verify.sh`：客户端 `npm run verify` + 服务端 `mvn -pl lingshu-oa-server -am test`。
-- `./scripts/test-round.sh all`：五类测试一键复跑（按类子命令见 `--help`；方案与证据在 `docs/test/`）。常态化拓扑见 ADR 0030：PR 轻量，push main 跑栈回归，每周跑安全，性能只在本地。
+- `./scripts/test-round.sh all`：五类测试一键复跑（按类子命令见 `--help`；方案与证据在 `docs/testing/`）。常态化拓扑见 ADR 0030：PR 轻量，push main 跑栈回归，每周跑安全，性能只在本地。
 
 服务端（`server/`）：
 
@@ -47,7 +47,7 @@
 
 ## e2e
 
-- 默认 `npm run test:e2e` 起 9530 的 Vite dev server；设置 `E2E_BASE_URL` 时指向已构建客户端并跳过 dev server（兼容性矩阵，见 `docs/test/plan/compatibility-matrix.md`）。
+- 默认 `npm run test:e2e` 起 9530 的 Vite dev server；设置 `E2E_BASE_URL` 时指向已构建客户端并跳过 dev server（兼容性矩阵，见 `docs/testing/plan/compatibility-matrix.md`）。
 - 验证未提交的本地改动时，Compose 客户端占着 9530，dev server 的 `strictPort` 起不来：先 `docker compose stop client`，跑完 `docker compose start client` 恢复；跑栈上的已构建产物才走 `E2E_BASE_URL`。
 - 种会话 cookie 一律用 `tests/e2e/helpers/base-url.ts` 的 `e2eCookieURL()`（它是 `E2E_BASE_URL` 的唯一解读者）。硬编码 `domain` 会让 `localhost` 与 `127.0.0.1` 两种入口表现不一致，失败点还会落在与该用例无关的断言上。
 - e2e helper 等**确认态正信号**——持久化完成后才出现的 UI 状态（如上传行内出现「删除」按钮与文件大小），不等上传开始时乐观渲染的名字；等错信号时守卫会静默拒绝，失败点落在后续无关断言上（#192）。

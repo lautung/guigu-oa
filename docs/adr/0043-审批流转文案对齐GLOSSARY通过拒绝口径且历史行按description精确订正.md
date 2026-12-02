@@ -6,7 +6,7 @@
 
 - **最小换词**：拒绝侧「驳回」→「已拒绝」、「审批完成（驳回）」→「审批完成（拒绝）」；通过侧「已通过」「审批完成（通过）」本就合规（通过是规范词），不动——迁移范围随之缩到只改「驳回」行，客户端与客户端单测 fixture 零改动。
 - **历史订正按 description 精确匹配**，不按 status 映射（V107）：「发起申请」流转记录与审批动作记录共享 `status=1`（`ApprovalWriter` 发起时以 `record(process.getId(), 1, "发起申请", user)` 写入），按「status=1 → 通过侧新文案」映射会把历史发起行批量改写成「已通过」。`oa_process_record` 只改 `description='驳回'`；`oa_process` 只改 `description='审批完成（驳回）' AND status=-1`（status 作辅助确认）。不筛 `is_deleted`、不动时间列（无 `ON UPDATE` 子句，UPDATE 天然不触碰）。status 为空的兜底「驳回」行同被订正——拒绝动作确实发生过，status 为空是另一回事。
-- **status 值域收紧为 {1, -1}**：此前 `ApprovalVo.status` 无任何校验，`approve()` 把一切非 1（含缺省/null/0）当拒绝执行——漏传字段即静默拒绝整条流程。`@NotNull(message = "审批状态不能为空")` 管缺省（边界注解，先例 ADR 0033）；值域 {1,-1} 是离散集合、标准注解表达不了（`@Min/@Max` 会放进 0），按「领域/状态判定归 service」落在 `ApprovalWriter.requireStatusInDomain`，非法抛 `GuiguException(201, "审批状态只能为 1（通过）或 -1（拒绝）")`，位于成员资格判定之前（校验先于授权，ADR 0034）。客户端类型钉死 `1 | -1`，收紧对合法调用方零感知。`recordDescription` 随之收敛为对 {1,-1} 的 switch 全覆盖，null 兜底撒谎分支（null → 驳回）删除。model 三处状态注释（`Process`/`ProcessVo`/`ProcessQueryVo` 的 `@Schema`「-1：驳回」）同批对齐为「-1：拒绝」。
+- **status 值域收紧为 {1, -1}**：此前 `ApprovalVo.status` 无任何校验，`approve()` 把一切非 1（含缺省/null/0）当拒绝执行——漏传字段即静默拒绝整条流程。`@NotNull(message = "审批状态不能为空")` 管缺省（边界注解，先例 ADR 0033）；值域 {1,-1} 是离散集合、标准注解表达不了（`@Min/@Max` 会放进 0），按「领域/状态判定归 service」落在 `ApprovalWriter.requireStatusInDomain`，非法抛 `BusinessException(201, "审批状态只能为 1（通过）或 -1（拒绝）")`，位于成员资格判定之前（校验先于授权，ADR 0034）。客户端类型钉死 `1 | -1`，收紧对合法调用方零感知。`recordDescription` 随之收敛为对 {1,-1} 的 switch 全覆盖，null 兜底撒谎分支（null → 驳回）删除。model 三处状态注释（`Process`/`ProcessVo`/`ProcessQueryVo` 的 `@Schema`「-1：驳回」）同批对齐为「-1：拒绝」。
 
 ## 事实修正（对照 #172 的原始方案）
 

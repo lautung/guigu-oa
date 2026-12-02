@@ -12,7 +12,7 @@
 
 决定：
 
-- **模块归属**：新建 `lautung-oa-monitor`（`com.lautung.oa.monitor`）装五个监控面与定时任务；**会话登记与强退端口留在 security**（登录写登记、强退 = 吊销 + 注销，两件事同一个生活史），monitor 只调用端口。实体进 `lautung-oa-model`，ArchUnit 增加 `Monitor` 层；依赖方向 `monitor → security/model/framework/common`。
+- **模块归属**：新建 `lingshu-oa-monitor`（`com.lautung.lingshu.oa.monitor`）装五个监控面与定时任务；**会话登记与强退端口留在 security**（登录写登记、强退 = 吊销 + 注销，两件事同一个生活史），monitor 只调用端口。实体进 `lingshu-oa-model`，ArchUnit 增加 `Monitor` 层；依赖方向 `monitor → security/model/framework/common`。
 - **在线用户 = Redis 会话登记**：一次登录一个 hash，键 `login:session:<sessionId>`，TTL 取 refresh 令牌寿命（7 天，`JwtHelper.REFRESH_TOKEN_LIFETIME_MILLIS`，与吊销键同寿）；字段 `userId / username / name 快照 / loginTime / ip / browser / os / lastActive / tokenVersion`。**一行 = 一次登录**，同账号多端各占一行。不建 DB 表，不建 user→sessions 索引。
 - **最后活跃**：核验过滤器里按会话节流写，≥60 秒一次（用 `SET NX EX 60` 的节流键判定，命中了才 `HSET lastActive`），不延长 hash 的 TTL——会话寿命只由 refresh 令牌决定，不因为活跃而续命。
 - **当前会话标记**：`/info` 增补 `sessionId`（ADR 0058 的小扩展）；在线用户页据此标出本机会话并禁用该行的强退按钮。不在登录响应里加字段，客户端在需要时读 `/info` 即可。
@@ -57,7 +57,7 @@
 - 登录链路多一次 Redis 写，核验链路每会话每分钟最多一次写；Redis 不可用时登录失败，与权限缓存/吊销同故障面。
 - `/info` 形状多一个 `sessionId` 字段（ADR 0058 扩展）；读取方按新增字段处理，不改变既有三段。
 - 权限缓存键迁移：`IndexController`、`PermissionCacheInvalidator` 与读缓存处统一走 key 构造点；部署后旧裸键在用户下一次登录时被删，未登录用户的旧键自然成为孤儿（无 TTL），由后续登录或人工清理收掉。
-- 新模块 `lautung-oa-monitor` 进 Maven 模块表与 ArchUnit 规则；新页面模板仍然是「菜单行 + 按钮点 + 模块迁移补授 `super_admin` + 控制器 gate + 合同测试」。
+- 新模块 `lingshu-oa-monitor` 进 Maven 模块表与 ArchUnit 规则；新页面模板仍然是「菜单行 + 按钮点 + 模块迁移补授 `super_admin` + 控制器 gate + 合同测试」。
 - `sys_job` / `sys_job_log` 两张新表；任务日志的保留策略写在写入路径，不依赖外部定时器。
 - 回归锚点：会话登记 TTL 与最后活跃节流、改密/停用后在线列表不显示旧会话、强退只影响一个会话且自己那台 208、actuator 暴露面仍只有 health（合同测试）、慢 SQL 缓冲无参数字段、权限缓存键迁移后读写一致、cron 校验与并发跳过、任务日志保留条数。
 

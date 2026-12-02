@@ -4,8 +4,8 @@
 
 决定：三层防线——service 查重先行、单列唯一索引兜底、删除让位。
 
-- **service 判定**：`SysUserServiceImpl` 覆写 `save`/`updateById`，写前按 `username` 查活动行（`@TableLogic` 自动过滤已删行），命中抛 `GuiguException(201, "用户名已存在")`——领域/状态判定归 service（ADR 0033/0040 家族），不加新业务码。update 仅在 `username` 非空时查、排除自身 id；并发窗口漏网的写入由唯一索引拒绝，service 捕获 `DuplicateKeyException` 翻译成同一命名文案（先例：ADR 0032 的 `OaProcessServiceImpl`）。直接调用方一并受保护。
-- **唯一索引**：`uk_sys_user_username`（V106），落 SQL 迁移（下一个版本号按 `db/migration` 与 `service-oa/src/main/java/db/migration` 两目录一起看）。客户端零改动：201 文案原样 toast。
+- **service 判定**：`SysUserServiceImpl` 覆写 `save`/`updateById`，写前按 `username` 查活动行（`@TableLogic` 自动过滤已删行），命中抛 `BusinessException(201, "用户名已存在")`——领域/状态判定归 service（ADR 0033/0040 家族），不加新业务码。update 仅在 `username` 非空时查、排除自身 id；并发窗口漏网的写入由唯一索引拒绝，service 捕获 `DuplicateKeyException` 翻译成同一命名文案（先例：ADR 0032 的 `OaProcessServiceImpl`）。直接调用方一并受保护。
+- **唯一索引**：`uk_sys_user_username`（V106），落 SQL 迁移（下一个版本号按 `db/migration` 与 `lingshu-oa-server/src/main/java/db/migration` 两目录一起看）。客户端零改动：201 文案原样 toast。
 - **删除让位**：软删行对一切查询不可见但仍占唯一索引。`removeById` 在同事务里先置空该行 `username` 再软删；V106 同步清空存量已删行的名。新不变量：**已删行不占名**。复合索引 `(username, is_deleted)` 被否决——它只容忍一次复用，第二次软删同名用户就违约（两行 `(zhangsan,1)`），删除直接失败。
 
 存量处置：V106 若遇两个 `is_deleted=0` 的同名活动行，索引创建以 `Duplicate entry` 指名失败、启动中止——哪一行是真身无法自动裁决，拒绝静默改写登录身份；手工改掉或置空多余行后重启。处置法写在迁移注释里。
