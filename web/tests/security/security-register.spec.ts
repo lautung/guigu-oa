@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+import { randomInt } from 'node:crypto'
 
 import { expect, test, type APIRequestContext } from '@playwright/test'
 
@@ -122,7 +122,8 @@ function registerFromBackend(
 
 test.describe.serial('SEC-REGISTER 匿名注册', () => {
   // 每个用例用独立来源；关闭态那一次也计数，共用 IP 会让限流用例提前量到窗口。
-  const randomHost = () => (randomBytes(1)[0] % 200) + 20
+  // 用 randomInt 而不是 `randomBytes(1)[0] % 200`：后者取模引入偏差（256 不是 200 的倍数）。
+  const randomHost = () => randomInt(20, 220)
   const closedIp = `198.51.100.${randomHost()}`
 
   test('探测端点匿名可读且只回布尔', async ({ request }) => {

@@ -83,9 +83,11 @@ function currentHtml(): string {
   if (!quill) return ''
   const clone = quill.root.cloneNode(true) as HTMLElement
   for (const image of clone.querySelectorAll(`img[${ORIGIN_ATTRIBUTE}]`)) {
-    const origin = image.getAttribute(ORIGIN_ATTRIBUTE)
+    const id = noticeImageId(image.getAttribute(ORIGIN_ATTRIBUTE))
     image.removeAttribute(ORIGIN_ATTRIBUTE)
-    if (origin && noticeImageId(origin) != null) image.setAttribute('src', origin)
+    // 用 id 重建地址而不是写回原字符串：白名单通过后仍由常量模板拼出 URL，
+    // 数据流在 `id` 处断掉，静态分析不必信任自定义谓词（CodeQL js/xss-through-dom）。
+    if (id != null) image.setAttribute('src', `/admin/notices/images/${id}`)
   }
   return clone.innerHTML
 }
