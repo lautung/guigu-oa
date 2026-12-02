@@ -137,7 +137,7 @@ node scripts/compose-demo-smoke.mjs     # 登录页、Bob 待处理/已处理、
 
 ### 兼容性矩阵
 
-矩阵与判定口径见 `docs/test/plan/compatibility-matrix.md`（#114/#117）。栈运行时：
+矩阵与判定口径见 `docs/testing/plan/compatibility-matrix.md`（#114/#117）。栈运行时：
 
 ```bash
 cd web

@@ -41,6 +41,8 @@ Thumbs.db
 coverage/
 .nyc_output/
 **/playwright-report/
+# 逐轮原始测试证据（#314）：只留 CI artifact 与本机，不入仓
+docs/testing/evidence/
 **/test-results/
 
 # Maven

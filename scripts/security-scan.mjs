@@ -6,8 +6,8 @@
  * 只打本机 Compose 演示栈：9530（统一客户端，经 /dev-api 反代）与 8800（匿名面）。
  * 每条用例有 ID、期望、实际、结果；支持 --only SEC-JWT,SEC-IDOR（族或具体用例 ID）。
  *
- *   node scripts/security-scan.mjs --out docs/test/evidence/2026-10-29-security-baseline
- *   node scripts/security-scan.mjs --only SEC-JWT,SEC-XSS --out docs/test/evidence/<轮次>
+ *   node scripts/security-scan.mjs --out docs/testing/evidence/2026-10-29-security-baseline
+ *   node scripts/security-scan.mjs --only SEC-JWT,SEC-XSS --out docs/testing/evidence/<轮次>
  *
  * `--out` 必填：证据目录必须显式指定，避免不带参数时落到基线目录。目标目录已有
  * `security-results.json` 时拒绝覆盖，确需重写同一轮加 `--force`。

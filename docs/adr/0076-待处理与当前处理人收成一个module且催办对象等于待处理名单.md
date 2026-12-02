@@ -14,7 +14,7 @@
 
 ## 决定
 
-- **module 与落点**：新增 `com.lautung.oa.process.pending` 包与 `@Service PendingWorklist`。它拥有三源取数（引擎 `ApprovalEngine.pendingTasks`/`pendingCount`/`currentTasks` + 新加签任务证据 port）、并集与每人每审批一行、AFTER 批次排除、BEFORE 挂起标记、`total` 口径、合并排序与窗口、`pendingRow` 的选择规则、姓名投影与显示顺序。`ApprovalListReader` 的五方法门面与 `ProcessVo` 行类型都不变（ADR 0045），`pending`/`pendingRow` 改为委托；`LedgerApprovalListReader` 只留其余四种列表。
+- **module 与落点**：新增 `com.lautung.lingshu.oa.process.pending` 包与 `@Service PendingWorklist`。它拥有三源取数（引擎 `ApprovalEngine.pendingTasks`/`pendingCount`/`currentTasks` + 新加签任务证据 port）、并集与每人每审批一行、AFTER 批次排除、BEFORE 挂起标记、`total` 口径、合并排序与窗口、`pendingRow` 的选择规则、姓名投影与显示顺序。`ApprovalListReader` 的五方法门面与 `ProcessVo` 行类型都不变（ADR 0045），`pending`/`pendingRow` 改为委托；`LedgerApprovalListReader` 只留其余四种列表。
 - **公开面**：`pending(Page<ProcessVo>, SysUser)`、`pendingRow(SysUser, Process)`、`handlers(Process)`、`pendingHandlerNames(Process)`。实现注记（#298）：另有窄重载 `pendingHandlerNames(Long processId, String processInstanceId)`，与 `pendingHandlerNames(Process)` 同义，供只持有 `ProcessVo` 的 `BusinessApprovalReader` 使用，避免为投影伪造 `Process` 壳。实现注记（#301）：另有接收已取任务快照的重载 `handlers(Process, List<CurrentTask>)` 与 `pendingHandlerNames(Process, List<CurrentTask>)`，写路径把手上那份引擎读交进来复用，不再为投影读第二次；`null` 与空列表同义（已取、结果为空），不回落到读引擎。处理人投影（`handlers` 与 `pendingHandlerNames` 两族）读引擎的门只剩按 `processInstanceId` 自取的那一条，两条路径落进同一个私有核心，批次标记与姓名解析因此只有一份；单行待处理读 `pendingRow` 仍有自己的引擎读，不在该门之内。**授权读不能并进快照**：处理审批的成员资格判定必须在引擎写之前，姓名投影必须在写之后，两者隔着 `complete`/`rejectToEnd`，所以处理审批每次仍读 2 次（发起与批次收口降到 1 次）。
 - **处理人条目**：`HandlerEntry(username, userId, source, engineTaskId, signTaskId, suspended, afterExcluded, createTime)`；`source` 为 `ENGINE_ASSIGNEE | ENGINE_CANDIDATE | ADD_SIGN`。`handlers` 只回答事实，不解析姓名；加签条目的 `username` 可空、靠 `userId` 标识。`pendingHandlerNames` 才做「用户名→显示名」的解析，加签人按 `userId` 一次批查取用户名，不逐条查。
 - **姓名与顺序**：显示名的唯一实现收进 module（注入 `SysUserService`；找不到用户或空名退回用户名）。顺序 = 引擎任务序（每任务 assignee 先、候选人后）+ PENDING 加签任务按 id；按 username 去重。连接符留在各消费方（等待文案 `,`，摘要/催办 `、`），不进 module。
@@ -27,7 +27,7 @@
 
 ## 测试
 
-- `PendingWorklist` 在 `lautung-oa-process/src/test` 建单测：假 `ApprovalEngine` + 假 `PendingSignTaskEvidence` + stub `SysUserService`，钉三源并集、每人每审批一行、AFTER 排除、BEFORE 挂起、姓名顺序与去重、空名/缺用户兜底、`pendingRow` 的优先级与 AFTER 直接 `null`、窗口与全局排序（`createTime desc → 源位次 → id`，今天没有测试钉住）。
+- `PendingWorklist` 在 `lingshu-oa-process/src/test` 建单测：假 `ApprovalEngine` + 假 `PendingSignTaskEvidence` + stub `SysUserService`，钉三源并集、每人每审批一行、AFTER 排除、BEFORE 挂起、姓名顺序与去重、空名/缺用户兜底、`pendingRow` 的优先级与 AFTER 直接 `null`、窗口与全局排序（`createTime desc → 源位次 → id`，今天没有测试钉住）。
 - 保留现有 HTTP 合同测试（`ApprovalContractTest`/`ApprovalTransferAddSignContractTest`/`ApprovalActionContractTest`/`BusinessApprovalContractTest`）测接线、权限、文案与响应形状；新增断言：AFTER 批次下催办对象不含原处理人、加签批次期间业务摘要含加签人、待处理第 2 页与排序。
 - 成员资格迁移后重跑 `ApprovalMembershipTest` 与 security 套件，权限判定不得有行为变化。
 

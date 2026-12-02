@@ -5,7 +5,7 @@
 兜底；缺 `nosniff` 允许部分浏览器嗅探 MIME。此前 nginx 只负责把 `dist/` 的静态文件发出去，
 没有任何安全响应头。
 
-现在 `client/guigu-oa-client/nginx.conf.template` 在 `server` 级加三条头，全部带 `always`，
+现在 `web/nginx.conf.template` 在 `server` 级加三条头，全部带 `always`，
 所以 SPA 回退、静态资源和 404 都覆盖到；`location` 块都不再自己写 `add_header`，继承这一份。
 
 CSP 按「只放行页面真实需要的源」写定：
@@ -23,14 +23,13 @@ CSP 按「只放行页面真实需要的源」写定：
   `oa_process_template.icon_url`，历史数据与图标选择器共用；改成同源地址会让存量模板的图标
   失效，所以只放行这一个图片源。图片不能执行脚本。
 - `connect-src 'self' ${CSP_CONNECT_SRC}`：附件上传是浏览器拿预签名 URL 直接
-  `fetch PUT` 到 MinIO，不走同源代理。这个源与 `service-oa` 的 `S3_PUBLIC_ENDPOINT` 成对配置，
+  `fetch PUT` 到 MinIO，不走同源代理。这个源与 `lingshu-oa-server` 的 `S3_PUBLIC_ENDPOINT` 成对配置，
   由 nginx 官方镜像的模板机制在容器启动时用 envsubst 展开；`$host`、`$uri` 等 nginx 自身变量
   不在环境变量表里，保持原样。
 - `object-src 'none'`、`base-uri 'self'`、`form-action 'self'`、`frame-ancestors 'none'` 收口。
 
 顺带不再下发第三方占位头像：`/admin/system/index/info` 原先硬编码阿里云 OSS 的示例图，
-客户端默认头像又是钉钉 CDN 的图，两者都只是装饰。现在 `avatar` 字段保留但下发空串（`/info`
-的字段名不变，见 `docs/spec/升级到Spring-Boot-4与Vue-3的依赖规格.md`），客户端默认图换成
+客户端默认头像又是钉钉 CDN 的图，两者都只是装饰。现在 `avatar` 字段保留但下发空串（`/info` 的字段名不变），客户端默认图换成
 同源 `public/avatar.svg`。这样 `img-src` 不必为两个占位 CDN 开口子，页面也不再每次加载
 都去 ping 第三方 CDN。
 

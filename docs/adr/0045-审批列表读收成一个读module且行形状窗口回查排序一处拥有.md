@@ -72,8 +72,8 @@ issue。待处理回查跳过空 businessKey 与已删/缺失账本行的边界�
   五端点行形状一致、排序、窗口、过滤（配置查询 keyword/status/时间过滤从零测试补齐）、已处理
   行单位（同人两节点重复出现、total=任务数）、抄送 total=去重审批数（同一审批多种来源只计一次）。
 - 回归锚点：#142 安全扫描（`scripts/security-scan.mjs`，findStarted 第一页命中刚发起的审批）；
-  k6 before/after 证据 `docs/test/evidence/2026-11-01-perf-read-module/`，执行记录
-  `docs/test/execution/2026-11-01-perf-read-module.md`——混合吞吐 +29.1%（433→558.9 req/s）、
+  k6 before/after 证据 `docs/testing/evidence/2026-11-01-perf-read-module/`，执行记录
+  `docs/testing/evidence/2026-11-01-perf-read-module.md`——混合吞吐 +29.1%（433→558.9 req/s）、
   findPending p95 −40%、findProcessed −56%，N+1 消除收益有本地证据。
 - 已知回归：findStarted/配置实例查询因显式排序无索引支持 p95 回归 6.7×/2.2×，已立 #185
   （EXPLAIN 取证在证据目录 `explain-findStarted-orderby.txt`）。

@@ -29,7 +29,7 @@
 
 - 前端单测与 e2e、接口、安全套件的命令见 [测试命令与分层](docs/agents/testing.md)。
 - 服务端测试：`mvn -pl lingshu-oa-server -am test`（合同测试用 H2 + 内存 Redis，不需要本地 MySQL/Redis）。
-- 五类测试（功能、接口、性能、安全、兼容性）的方案与证据在 `docs/test/`，常态化拓扑见 [ADR 0030](docs/adr/0030-测试常态化按主干回归与周安全跑可复现子集.md)。
+- 五类测试（功能、接口、性能、安全、兼容性）的方案与结论在 `docs/testing/`，常态化拓扑见 [ADR 0030](docs/adr/0030-测试常态化按主干回归与周安全跑可复现子集.md)。
 
 ## 门禁
 

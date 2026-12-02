@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 五类测试一键复跑（#119）：把 docs/test/plan.md §8 的入口按「接口 → 功能 → 性能 →
+# 五类测试一键复跑（#119）：把 docs/testing/plan.md §8 的入口按「接口 → 功能 → 性能 →
 # 安全 → 兼容性」串起来，每步打印耗时并写入 $OUT/timings.tsv。
 #
 #   ./scripts/test-round.sh all          # 全流程（含性能全档位，约 50–60 min）
@@ -24,7 +24,7 @@
 #   MAVEN_MIRROR_URL / NPM_REGISTRY (空)      受限网络构建镜像源，透传 compose build
 #                                             （api/functional/compat/security 会先重建镜像，SKIP_BUILD=1 除外）
 #   BASE_SNAPSHOT    (/tmp/lingshu-oa-base-snapshot)  clean 产出的干净基线快照
-#   OUT              (docs/test/evidence/<日期>-clean-rerun) 证据目录
+#   OUT              (docs/testing/evidence/<日期>-clean-rerun) 证据目录
 #   ZAP_HOME         (/tmp/zap/ZAP_2.17.0)    ZAP Core 解压目录（下载配方见 docs/agents/testing.md「安全套件」）
 #   PERF_TARGET / PERF_FINISHED (10000 / 4000)
 #   FORCE=1          允许覆盖已存在的证据文件（ZAP/security-scan 的重跑保护）
@@ -50,7 +50,7 @@ case "$COMPAT_STATIC_PORT" in
 esac
 COMPAT_PROJECTS=${COMPAT_PROJECTS:-}
 BASE_SNAPSHOT=${BASE_SNAPSHOT:-/tmp/lingshu-oa-base-snapshot}
-OUT=${OUT:-docs/test/evidence/$(date +%Y-%m-%d)-clean-rerun}
+OUT=${OUT:-docs/testing/evidence/$(date +%Y-%m-%d)-clean-rerun}
 ZAP_HOME=${ZAP_HOME:-/tmp/zap/ZAP_2.17.0}
 PERF_TARGET=${PERF_TARGET:-10000}
 PERF_FINISHED=${PERF_FINISHED:-4000}
@@ -63,7 +63,7 @@ timings="$OUT/timings.tsv"
 
 usage() {
   cat <<'EOF'
-五类测试一键复跑（#119）：把 docs/test/plan.md §8 的入口按「接口 → 功能 → 性能 →
+五类测试一键复跑（#119）：把 docs/testing/plan.md §8 的入口按「接口 → 功能 → 性能 →
 安全 → 兼容性」串起来，每步打印耗时并写入 $OUT/timings.tsv。
 
   ./scripts/test-round.sh all          # 全流程（含性能全档位，约 50–60 min）
@@ -88,7 +88,7 @@ usage() {
   MAVEN_MIRROR_URL / NPM_REGISTRY (空)      受限网络构建镜像源，透传 compose build
                                             （api/functional/compat/security 会先重建镜像，SKIP_BUILD=1 除外）
   BASE_SNAPSHOT    (/tmp/lingshu-oa-base-snapshot)  clean 产出的干净基线快照
-  OUT              (docs/test/evidence/<日期>-clean-rerun) 证据目录
+  OUT              (docs/testing/evidence/<日期>-clean-rerun) 证据目录
   ZAP_HOME         (/tmp/zap/ZAP_2.17.0)    ZAP Core 解压目录（下载配方见 docs/agents/testing.md「安全套件」）
   PERF_TARGET / PERF_FINISHED (10000 / 4000)
   FORCE=1          允许覆盖已存在的证据文件（ZAP/security-scan 的重跑保护）
