@@ -1,8 +1,8 @@
 # 接口测试：工具、用例与判定口径
 
-来源：[确定接口测试的工具与用例来源 #120](https://github.com/lautung/guigu-oa/issues/120) 的 resolution。
-执行票：[执行接口测试并留证 #123](https://github.com/lautung/guigu-oa/issues/123)。
-记录规范：[确定测试数据、缺陷记录与报告规范 #122](https://github.com/lautung/guigu-oa/issues/122)。
+来源：[确定接口测试的工具与用例来源 #120](https://github.com/lautung/lingshu-oa/issues/120) 的 resolution。
+执行票：[执行接口测试并留证 #123](https://github.com/lautung/lingshu-oa/issues/123)。
+记录规范：[确定测试数据、缺陷记录与报告规范 #122](https://github.com/lautung/lingshu-oa/issues/122)。
 逐轮执行记录只留 CI artifact，结论摘要见 `docs/testing/report.md`。
 
 本文件定「测什么、怎么判」，不写执行结果。期望值按**修复后的最终契约**书写；基线轮曾断言的缺陷行为
@@ -10,7 +10,7 @@
 
 ## 1. 范围与定位
 
-- **黑盒覆盖 56 个业务端点**：以 [盘点接口、鉴权与配置权限矩阵 #110](https://github.com/lautung/guigu-oa/issues/110)
+- **黑盒覆盖 56 个业务端点**：以 [盘点接口、鉴权与配置权限矩阵 #110](https://github.com/lautung/lingshu-oa/issues/110)
   的端点底稿为准，走 Compose 栈 nginx 的 `/dev-api`，顺带验证代理剥离。
 - **白盒保持现状**：MockMvc 合同测试覆盖 32 个端点，不为 23 个缺口反向补 MockMvc——真实 MySQL 方言、
   真实 Flowable 流转、真实预签名 URL 只有黑盒能看，白盒的价值在快速定金行为契约。

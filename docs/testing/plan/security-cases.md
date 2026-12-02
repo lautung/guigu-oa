@@ -1,9 +1,9 @@
 # 安全测试：用例与判定口径
 
-来源：[确定安全测试范围、深度与授权边界 #113](https://github.com/lautung/guigu-oa/issues/113) 的 resolution。
-执行票：[执行安全测试并留证 #116](https://github.com/lautung/guigu-oa/issues/116)。
-缺陷修复闭环：[修复测试发现的全部缺陷并回归 #127](https://github.com/lautung/guigu-oa/issues/127)。
-记录规范：[确定测试数据、缺陷记录与报告规范 #122](https://github.com/lautung/guigu-oa/issues/122)。
+来源：[确定安全测试范围、深度与授权边界 #113](https://github.com/lautung/lingshu-oa/issues/113) 的 resolution。
+执行票：[执行安全测试并留证 #116](https://github.com/lautung/lingshu-oa/issues/116)。
+缺陷修复闭环：[修复测试发现的全部缺陷并回归 #127](https://github.com/lautung/lingshu-oa/issues/127)。
+记录规范：[确定测试数据、缺陷记录与报告规范 #122](https://github.com/lautung/lingshu-oa/issues/122)。
 
 本文件定「测什么、怎么判」，不写执行结果；逐轮执行记录只留 CI artifact。
 
@@ -13,7 +13,7 @@
 - **自动扫描**：ZAP 2.17.0 Core 被动 baseline，只访问、不攻击。
 - **定向用例**：`scripts/security-scan.mjs`（HTTP 矩阵）+ `web/tests/security/`（真实浏览器 XSS）。
 - **身份矩阵**：无 token、`admin`（配置+办事）、`user`（仅办事）、`alice`（申请人）、`bob`（当前处理人/历史处理人）、`carol`（抄送人）。
-- **端点底稿**：[盘点接口、鉴权与配置权限矩阵 #110](https://github.com/lautung/guigu-oa/issues/110) 的 56 端点与 35 个配置 gate。
+- **端点底稿**：[盘点接口、鉴权与配置权限矩阵 #110](https://github.com/lautung/lingshu-oa/issues/110) 的 56 端点与 35 个配置 gate。
 
 ## 2. 授权与安全边界（#113 §4）
 

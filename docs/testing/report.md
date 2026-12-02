@@ -3,12 +3,12 @@
 > **历史快照**：本报告记录 2026-10-30 那一次五类测试执行，其中的测试数、覆盖率
 > （如「服务端 333」）都是**当时**的事实，故意不改写。当前数字见 [README](../../README.md#质量门禁)。
 
-- 来源：[汇总五类结果并出测试报告 #118](https://github.com/lautung/guigu-oa/issues/118)；地图：[#107](https://github.com/lautung/guigu-oa/issues/107)。
-- 测试方案：[把测试决策汇总成测试方案 #126](https://github.com/lautung/guigu-oa/issues/126) / [`plan.md`](plan.md)（本报告只给结论，测什么、怎么判见方案）。
-- 记录规范：[确定测试数据、缺陷记录与报告规范 #122](https://github.com/lautung/guigu-oa/issues/122)。
+- 来源：[汇总五类结果并出测试报告 #118](https://github.com/lautung/lingshu-oa/issues/118)；地图：[#107](https://github.com/lautung/lingshu-oa/issues/107)。
+- 测试方案：[把测试决策汇总成测试方案 #126](https://github.com/lautung/lingshu-oa/issues/126) / [`plan.md`](plan.md)（本报告只给结论，测什么、怎么判见方案）。
+- 记录规范：[确定测试数据、缺陷记录与报告规范 #122](https://github.com/lautung/lingshu-oa/issues/122)。
 - 日期：2026-10-30。
 - 被测基线：应用代码 `f0a3469`（最后一次修复提交），测试资产与文档 `c245183`（本报告之前）。
-- 一句话结论：**五类测试全部执行完毕，17 个缺陷全部修复并回归（closed = verified），S1/S2 清零，生产加固目标达成；干净环境五类复跑与安全整轮 after-fix（61/61）已由 [#119](https://github.com/lautung/guigu-oa/issues/119) 验证通过。**
+- 一句话结论：**五类测试全部执行完毕，17 个缺陷全部修复并回归（closed = verified），S1/S2 清零，生产加固目标达成；干净环境五类复跑与安全整轮 after-fix（61/61）已由 [#119](https://github.com/lautung/lingshu-oa/issues/119) 验证通过。**
 
 ## 1. 摘要与结论
 
@@ -106,23 +106,23 @@
 
 | Issue | 级别 | 类型 | 标题 | 修复提交 | 回归证据 |
 |---|---|---|---|---|---|
-| [#131](https://github.com/lautung/guigu-oa/issues/131) | S1 | 功能 | 发起页读配置侧模板端点，无配置权限用户无法发起 | `88c4e10` | 功能套件 26/26 + devrun |
-| [#142](https://github.com/lautung/guigu-oa/issues/142) | S1 | 安全 | 审批表单存储型 XSS 在列表与详情执行 | `aabb4ad` | `security-fix-142` |
-| [#133](https://github.com/lautung/guigu-oa/issues/133) | S2 | 安全 | 用户分页与详情返回 BCrypt 密码哈希 | `ee27a7d` | `security-fix-133` |
-| [#132](https://github.com/lautung/guigu-oa/issues/132) | S3 | 功能 | `sysRole/findAll` 内置演示异常永远 20001 | `c5147c1` | 功能套件 26/26 |
-| [#134](https://github.com/lautung/guigu-oa/issues/134) | S3 | 安全 | 登出后 access token 有效期内仍可用 | `6349d80` | `security-fix-134` |
-| [#135](https://github.com/lautung/guigu-oa/issues/135) | S3 | 安全 | 登录无失败次数限制或锁定 | `6144f7e` | `security-fix-135` |
-| [#136](https://github.com/lautung/guigu-oa/issues/136) | S3 | 安全 | 抄送候选人接口暴露全部启用用户 | `adb9c92` | `security-fix-136` |
-| [#137](https://github.com/lautung/guigu-oa/issues/137) | S3 | 安全 | 分页 `limit` 无上限 | `61f91a5` | `security-fix-137` |
-| [#138](https://github.com/lautung/guigu-oa/issues/138) | S3 | 安全 | GET 方法执行写操作（updateStatus / publish） | `09799e9` | `security-fix-138` |
-| [#139](https://github.com/lautung/guigu-oa/issues/139) | S3 | 安全 | 统一客户端缺少 CSP、X-Frame-Options、X-Content-Type-Options | `0e9fef5` | `security-fix-139` |
-| [#143](https://github.com/lautung/guigu-oa/issues/143) | S3 | 接口 | 修改密码后旧 access token 仍可用 | `52736cc` | 接口 after-fix（B5） |
-| [#146](https://github.com/lautung/guigu-oa/issues/146) | S3 | 接口 | 删除角色后成员的配置授予不回收 | `9cc0918` | 接口 after-fix（b-grant） |
-| [#147](https://github.com/lautung/guigu-oa/issues/147) | S3 | 性能 | HikariCP 默认连接池使吞吐在 ~300 req/s 饱和 | `f0a3469` | `perf-fix-147` |
-| [#140](https://github.com/lautung/guigu-oa/issues/140) | S4 | 安全 | 匿名面暴露 Swagger/OpenAPI 与 nginx 版本号 | `80edbc2` | `security-fix-140` |
-| [#141](https://github.com/lautung/guigu-oa/issues/141) | S4 | 安全 | 审批接口 CORS 对任意 Origin 放行并允许 token 头 | `cddd90d` | `security-fix-141` |
-| [#144](https://github.com/lautung/guigu-oa/issues/144) | S4 | 接口 | `sysRole/doAssign` 接受不存在的 roleId 并写入关系表 | `4b380e7` | 接口 after-fix（B8） |
-| [#145](https://github.com/lautung/guigu-oa/issues/145) | S4 | 接口 | 接口错误一律 HTTP 200，404/405 被吞成业务 201 | `70cb454` | 接口 after-fix（F 组） |
+| [#131](https://github.com/lautung/lingshu-oa/issues/131) | S1 | 功能 | 发起页读配置侧模板端点，无配置权限用户无法发起 | `88c4e10` | 功能套件 26/26 + devrun |
+| [#142](https://github.com/lautung/lingshu-oa/issues/142) | S1 | 安全 | 审批表单存储型 XSS 在列表与详情执行 | `aabb4ad` | `security-fix-142` |
+| [#133](https://github.com/lautung/lingshu-oa/issues/133) | S2 | 安全 | 用户分页与详情返回 BCrypt 密码哈希 | `ee27a7d` | `security-fix-133` |
+| [#132](https://github.com/lautung/lingshu-oa/issues/132) | S3 | 功能 | `sysRole/findAll` 内置演示异常永远 20001 | `c5147c1` | 功能套件 26/26 |
+| [#134](https://github.com/lautung/lingshu-oa/issues/134) | S3 | 安全 | 登出后 access token 有效期内仍可用 | `6349d80` | `security-fix-134` |
+| [#135](https://github.com/lautung/lingshu-oa/issues/135) | S3 | 安全 | 登录无失败次数限制或锁定 | `6144f7e` | `security-fix-135` |
+| [#136](https://github.com/lautung/lingshu-oa/issues/136) | S3 | 安全 | 抄送候选人接口暴露全部启用用户 | `adb9c92` | `security-fix-136` |
+| [#137](https://github.com/lautung/lingshu-oa/issues/137) | S3 | 安全 | 分页 `limit` 无上限 | `61f91a5` | `security-fix-137` |
+| [#138](https://github.com/lautung/lingshu-oa/issues/138) | S3 | 安全 | GET 方法执行写操作（updateStatus / publish） | `09799e9` | `security-fix-138` |
+| [#139](https://github.com/lautung/lingshu-oa/issues/139) | S3 | 安全 | 统一客户端缺少 CSP、X-Frame-Options、X-Content-Type-Options | `0e9fef5` | `security-fix-139` |
+| [#143](https://github.com/lautung/lingshu-oa/issues/143) | S3 | 接口 | 修改密码后旧 access token 仍可用 | `52736cc` | 接口 after-fix（B5） |
+| [#146](https://github.com/lautung/lingshu-oa/issues/146) | S3 | 接口 | 删除角色后成员的配置授予不回收 | `9cc0918` | 接口 after-fix（b-grant） |
+| [#147](https://github.com/lautung/lingshu-oa/issues/147) | S3 | 性能 | HikariCP 默认连接池使吞吐在 ~300 req/s 饱和 | `f0a3469` | `perf-fix-147` |
+| [#140](https://github.com/lautung/lingshu-oa/issues/140) | S4 | 安全 | 匿名面暴露 Swagger/OpenAPI 与 nginx 版本号 | `80edbc2` | `security-fix-140` |
+| [#141](https://github.com/lautung/lingshu-oa/issues/141) | S4 | 安全 | 审批接口 CORS 对任意 Origin 放行并允许 token 头 | `cddd90d` | `security-fix-141` |
+| [#144](https://github.com/lautung/lingshu-oa/issues/144) | S4 | 接口 | `sysRole/doAssign` 接受不存在的 roleId 并写入关系表 | `4b380e7` | 接口 after-fix（B8） |
+| [#145](https://github.com/lautung/lingshu-oa/issues/145) | S4 | 接口 | 接口错误一律 HTTP 200，404/405 被吞成业务 201 | `70cb454` | 接口 after-fix（F 组） |
 
 - 合计 **17** 个：S1×2、S2×1、S3×10、S4×4；按类型：功能 2、接口 4、性能 1、安全 10、兼容性 0。
 - 状态：**17/17 CLOSED = verified**；无未关闭缺陷。
@@ -130,7 +130,7 @@
 
 ## 6. 修复与回归
 
-修复批次与顺序由 [修复测试发现的全部缺陷并回归 #127](https://github.com/lautung/guigu-oa/issues/127) 统一跟踪；本报告不复述修复实现，只给回归结论。
+修复批次与顺序由 [修复测试发现的全部缺陷并回归 #127](https://github.com/lautung/lingshu-oa/issues/127) 统一跟踪；本报告不复述修复实现，只给回归结论。
 
 - **逐缺陷回归**：每个 issue 的关闭评论包含修复提交 SHA、回归用例路径、复跑证据目录；安全 10 个缺陷各有 `evidence/2026-10-29-security-fix-*/`。
 - **整轮复跑**：接口 after-fix 66/66 ×2（干净栈）；性能调优整轮同快照同脚本，基线中位 +25.9%、无场景回退；功能修复后真实栈 26/26。
@@ -151,7 +151,7 @@
 | 修复与回归记录 | #127；接口/性能 after-fix 记录；安全逐缺陷证据 + 整轮 61/61（#119） | ✅ |
 | 可复跑测试资产 | `web/tests/api/`、`web/tests/e2e-stack/`、`web/tests/security/`、`perf/`、`scripts/` | ✅ 入仓 |
 | 证据链 | CI artifact（大件与逐轮快照），结论摘要见本报告 | ✅ |
-| 干净环境一键复跑验证 | [#119](https://github.com/lautung/guigu-oa/issues/119) / `scripts/test-round.sh` | ✅ 69m55s |
+| 干净环境一键复跑验证 | [#119](https://github.com/lautung/lingshu-oa/issues/119) / `scripts/test-round.sh` | ✅ 69m55s |
 
 ## 8. 残余风险与已知局限
 

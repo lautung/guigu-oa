@@ -1,8 +1,8 @@
 # 兼容性测试：矩阵与判定口径
 
-来源：[确定兼容性测试矩阵与判定口径 #114](https://github.com/lautung/guigu-oa/issues/114) 的 resolution。
-执行票：[执行兼容性测试并留证 #117](https://github.com/lautung/guigu-oa/issues/117)。
-记录规范：[确定测试数据、缺陷记录与报告规范 #122](https://github.com/lautung/guigu-oa/issues/122)。
+来源：[确定兼容性测试矩阵与判定口径 #114](https://github.com/lautung/lingshu-oa/issues/114) 的 resolution。
+执行票：[执行兼容性测试并留证 #117](https://github.com/lautung/lingshu-oa/issues/117)。
+记录规范：[确定测试数据、缺陷记录与报告规范 #122](https://github.com/lautung/lingshu-oa/issues/122)。
 
 本文件定「测什么、怎么判」，不写执行结果；逐轮执行记录只留 CI artifact。
 

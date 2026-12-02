@@ -1,19 +1,19 @@
 # 灵枢办公生产加固测试方案
 
-- 来源：[把测试决策汇总成测试方案 #126](https://github.com/lautung/guigu-oa/issues/126)。
-- 定位：本 effort（[地图 #107](https://github.com/lautung/guigu-oa/issues/107)）的**总方案**，定「测什么、怎么判、怎么复跑」。
-  结论与汇总见 [`report.md`](report.md)（[#118](https://github.com/lautung/guigu-oa/issues/118)）。
-- 依据决策：[#108](https://github.com/lautung/guigu-oa/issues/108)（目的与交付形态）、
-  [#109](https://github.com/lautung/guigu-oa/issues/109)（资产盘点）、
-  [#110](https://github.com/lautung/guigu-oa/issues/110)（接口与权限矩阵）、
-  [#111](https://github.com/lautung/guigu-oa/issues/111)（Compose 基线）、
-  [#112](https://github.com/lautung/guigu-oa/issues/112)（性能）、
-  [#113](https://github.com/lautung/guigu-oa/issues/113)（安全）、
-  [#114](https://github.com/lautung/guigu-oa/issues/114)（兼容性）、
-  [#120](https://github.com/lautung/guigu-oa/issues/120)（接口）、
-  [#121](https://github.com/lautung/guigu-oa/issues/121)（功能）、
-  [#122](https://github.com/lautung/guigu-oa/issues/122)（数据与报告规范）、
-  [#125](https://github.com/lautung/guigu-oa/issues/125)（测试基线入库）。
+- 来源：[把测试决策汇总成测试方案 #126](https://github.com/lautung/lingshu-oa/issues/126)。
+- 定位：本 effort（[地图 #107](https://github.com/lautung/lingshu-oa/issues/107)）的**总方案**，定「测什么、怎么判、怎么复跑」。
+  结论与汇总见 [`report.md`](report.md)（[#118](https://github.com/lautung/lingshu-oa/issues/118)）。
+- 依据决策：[#108](https://github.com/lautung/lingshu-oa/issues/108)（目的与交付形态）、
+  [#109](https://github.com/lautung/lingshu-oa/issues/109)（资产盘点）、
+  [#110](https://github.com/lautung/lingshu-oa/issues/110)（接口与权限矩阵）、
+  [#111](https://github.com/lautung/lingshu-oa/issues/111)（Compose 基线）、
+  [#112](https://github.com/lautung/lingshu-oa/issues/112)（性能）、
+  [#113](https://github.com/lautung/lingshu-oa/issues/113)（安全）、
+  [#114](https://github.com/lautung/lingshu-oa/issues/114)（兼容性）、
+  [#120](https://github.com/lautung/lingshu-oa/issues/120)（接口）、
+  [#121](https://github.com/lautung/lingshu-oa/issues/121)（功能）、
+  [#122](https://github.com/lautung/lingshu-oa/issues/122)（数据与报告规范）、
+  [#125](https://github.com/lautung/lingshu-oa/issues/125)（测试基线入库）。
 - 细节文档（本文件只汇总与索引，不重复用例表）：
   `plan/functional-stack-cases.md`、`plan/api-cases.md`、`plan/perf-load-model.md`、
   `plan/security-cases.md`、`plan/compatibility-matrix.md`。

@@ -17,11 +17,11 @@
 
 本仓库启用 GitHub 的 **Private Vulnerability Reporting（私密漏洞报告）**，这是首选的上报渠道：
 
-1. 打开仓库的 **Security** 标签页：<https://github.com/lautung/guigu-oa/security>
+1. 打开仓库的 **Security** 标签页：<https://github.com/lautung/lingshu-oa/security>
 2. 在左侧选择 **Advisories** → 点击 **Report a vulnerability**；
 3. 按表单填写影响范围、复现步骤与建议修复方向。
 
-也可以直接访问 <https://github.com/lautung/guigu-oa/security/advisories/new>。
+也可以直接访问 <https://github.com/lautung/lingshu-oa/security/advisories/new>。
 
 请在报告中尽量包含：受影响的接口或页面、复现步骤或 PoC、影响评估（机密性/完整性/可用性）、以及你希望公开的时间线。
 

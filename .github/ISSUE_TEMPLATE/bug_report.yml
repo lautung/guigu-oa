@@ -8,7 +8,7 @@ body:
       value: |
         感谢你花时间报告问题。请尽量填全以下信息，便于维护者快速定位。
 
-        **安全漏洞请勿在此提交**，请按 [安全策略](https://github.com/lautung/guigu-oa/blob/main/SECURITY.md) 私密上报。
+        **安全漏洞请勿在此提交**，请按 [安全策略](https://github.com/lautung/lingshu-oa/blob/main/SECURITY.md) 私密上报。
   - type: textarea
     id: summary
     attributes:

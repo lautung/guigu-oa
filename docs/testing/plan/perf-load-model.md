@@ -1,8 +1,8 @@
 # 性能测试：负载模型与判定口径
 
-来源：[确定性能测试目标、场景与负载模型 #112](https://github.com/lautung/guigu-oa/issues/112) 的 resolution。
-执行票：[执行性能测试并留证 #124](https://github.com/lautung/guigu-oa/issues/124)。
-记录规范：[确定测试数据、缺陷记录与报告规范 #122](https://github.com/lautung/guigu-oa/issues/122)。
+来源：[确定性能测试目标、场景与负载模型 #112](https://github.com/lautung/lingshu-oa/issues/112) 的 resolution。
+执行票：[执行性能测试并留证 #124](https://github.com/lautung/lingshu-oa/issues/124)。
+记录规范：[确定测试数据、缺陷记录与报告规范 #122](https://github.com/lautung/lingshu-oa/issues/122)。
 
 本文件定「测什么、怎么判」，不写执行结果；逐轮执行记录只留 CI artifact。
 

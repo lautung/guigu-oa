@@ -1,6 +1,6 @@
 # 性能压测资产（#112 → #124）
 
-决议见 [确定性能测试目标、场景与负载模型](https://github.com/lautung/guigu-oa/issues/112)；
+决议见 [确定性能测试目标、场景与负载模型](https://github.com/lautung/lingshu-oa/issues/112)；
 每轮 k6 汇总与采样留在本机 `perf/results/`，结论摘要进 CI artifact；需要长期留存的结论写进 `docs/testing/report.md`。
 
 ## 工具

@@ -7,13 +7,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 // 零容忍：全仓受控文本文件都过这道门，没有历史文档白名单，也没有 @author 行豁免。
 // 旧品牌、课程、面试作品与二开改造词汇一律不得回流。
-
-// #318 重命名仓库之前，README 徽章与文档里指向 Issues/Advisories 的外链必须可点，
-// 而当时的仓库地址就是 github.com/lautung/guigu-oa。这里只放行「紧跟 github.com/lautung/」
-// 的完整仓库 URL 前缀，不放行裸词，也不放行 guigu-oa-* 之类的派生命名。
-// TODO(#318)：仓库重命名为 lautung/lingshu-oa 后删除此白名单。
-const REPO_URL_PREFIX = /(?:https?:\/\/)?(?:www\.)?github\.com\/lautung\/guigu-oa(?![A-Za-z0-9_-])/g
-const REPO_URL_PLACEHOLDER = '<legacy-repo-url>'
+//
+// 仓库已重命名为 lautung/lingshu-oa（#318）：迁移期那条「只放行旧仓库完整 URL 前缀」
+// 的临时白名单随之删除。现在旧仓库地址本身也算违规，全仓零例外。
 
 // 不再按扩展名/文件名白名单收集：零容忍门禁必须覆盖所有受控文件，否则
 // Makefile、.env.example 这类无扩展名或无白名单名的文件会漏扫。
@@ -60,9 +56,8 @@ for (const file of files) {
   scannedFiles += 1
   const text = buf.toString('utf8')
   text.split('\n').forEach((line, index) => {
-    const scannable = line.replace(REPO_URL_PREFIX, REPO_URL_PLACEHOLDER)
     for (const term of LEGACY_TERMS) {
-      if (!term.pattern.test(scannable)) continue
+      if (!term.pattern.test(line)) continue
       errors.push(`${relative(root, file)}:${index + 1} 旧品牌词 ${term.label}：${line.trim().slice(0, 120)}`)
     }
   })
@@ -75,5 +70,5 @@ if (errors.length) {
 }
 
 console.log(
-  `legacy terms ok (${scannedFiles} tracked files scanned, ${skippedBinary} binary skipped, 0 allowed prefixes)`,
+  `legacy terms ok (${scannedFiles} tracked files scanned, ${skippedBinary} binary skipped, no allowlist)`,
 )
