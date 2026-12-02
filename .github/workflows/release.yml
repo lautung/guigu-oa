@@ -1,0 +1,238 @@
+name: Release
+
+# 发版（#316）：只有推送语义化版本标签才发版。单一触发面，避免手工重跑
+# 产生「同版本二次发布」；需要验证时请推一个仅用于测试的预发布标签。
+on:
+  push:
+    tags:
+      - "v*"
+
+# 同一标签的发布不可被后来者取消：镜像推了一半再被取消会留下半套版本。
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+# 最小权限：只够建 Release（contents）与推 GHCR（packages）。
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  # 阶段一：证明这个 tag 对应的源码是可构建的，且 tag 与代码版本没有漂移。
+  validate:
+    name: Validate build and version
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # 校验阶段不需要任何写权限。
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.18.0
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: |
+            server/pom.xml
+            server/**/pom.xml
+
+      # 防漂移唯一的硬约束：tag 必须与 web/package.json 的 version 逐字相等，不等即失败并打印两侧值。
+      # 后端父 POM 此时可能仍是开发版（如 1.0-SNAPSHOT），版本口径与前端不同，因此只做提示不拦门禁。
+      - name: Check tag matches project versions
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import sys
+          import xml.etree.ElementTree as ET
+
+          tag = os.environ["TAG"]
+          matched = re.fullmatch(r"v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)", tag)
+          if not matched:
+              sys.exit(f"标签 {tag} 不是合法的语义化版本（期望 vX.Y.Z 或 vX.Y.Z-预发布）")
+          version = matched.group(1)
+
+          with open("web/package.json", encoding="utf-8") as handle:
+              web_version = str(json.load(handle).get("version", ""))
+          if web_version != version:
+              sys.exit(
+                  f"标签与前端版本不一致：tag={version!r} web/package.json={web_version!r}"
+              )
+
+          pom_root = ET.parse("server/pom.xml").getroot()
+          pom_version = (
+              pom_root.findtext("m:version", namespaces={"m": "http://maven.apache.org/POM/4.0.0"})
+              or ""
+          )
+          core = version.split("-", 1)[0].split(".")
+          pom_parts = (pom_version.split("-", 1)[0].split(".") + ["0", "0", "0"])[:3]
+          if pom_version and pom_parts != core:
+              print(
+                  f"::warning::后端父 POM 版本 {pom_version!r} 与发布版本 {version!r} 口径不同；"
+                  "如为发布版请在下次发版前对齐。"
+              )
+
+          print(f"版本一致性通过：tag={tag} web={web_version} server/pom.xml={pom_version}")
+          PY
+
+      - name: Package backend
+        run: mvn -B -f server/pom.xml -DskipTests package
+
+      - name: Build frontend
+        working-directory: web
+        run: |
+          npm ci
+          npm run build:prod
+
+  # 阶段二：先推镜像，推成功后才建 Release，避免 Release 指向不存在的镜像。
+  publish:
+    name: Publish images and release
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Docker metadata (server)
+        id: meta-server
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/lautung/lingshu-oa-server
+          # latest 由下面的 raw 条目显式控制，关掉默认的自动 latest 避免预发布误打。
+          flavor: latest=false
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}},enable=${{ !contains(github.ref_name, '-') }}
+            type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
+          labels: |
+            org.opencontainers.image.title=Lingshu OA Server
+            org.opencontainers.image.description=灵枢办公后端服务（Spring Boot + Flowable）
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.licenses=Apache-2.0
+
+      - name: Docker metadata (web)
+        id: meta-web
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/lautung/lingshu-oa-web
+          flavor: latest=false
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}},enable=${{ !contains(github.ref_name, '-') }}
+            type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
+          labels: |
+            org.opencontainers.image.title=Lingshu OA Web
+            org.opencontainers.image.description=灵枢办公统一客户端（Vue 3 + Nginx）
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.licenses=Apache-2.0
+
+      # spec 本轮只发 linux/amd64；arm64 留给后续。
+      - name: Build and push server image
+        id: build-server
+        uses: docker/build-push-action@v6
+        with:
+          context: server
+          file: server/lingshu-oa-server/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta-server.outputs.tags }}
+          labels: ${{ steps.meta-server.outputs.labels }}
+          cache-from: type=gha,scope=server
+          cache-to: type=gha,mode=max,scope=server
+
+      - name: Build and push web image
+        id: build-web
+        uses: docker/build-push-action@v6
+        with:
+          context: web
+          file: web/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta-web.outputs.tags }}
+          labels: ${{ steps.meta-web.outputs.labels }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+
+      - name: Compose release notes
+        env:
+          SERVER_DIGEST: ${{ steps.build-server.outputs.digest }}
+          WEB_DIGEST: ${{ steps.build-web.outputs.digest }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          import re
+          import sys
+
+          tag = os.environ["TAG"]
+          version = tag.removeprefix("v")
+          server_digest = os.environ["SERVER_DIGEST"]
+          web_digest = os.environ["WEB_DIGEST"]
+          if not server_digest or not web_digest:
+              sys.exit(
+                  "镜像 digest 缺失："
+                  f"SERVER_DIGEST={server_digest!r} WEB_DIGEST={web_digest!r}"
+              )
+
+          changelog = open("CHANGELOG.md", encoding="utf-8").read()
+          # 标题行形如 "## [1.0.0] - 2026-12-03"，取到下一个二级标题为止。
+          pattern = re.compile(
+              r"^## \[" + re.escape(version) + r"\][^\n]*\n(.*?)(?=^## |\Z)",
+              re.MULTILINE | re.DOTALL,
+          )
+          matched = pattern.search(changelog)
+          if not matched or not matched.group(1).strip():
+              versions = re.findall(r"^## \[([^\]]+)\]", changelog, re.MULTILINE)
+              sys.exit(f"CHANGELOG.md 缺少版本 {version} 的小节；已有版本：{versions}")
+          body = matched.group(1).strip()
+
+          notes = body + (
+              "\n\n## 容器镜像\n\n"
+              f"- 后端：`ghcr.io/lautung/lingshu-oa-server:{version}`\n"
+              f"  - digest：`{server_digest}`\n"
+              f"- 前端：`ghcr.io/lautung/lingshu-oa-web:{version}`\n"
+              f"  - digest：`{web_digest}`\n"
+              "\n拉取示例：\n\n"
+              "```bash\n"
+              f"LINGSHU_OA_VERSION={version} docker compose -f compose.prod.yaml pull\n"
+              "```\n"
+          )
+
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "release-notes.md"), "w", encoding="utf-8") as handle:
+              handle.write(notes)
+          print(notes)
+          PY
+
+      # 必须在两个镜像都推送成功之后执行。
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          notes="${RUNNER_TEMP}/release-notes.md"
+          args=(--title "${TAG}" --notes-file "${notes}" --verify-tag)
+          case "${TAG}" in
+            *-*) args+=(--prerelease) ;;
+          esac
+          gh release create "${TAG}" "${args[@]}"
