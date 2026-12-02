@@ -17,6 +17,15 @@
 
 Compose 项目名随工作目录（worktree 下即目录名），接手他人在跑的栈先 `docker compose ls` 盘点再按项目 down；`perf/ops/restore.sh`/`snapshot.sh` 硬编码 `lingshu-oa_*` 卷名，非主仓目录起栈要带 `COMPOSE_PROJECT_NAME=lingshu-oa`，否则快照恢复静默落空。
 
+宿主机 3306 被其他项目占用时，在仓库根建 `compose.override.yaml`（已 gitignore）覆盖 MySQL 宿主端口，Compose 自动合并，不需要改 `compose.yaml`：
+
+```yaml
+services:
+  mysql:
+    ports: !override
+      - "13306:3306"
+```
+
 ## 后端启动
 
 1. **用 JDK 21 编译和运行**（`java.version` / `--release` 21）。

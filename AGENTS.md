@@ -16,6 +16,12 @@ PR 一律 `--draft` 创建：draft 期间的推送不触发 CI，本地 `./scrip
 
 一个 ADR / issue 完成即提交，不把两轮改动留在同一工作区：收尾时 `git status` 只应剩一个主题的改动。混在一起后只能按 hunk 手工拆分，拆分本身会静默丢内容。
 
+长任务（多文件迁移、批量替换）按可独立验证的步骤分提交，每步一提交：中断后未提交的工作全部丢失，分步提交只丢最后一步。
+
+### 编排与集成
+
+多票并行编排时，集成区必须是**独立 worktree**（`git worktree add <path> <integration-branch>`），主检出留给人工与其他会话。在主检出做写操作前先 `git symbolic-ref --short HEAD` 核对——多个会话共用一个主检出是常态，`git checkout` 是全局状态，不核对就会把提交落到别人的分支上。
+
 ### Issue tracker
 
 Issues live in this repo's GitHub Issues (via the `gh` CLI). See `docs/agents/issue-tracker.md`.
