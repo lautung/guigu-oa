@@ -9,6 +9,7 @@ import com.lautung.oa.model.process.ProcessTemplate;
 import com.lautung.oa.model.system.SysUser;
 import com.lautung.oa.process.ProcessApprovalSupport.ApprovalActionType;
 import com.lautung.oa.process.attachment.AttachmentService;
+import com.lautung.oa.process.approval.TestApprovalEngine;
 import com.lautung.oa.process.membership.ApprovalMembership;
 import com.lautung.oa.process.membership.ApprovalMembershipResolver;
 import com.lautung.oa.process.read.ApprovalListReader;
@@ -31,6 +32,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -67,6 +69,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Import(com.lautung.oa.support.TestApprovalEngineConfig.class)
 @Sql({"/auth-contract-schema.sql", "/approval-contract-schema.sql"})
 public class ApprovalTransferAddSignContractTest {
 
@@ -107,11 +110,15 @@ public class ApprovalTransferAddSignContractTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private TestApprovalEngine testApprovalEngine;
+
     @BeforeEach
     public void deployPublishedTemplateEngineDefinition() throws Exception {
         LoginUserInfoHelper.removeUserId();
         LoginUserInfoHelper.removeUsername();
         clearEngineInstances();
+        testApprovalEngine.reset();
         repositoryService.createProcessDefinitionQuery()
                 .processDefinitionKey("approvalTwoStep")
                 .list()
@@ -248,6 +255,25 @@ public class ApprovalTransferAddSignContractTest {
 
         approval.approve(lisi, decision(pending(lisi).getRecords().get(0), 1));
         assertEquals(已通过, processStatus(processId));
+    }
+
+    @Test
+    public void afterAddSignBatchSettleReadsCurrentTasksOnce() {
+        // #301：批次收口在 complete 之后取下一任务，等待文案复用同一份快照，只读一次。
+        SysUser alice = user(2L, "alice", "小艾");
+        SysUser zhangsan = user(3L, "zhangsan", "张三");
+        SysUser lisi = user(4L, "lisi", "李四");
+
+        approval.startUp(alice, publishedLeaveForm());
+        Long processId = pending(zhangsan).getRecords().get(0).getId();
+        approval.addSign(zhangsan, processId, addSignVo(2, List.of(4L)));
+
+        // 加签人通过 → 批次收口，complete 后进入二审；这一步是 settleBatchIfComplete 的 AFTER 分支。
+        testApprovalEngine.resetCurrentTasksCalls();
+        approval.approve(lisi, decision(pending(lisi).getRecords().get(0), 1));
+
+        assertEquals("等待李四审批", processDescription(processId));
+        assertEquals(1, testApprovalEngine.currentTasksCalls(), "后加签收口只读一次引擎");
     }
 
     @Test

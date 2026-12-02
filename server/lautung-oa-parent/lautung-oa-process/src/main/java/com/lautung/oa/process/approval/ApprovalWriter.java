@@ -161,7 +161,7 @@ public class ApprovalWriter {
         List<ApprovalEngine.CurrentTask> currentTasks = approvalEngine.currentTasks(processInstanceId);
         process.setProcessInstanceId(processInstanceId);
         process.setDescription(ProcessStartSupport.waitingDescription(
-                pendingWorklist.pendingHandlerNames(process)));
+                pendingWorklist.pendingHandlerNames(process, currentTasks)));
         processMapper.updateById(process);
 
         processRecordService.record(process.getId(), ProcessApprovalSupport.ApprovalAction.initiate(), user);
@@ -211,7 +211,7 @@ public class ApprovalWriter {
         List<ApprovalEngine.CurrentTask> currentTasks = approvalEngine.currentTasks(processInstanceId);
         process.setProcessInstanceId(processInstanceId);
         process.setDescription(ProcessStartSupport.waitingDescription(
-                pendingWorklist.pendingHandlerNames(process)));
+                pendingWorklist.pendingHandlerNames(process, currentTasks)));
         processMapper.updateById(process);
 
         processRecordService.record(
@@ -346,7 +346,7 @@ public class ApprovalWriter {
         ProcessApprovalSupport.applyOutcome(
                 process,
                 approvalVo.getStatus(),
-                pendingWorklist.pendingHandlerNames(process),
+                pendingWorklist.pendingHandlerNames(process, nextTasks),
                 !nextTasks.isEmpty());
         processMapper.updateById(process);
         notifyBusinessTerminal(process);
@@ -426,7 +426,7 @@ public class ApprovalWriter {
         List<ApprovalEngine.CurrentTask> nextTasks =
                 approvalEngine.currentTasks(process.getProcessInstanceId());
         ProcessApprovalSupport.applyOutcome(
-                process, 1, pendingWorklist.pendingHandlerNames(process), !nextTasks.isEmpty());
+                process, 1, pendingWorklist.pendingHandlerNames(process, nextTasks), !nextTasks.isEmpty());
         processMapper.updateById(process);
         notifyBusinessTerminal(process);
         return new Approval.DecisionOutcome(

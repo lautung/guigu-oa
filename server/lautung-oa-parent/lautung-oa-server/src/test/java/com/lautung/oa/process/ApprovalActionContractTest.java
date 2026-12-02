@@ -4,6 +4,7 @@ import com.lautung.oa.framework.config.exception.BusinessException;
 import com.lautung.oa.model.process.ProcessRecord;
 import com.lautung.oa.model.process.ProcessTemplate;
 import com.lautung.oa.model.system.SysUser;
+import com.lautung.oa.process.approval.TestApprovalEngine;
 import com.lautung.oa.process.read.ApprovalListReader;
 import com.lautung.oa.process.service.Approval;
 import com.lautung.oa.process.service.ApprovalTemplate;
@@ -27,6 +28,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -59,6 +61,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Import(com.lautung.oa.support.TestApprovalEngineConfig.class)
 @Sql({"/auth-contract-schema.sql", "/approval-contract-schema.sql"})
 public class ApprovalActionContractTest {
 
@@ -92,11 +95,15 @@ public class ApprovalActionContractTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private TestApprovalEngine testApprovalEngine;
+
     @BeforeEach
     public void deployPublishedTemplateEngineDefinition() throws Exception {
         LoginUserInfoHelper.removeUserId();
         LoginUserInfoHelper.removeUsername();
         clearEngineInstances();
+        testApprovalEngine.reset();
         repositoryService.createProcessDefinitionQuery()
                 .processDefinitionKey("approvalTwoStep")
                 .list()
@@ -361,6 +368,19 @@ public class ApprovalActionContractTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(201))
                 .andExpect(jsonPath("$.message").value("只有审批中的审批可以撤回"));
+    }
+
+    @Test
+    public void urgeReadsCurrentTasksOncePerRequest() {
+        // #301：催办本来只读一次（没有前置引擎读），本票不得让它回归。
+        SysUser alice = user(2L, "alice", "小艾");
+        approval.startUp(alice, publishedLeaveForm());
+        Long processId = started(alice).getRecords().get(0).getId();
+        testApprovalEngine.resetCurrentTasksCalls();
+
+        approval.urge(alice, processId);
+
+        assertEquals(1, testApprovalEngine.currentTasksCalls(), "催办只读一次引擎");
     }
 
     @TestConfiguration
