@@ -52,17 +52,20 @@ const cases = [
   {
     // #314 的实测盲区：无扩展名与点开头的文件都不在旧白名单里。
     // 这两个样本必须留在用例中，否则同一类回归会静默复发。
+    //
+    // 旧词用拼接构造而不是字面量：本文件本身也受零容忍门禁扫描，
+    // 写字面量会让门禁正确地拦下自测脚本自己。
     name: '零容忍门禁 · Makefile（无扩展名）',
     script: 'scripts/check-legacy-terms.mjs',
     file: 'Makefile',
-    append: '\n# guigu-oa\n',
+    append: `\n# ${['gui', 'gu-oa'].join('')}\n`,
     expectPattern: /Makefile:\d+/,
   },
   {
     name: '零容忍门禁 · .env.example（点开头）',
     script: 'scripts/check-legacy-terms.mjs',
     file: '.env.example',
-    append: '\nSELF_TEST_LEGACY=guigu_oa_probe\n',
+    append: `\nSELF_TEST_LEGACY=${['gui', 'gu_oa'].join('')}_probe\n`,
     expectPattern: /\.env\.example:\d+/,
   },
   {
