@@ -22,18 +22,21 @@ COPY lingshu-oa-config/pom.xml lingshu-oa-config/pom.xml
 COPY lingshu-oa-attendance/pom.xml lingshu-oa-attendance/pom.xml
 COPY lingshu-oa-server/pom.xml lingshu-oa-server/pom.xml
 COPY lingshu-oa-coverage-report/pom.xml lingshu-oa-coverage-report/pom.xml
-# 只缓存 repository：settings.xml 若一起缓存，未传镜像源的构建会沿用上一次的镜像配置。
-RUN --mount=type=cache,target=/root/.m2/repository set -eu; \
+# 刻意不用 `--mount=type=cache,target=/root/.m2/repository`：buildx 的 cache-to: type=gha
+# 只导出镜像层，cache mount 的内容不在其中，CI 换新 builder 时 mount 为空，
+# dependency:go-offline 的产物等于白做，随后的 mvn package 会全量重下依赖。
+# 落进镜像层后，POM 不变就命中层缓存，cache-from/cache-to 也能把它带去 CI。
+# 代价：本地不再复用宿主 ~/.m2（容器构建本来也拿不到），并且这一层会计入构建缓存体积。
+RUN set -eu; \
     if [ -n "$MAVEN_MIRROR_URL" ]; then \
       mkdir -p /root/.m2; \
       printf '<settings><mirrors><mirror><id>build-mirror</id><mirrorOf>*</mirrorOf><url>%s</url></mirror></mirrors></settings>\n' "$MAVEN_MIRROR_URL" > /root/.m2/settings.xml; \
     fi; \
     mvn -B -ntp -DskipTests -pl lingshu-oa-server -am dependency:go-offline
 
-# 应用层：源码变更只影响这一层。
+# 应用层：源码变更只影响这一层。依赖已在上一层的 /root/.m2/repository 中，无需重复下载。
 COPY . .
-RUN --mount=type=cache,target=/root/.m2/repository \
-    mvn -B -ntp -DskipTests -pl lingshu-oa-server -am package
+RUN mvn -B -ntp -DskipTests -pl lingshu-oa-server -am package
 
 FROM eclipse-temurin:21-jre
 
