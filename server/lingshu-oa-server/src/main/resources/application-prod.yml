@@ -6,7 +6,7 @@ server:
 # 启动时 mapper XML 扫不到、时间格式退回 ISO、Flowable 不建引擎表（#313）。
 mybatis-plus:
   # auth / process 的 mapper XML 随各自模块的 jar 发布：classpath* 才会扫遍所有 jar 根。
-  mapper-locations: classpath*:com/lautung/oa/*/mapper/xml/*.xml
+  mapper-locations: classpath*:com/lautung/lingshu/oa/*/mapper/xml/*.xml
 
 spring:
   datasource:
