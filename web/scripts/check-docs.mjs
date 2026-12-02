@@ -3,9 +3,10 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-const evidenceRoot = join(root, 'docs/test/evidence')
+const evidenceRoot = join(root, 'docs/testing/evidence')
 
-// #122：入仓证据单文件 ≤100KB，evidence 目录整体 ≤5MB
+// #314：历史证据快照已不再入仓，原始证据只留 CI artifact 与本机目录。
+// 体积上限规则保留作防回流：目录不存在时跳过，一旦有人把证据重新提交进来仍会被拦。
 const EVIDENCE_FILE_LIMIT = 100 * 1024
 const EVIDENCE_DIR_LIMIT = 5 * 1024 * 1024
 const SKIP_DIRS = new Set([
@@ -128,29 +129,9 @@ function checkEvidenceSize() {
   return total
 }
 
-// 执行记录里用行内代码写的证据路径不会走 Markdown 链接检查；这里补上，
-// 并禁止 .log（被 .gitignore 忽略，会静默漏提交，证据日志用 .txt）。
-function checkEvidencePaths(markdownPath) {
-  const text = readFileSync(markdownPath, 'utf8')
-  let checked = 0
-
-  for (const match of text.matchAll(/`(docs\/test\/evidence\/[^`\n]+)`/g)) {
-    const target = match[1].trim()
-    if (/[<>*…]/.test(target)) continue
-    const line = lineOf(text, match.index)
-    if (target.endsWith('.log')) {
-      errors.push(
-        `${relative(root, markdownPath)}:${line} 证据日志用 .txt（*.log 被 .gitignore 忽略）：${target}`,
-      )
-      continue
-    }
-    if (!existsSync(join(root, target))) {
-      errors.push(`${relative(root, markdownPath)}:${line} 证据路径不存在：${target}`)
-    }
-    checked += 1
-  }
-  return checked
-}
+// #314：历史证据快照不再入仓，逐轮证据只留 CI artifact 与本机目录。原先「行内代码里的
+// evidence 路径必须存在」的检查随之失去对象（没有任何入仓.md再指向已删目录），故删除；
+// 体积上限保留作防回流，见 checkEvidenceSize。
 
 // ADR 编号是跨文件的引用键（代码注释、记忆、别的 ADR 都写 `ADR 0050`），撞号会静默变歧义。
 // 只查命名形状与编号唯一性：空洞可能是有意退役，不查连续性。
@@ -178,14 +159,11 @@ function checkAdrNames() {
 
 let markdownFiles = 0
 let linkCount = 0
-let evidencePathCount = 0
 
 walk(root, (path) => {
   if (!path.endsWith('.md')) return
   markdownFiles += 1
   linkCount += checkMarkdownLinks(path)
-  const rel = relative(root, path).split('\\').join('/')
-  if (rel.startsWith('docs/test/')) evidencePathCount += checkEvidencePaths(path)
 })
 
 const evidenceSize = checkEvidenceSize()
@@ -198,7 +176,7 @@ if (errors.length) {
 }
 
 console.log(
-  `docs ok (${markdownFiles} markdown files, ${linkCount} relative links, ${evidencePathCount} evidence paths, ${adrCount} ADRs, evidence ${formatSize(
+  `docs ok (${markdownFiles} markdown files, ${linkCount} relative links, ${adrCount} ADRs, evidence ${formatSize(
     evidenceSize,
   )})`,
 )

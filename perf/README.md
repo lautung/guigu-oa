@@ -1,7 +1,7 @@
 # 性能压测资产（#112 → #124）
 
 决议见 [确定性能测试目标、场景与负载模型](https://github.com/lautung/guigu-oa/issues/112)；
-执行记录见 `docs/test/execution/`（perf 轮）与 `docs/test/evidence/`。
+每轮 k6 汇总与采样留在本机 `perf/results/`，结论摘要进 CI artifact；需要长期留存的结论写进 `docs/testing/report.md`。
 
 ## 工具
 
@@ -31,7 +31,7 @@
 | `ops/observe.sh` | docker stats ~1Hz 采样到 CSV |
 
 `perf/results/`（k6 汇总、采样、造数摘要）与 `perf/snapshot/` 不入仓；
-证据摘要（≤100KB/文件）复制到 `docs/test/evidence/`。k6 汇总裁剪约定：每指标只留
+证据摘要默认留在本机 `perf/results/`（不入仓），需要分享时上传到 CI artifact。k6 汇总裁剪约定：每指标只留
 `values` + `thresholds`（原始 `metrics` 之外的 setup_data/root_group 等不留）。
 
 ## SQL 取证纪律（#185 retro）

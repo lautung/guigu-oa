@@ -60,9 +60,8 @@ Flowable 交互另立 adapter。
   必须完整」前置 guard（发布即写 deploymentId，缺失即记录不完整），行为与改动前逐字一致。
 - 理由矩阵由 `PublicationVerifierTest`（真产物存储临时目录 + fake 引擎 port，8 用例）全分支钉住，
   含「可用但部署绑定缺失」场景；port 合同测试 9 用例；恢复四分支各有钉子（含单查询断言）。
-- 回归四件套（#191）：服务端 492、客户端 verify 511、接口套件 2×76、功能栈 28 全绿；执行记录
-  [2026-11-01-publication-module.md](../test/execution/2026-11-01-publication-module.md)，证据
-  `docs/test/evidence/2026-11-01-publication-module/`。功能栈首轮 27/28 为既存测试竞态
+- 回归四件套（#191）：服务端 492、客户端 verify 511、接口套件 2×76、功能栈 28 全绿；执行记录与证据
+  只留 CI artifact。功能栈首轮 27/28 为既存测试竞态
   （#192，附件确认信号），已修并复跑绿，与本 ADR 改动无关。
 - 下一处改发布语义只动 `PublicationVerifier` 一处；引擎升级或部署产物存储变更只动
   `FlowableProcessDeploymentEngine`；给发起/恢复加新的可用性理由只扩 verdict，消费方文案归并不动。

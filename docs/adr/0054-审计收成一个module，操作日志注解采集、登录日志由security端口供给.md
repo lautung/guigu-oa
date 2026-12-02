@@ -4,7 +4,7 @@
 
 决定：
 
-- **审计收成一个 module** `lautung-oa-audit`（依赖 framework + model + security）。`@OperLog` 注解放 `framework`（所有域模块已依赖，零新边）；切面/落库/查询/controller 在 audit。登录日志的**写端口留在 security**（安全模块不依赖上层，无环），DB 实现由 audit 提供——ADR 0023 的承诺兑现，登录路径不动。
+- **审计收成一个 module** `lingshu-oa-audit`（依赖 framework + model + security）。`@OperLog` 注解放 `framework`（所有域模块已依赖，零新边）；切面/落库/查询/controller 在 audit。登录日志的**写端口留在 security**（安全模块不依赖上层，无环），DB 实现由 audit 提供——ADR 0023 的承诺兑现，登录路径不动。
 - **采集是注解 + AOP**：`@OperLog(title, businessType)` 挂在后台 controller 写方法上。切面 `@Order` 压在方法安全**之内**，只记真正进入方法体的调用，所以 205 拒绝与 `@Valid` 失败天然不产生日志行。成功判定看信封：正常返回且 `Result.code == 200` 为成功；非 200 或抛异常为失败，失败行**同样记参数**（排障要看到尝试了什么）。
 - **同步落库**：`after-returning`/`after-throwing` 里直接写，写失败 catch + WARN，不影响响应；不引 async 基础设施。业务事务在 controller 返回时已提交，「响应成功即日志在库」。
 - **记录范围**：后台写动作（`/admin/system/*` 及后续后台模块的 POST/PUT/DELETE）全记，并用一条守卫测试钉住（后台 controller 的写方法必须挂注解，漏挂即红）。办事与审批的写动作**不重复记**（`oa_process_record` 已是动作账本，ADR 0049）；登录/续期/退出不进操作日志。日志管理自身的删除/清空也记一行。

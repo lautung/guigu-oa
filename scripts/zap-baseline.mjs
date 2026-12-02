@@ -7,7 +7,7 @@
  * 目标一：9530 统一客户端 SPA（响应头、静态资源、错误页、SPA 回退）。
  * 目标二：8800 匿名面（health / api-docs / swagger-ui / 登录错误响应 / 白名单穿越探测）。
  *
- *   node scripts/zap-baseline.mjs --out docs/test/evidence/2026-10-29-security-baseline
+ *   node scripts/zap-baseline.mjs --out docs/testing/evidence/2026-10-29-security-baseline
  *
  * `--out` 必填；目标目录已有 `zap-summary.md` 时拒绝覆盖，确需重写同一轮加 `--force`。
  *
