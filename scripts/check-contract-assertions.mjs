@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
  */
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const serverJava = join(root, 'server/lautung-oa-parent')
+const serverJava = join(root, 'server')
 const errors = []
 
 function walk(dir, filter, out = []) {

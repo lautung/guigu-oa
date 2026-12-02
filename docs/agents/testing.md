@@ -21,7 +21,7 @@
 - `./scripts/verify.sh`：客户端 `npm run verify` + 服务端 `mvn -pl lautung-oa-server -am test`。
 - `./scripts/test-round.sh all`：五类测试一键复跑（按类子命令见 `--help`；方案与证据在 `docs/test/`）。常态化拓扑见 ADR 0030：PR 轻量，push main 跑栈回归，每周跑安全，性能只在本地。
 
-服务端（`server/lautung-oa-parent/`）：
+服务端（`server/`）：
 
 - `mvn -pl lautung-oa-server -am test`：合同测试用 H2 + 内存 Redis，不需要本地 MySQL/Redis；纯单测随域模块，`@SpringBootTest` 集中在 `lautung-oa-server`，`-am` 会带上全部上游模块的测试（全量等价于父目录 `mvn test`）。
 - 改过 `src/test/resources` 后先 `mvn clean test`：Maven 不会清理 `target/test-classes` 里已删除的资源，旧配置会继续生效。

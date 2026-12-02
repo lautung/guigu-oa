@@ -13,7 +13,7 @@
 ## 1. 硬前提
 
 ```bash
-cd server/lautung-oa-parent/sql
+cd server/sql
 ./flowable8-cutover.sh --dry-run
 ```
 
@@ -49,7 +49,7 @@ cd server/lautung-oa-parent/sql
 启动并再部署已发布模板（不改模板状态）：
 
 ```bash
-cd server/lautung-oa-parent/lautung-oa-server
+cd server/lautung-oa-server
 mvn -DskipTests install
 java -jar target/lautung-oa-server.jar --lautung.oa.cutover.redeploy-published=true
 ```
@@ -125,7 +125,7 @@ WHERE id = <模板ID> AND status = 1;
 恢复接口检查所有 `status=1` 模板。即使某一模板缺 zip、hash 不匹配、key 不一致或当前定义绑定损坏，也会令整个事务回滚并使应用启动失败。先为所有历史模板完成核实，再以恢复开关启动：
 
 ```bash
-cd server/lautung-oa-parent/lautung-oa-server
+cd server/lautung-oa-server
 java -jar target/lautung-oa-server.jar --lautung.oa.cutover.redeploy-published=true
 ```
 

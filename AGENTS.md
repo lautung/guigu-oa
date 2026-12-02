@@ -36,7 +36,7 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. Before explo
 
 ## 项目环境与运行
 
-目标产品是**统一客户端** `client/guigu-oa-client`（Vue 3.5 + Vite 8 + Element Plus + Pinia）配合后端 `server/lautung-oa-parent`（多模块 Maven；Spring Boot 4.1.0、JDK 21、Flowable 8.0.0 Process）。旧的 `管理端`/`员工端`/`其他` 前端不是目标产品。
+目标产品是**统一客户端** `client/guigu-oa-client`（Vue 3.5 + Vite 8 + Element Plus + Pinia）配合后端 `server`（多模块 Maven；Spring Boot 4.1.0、JDK 21、Flowable 8.0.0 Process）。旧的 `管理端`/`员工端`/`其他` 前端不是目标产品。
 
 - 本地启动（服务与端口、后端 jar、MySQL/Redis、DB 初始化、种子账号、Compose 卷名坑）：`docs/development/local-dev.md`
 - 命令与测试（前端 verify/e2e/api/build、仓库 verify、服务端测试、五类测试轮、覆盖率、安全套件、主栈回归）：`docs/agents/testing.md`

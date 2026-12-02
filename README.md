@@ -119,7 +119,7 @@ docker compose up --build
 后端需要 JDK 21。启动方式、数据库配置和 API 地址见仓库 [AGENTS.md](AGENTS.md)：
 
 ```bash
-cd server/lautung-oa-parent/lautung-oa-server
+cd server/lautung-oa-server
 mvn -DskipTests install
 java -jar target/lautung-oa-server.jar
 ```
@@ -151,7 +151,7 @@ npm run build:prod
 npm run coverage
 
 # 服务端：JaCoCo 聚合报告，报告在 lautung-oa-coverage-report/target/site/jacoco-aggregate/
-mvn -f server/lautung-oa-parent/pom.xml test
+mvn -f server/pom.xml test
 
 # 两端一起跑并打印汇总
 ./scripts/coverage.sh

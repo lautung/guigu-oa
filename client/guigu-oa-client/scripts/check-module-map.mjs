@@ -41,7 +41,7 @@ if (missingFromMap.length) {
 // 服务端地图同一个约定：模块即目录，地图里写成路径的反引号内容必须存在。
 // 反引号里还有包名、SQL、类名，所以只认 `lautung-oa-<模块>/…` 与 `server/…` 两种形状；
 // 带省略号或通配的示意路径跳过（`lautung-oa-security/.../security/`、`…/V*.sql`）。
-const serverRoot = join(root, 'server/lautung-oa-parent')
+const serverRoot = join(root, 'server')
 const serverText = readFileSync(join(root, 'docs/agents/server-modules.md'), 'utf8')
 const serverPaths = [
   ...new Set(
