@@ -1,4 +1,4 @@
-package com.lautung.oa;
+package com.lautung.lingshu.oa;
 
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
@@ -30,34 +30,34 @@ import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
  * 全模块 ← server
  * </pre>
  */
-@AnalyzeClasses(packages = "com.lautung.oa", importOptions = ImportOption.DoNotIncludeTests.class)
+@AnalyzeClasses(packages = "com.lautung.lingshu.oa", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
 
     @ArchTest
     static final ArchRule MODULE_DEPENDENCY_EDGES = layeredArchitecture()
             .consideringOnlyDependenciesInLayers()
-            .layer("Common").definedBy("com.lautung.oa.common..")
-            .layer("Framework").definedBy("com.lautung.oa.framework..")
-            .layer("Security").definedBy("com.lautung.oa.security..")
+            .layer("Common").definedBy("com.lautung.lingshu.oa.common..")
+            .layer("Framework").definedBy("com.lautung.lingshu.oa.framework..")
+            .layer("Security").definedBy("com.lautung.lingshu.oa.security..")
             // vo 是 model 模块里的请求 DTO 包，与 model 同属数据层
-            .layer("Model").definedBy("com.lautung.oa.model..", "com.lautung.oa.vo..")
+            .layer("Model").definedBy("com.lautung.lingshu.oa.model..", "com.lautung.lingshu.oa.vo..")
             // 私有对象存储的共享缝（#218）：只接 common，不依赖任何域模块
-            .layer("Storage").definedBy("com.lautung.oa.storage..")
-            .layer("Audit").definedBy("com.lautung.oa.audit..")
-            .layer("Auth").definedBy("com.lautung.oa.auth..")
-            .layer("Notice").definedBy("com.lautung.oa.notice..")
-            .layer("Process").definedBy("com.lautung.oa.process..")
+            .layer("Storage").definedBy("com.lautung.lingshu.oa.storage..")
+            .layer("Audit").definedBy("com.lautung.lingshu.oa.audit..")
+            .layer("Auth").definedBy("com.lautung.lingshu.oa.auth..")
+            .layer("Notice").definedBy("com.lautung.lingshu.oa.notice..")
+            .layer("Process").definedBy("com.lautung.lingshu.oa.process..")
             // 系统监控（ADR 0060）：只调用 security 的会话端口与自己的只读 Mapper
-            .layer("Monitor").definedBy("com.lautung.oa.monitor..")
+            .layer("Monitor").definedBy("com.lautung.lingshu.oa.monitor..")
             // 字典模块（ADR 0062）：只访问 common/framework/security/model，向上只给 server
-            .layer("Dict").definedBy("com.lautung.oa.dict..")
+            .layer("Dict").definedBy("com.lautung.lingshu.oa.dict..")
             // 参数模块（ADR 0062）：只访问 common/framework/security/model，向上只给 auth 端口
-            .layer("Config").definedBy("com.lautung.oa.config..")
+            .layer("Config").definedBy("com.lautung.lingshu.oa.config..")
             // 考勤模块（ADR 0073）：配置面只访问 common/framework/security/model；打卡/单据等
             // 后续票再扩 process 边。向上只给 server。
-            .layer("Attendance").definedBy("com.lautung.oa.attendance..")
-            // 启动类在 com.lautung.oa 包根，demo seeder 在 com.lautung.oa.demo
-            .layer("Server").definedBy("com.lautung.oa", "com.lautung.oa.demo..")
+            .layer("Attendance").definedBy("com.lautung.lingshu.oa.attendance..")
+            // 启动类在 com.lautung.lingshu.oa 包根，demo seeder 在 com.lautung.lingshu.oa.demo
+            .layer("Server").definedBy("com.lautung.lingshu.oa", "com.lautung.lingshu.oa.demo..")
             .whereLayer("Common").mayNotAccessAnyLayer()
             .whereLayer("Framework").mayOnlyAccessLayers("Common")
             .whereLayer("Security").mayOnlyAccessLayers("Common", "Model")
@@ -109,7 +109,7 @@ class ArchitectureTest {
 
     @ArchTest
     static final ArchRule MODULE_CYCLES = SlicesRuleDefinition.slices()
-            .matching("com.lautung.oa.(*)..")
+            .matching("com.lautung.lingshu.oa.(*)..")
             .should().beFreeOfCycles()
             .as("模块包之间无环");
 }
