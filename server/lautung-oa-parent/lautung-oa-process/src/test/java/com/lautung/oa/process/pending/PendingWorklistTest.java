@@ -5,6 +5,7 @@ import com.lautung.oa.model.process.Process;
 import com.lautung.oa.model.process.ProcessRecord;
 import com.lautung.oa.model.system.SysUser;
 import com.lautung.oa.process.ProcessApprovalSupport;
+import com.lautung.oa.process.ProcessStartSupport;
 import com.lautung.oa.process.approval.ApprovalEngine;
 import com.lautung.oa.process.mapper.OaProcessMapper;
 import com.lautung.oa.process.service.OaProcessRecordService;
@@ -205,6 +206,9 @@ class PendingWorklistTest {
                 worklist().pendingHandlerNames(process(42L, "instance-1"), List.of()));
         assertEquals(0, engine.currentTasksCalls, "null/空快照不得读引擎");
         assertTrue(worklist().handlers(process(42L, "instance-1"), null).isEmpty());
+        // 空名单的既有输出不变（ADR 0043 的等待文案口径）：空快照落到同一句「等待审批」。
+        assertEquals("等待审批", ProcessStartSupport.waitingDescription(
+                worklist().pendingHandlerNames(process(42L, "instance-1"), null)));
     }
 
     @Test

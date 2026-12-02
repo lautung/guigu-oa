@@ -1289,9 +1289,27 @@ public class ApprovalContractTest {
         approval.approve(zhangsan, decision(pending, 通过));
 
         assertEquals(2, testApprovalEngine.currentTasksCalls(), "写前授权 1 次 + 写后投影 1 次");
-        assertEquals(1, testApprovalEngine.currentTasksCallsAtComplete(), "授权读必须在引擎写之前");
+        assertEquals(1, testApprovalEngine.currentTasksCallsAtEngineWrite(), "授权读必须在引擎写之前");
         // 快照接错（比如传了写前那份）时等待文案会指向已处理的人；文案钉住接线正确。
         assertEquals("等待李四审批", started(alice).getRecords().get(0).getDescription());
+    }
+
+    @Test
+    public void rejectReadsCurrentTasksOnceBeforeAndOnceAfterTheEngineWrite() {
+        // #301：拒绝走 rejectToEnd，授权读同样必须在引擎写之前；这条分支单独钉一遍，
+        // 否则把授权读挪到拒绝之后也不会红。
+        SysUser alice = user(2L, "alice", "小艾");
+        SysUser zhangsan = user(3L, "zhangsan", "张三");
+
+        approval.startUp(alice, publishedLeaveForm());
+        ProcessVo pending = pending(zhangsan).getRecords().get(0);
+        testApprovalEngine.resetCurrentTasksCalls();
+
+        approval.approve(zhangsan, decision(pending, 拒绝));
+
+        assertEquals(2, testApprovalEngine.currentTasksCalls(), "写前授权 1 次 + 写后投影 1 次");
+        assertEquals(1, testApprovalEngine.currentTasksCallsAtEngineWrite(), "授权读必须在引擎写之前");
+        assertEquals("审批完成（拒绝）", started(alice).getRecords().get(0).getDescription());
     }
 
     @Test

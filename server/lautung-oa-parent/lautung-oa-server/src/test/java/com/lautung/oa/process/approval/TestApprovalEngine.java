@@ -30,8 +30,8 @@ public class TestApprovalEngine implements ApprovalEngine {
     private final AtomicInteger activeTransactionsAtComplete = new AtomicInteger();
     /** currentTasks 调用次数（#301）：钉写路径「同一时刻只读一次引擎」。 */
     private final AtomicInteger currentTasksCalls = new AtomicInteger();
-    /** 进入 complete 那一刻的 currentTasks 次数（#301）：钉「授权读在引擎写之前」。 */
-    private final AtomicInteger currentTasksCallsAtComplete = new AtomicInteger(-1);
+    /** 进入引擎写（complete / rejectToEnd）那一刻的 currentTasks 次数（#301）：钉「授权读在引擎写之前」。 */
+    private final AtomicInteger currentTasksCallsAtEngineWrite = new AtomicInteger(-1);
 
     public TestApprovalEngine(FlowableApprovalEngine delegate, JdbcTemplate jdbcTemplate) {
         this.delegate = delegate;
@@ -49,7 +49,7 @@ public class TestApprovalEngine implements ApprovalEngine {
         bothTransactionsAtComplete = null;
         activeTransactionsAtComplete.set(0);
         currentTasksCalls.set(0);
-        currentTasksCallsAtComplete.set(-1);
+        currentTasksCallsAtEngineWrite.set(-1);
     }
 
     /** 引擎任务读的累计次数（#301），断言前先 {@link #resetCurrentTasksCalls()} 归零。 */
@@ -59,20 +59,20 @@ public class TestApprovalEngine implements ApprovalEngine {
 
     public void resetCurrentTasksCalls() {
         currentTasksCalls.set(0);
-        currentTasksCallsAtComplete.set(-1);
+        currentTasksCallsAtEngineWrite.set(-1);
     }
 
     /**
-     * 进入 {@code complete} 之前的 currentTasks 次数（#301）：处理审批的授权读必须在引擎写之前，
-     * 这个值等于 1 才说明没有为了凑「每请求一次」把授权挪到写之后。
+     * 进入引擎写之前的 currentTasks 次数（#301）：处理审批的授权读必须在 {@code complete} 或
+     * {@code rejectToEnd} 之前，这个值等于 1 才说明没有为了凑「每请求一次」把授权挪到写之后。
      *
-     * @throws IllegalStateException {@code complete} 从未被调用——用哨兵值 -1 会让「没走到写」和
+     * @throws IllegalStateException 引擎写从未发生——用哨兵值 -1 会让「没走到写」和
      *     「写前读了 0 次」混成同一个断言失败，指错方向
      */
-    public int currentTasksCallsAtComplete() {
-        int calls = currentTasksCallsAtComplete.get();
+    public int currentTasksCallsAtEngineWrite() {
+        int calls = currentTasksCallsAtEngineWrite.get();
         if (calls < 0) {
-            throw new IllegalStateException("complete 尚未被调用，无法断言写前的引擎读次数");
+            throw new IllegalStateException("引擎写尚未发生（complete / rejectToEnd 都没调用），无法断言写前的引擎读次数");
         }
         return calls;
     }
@@ -154,7 +154,7 @@ public class TestApprovalEngine implements ApprovalEngine {
     @Override
     public void complete(String taskId) {
         // 进入引擎写那一刻的读次数（#301）：处理审批的授权读必须在写之前完成。
-        currentTasksCallsAtComplete.set(currentTasksCalls.get());
+        currentTasksCallsAtEngineWrite.set(currentTasksCalls.get());
         if (failNextComplete) {
             failNextComplete = false;
             throw new IllegalStateException("Approval engine complete failed for test");
@@ -190,6 +190,8 @@ public class TestApprovalEngine implements ApprovalEngine {
 
     @Override
     public void rejectToEnd(String taskId) {
+        // 与 complete 同口径（#301）：拒绝也是引擎写，授权读必须在它之前。
+        currentTasksCallsAtEngineWrite.set(currentTasksCalls.get());
         delegate.rejectToEnd(taskId);
     }
 
