@@ -1,5 +1,8 @@
 # 灵枢办公生产加固测试报告
 
+> **历史快照**：本报告记录 2026-10-30 那一次五类测试执行，其中的测试数、覆盖率
+> （如「服务端 333」）都是**当时**的事实，故意不改写。当前数字见 [README](../../README.md#质量门禁)。
+
 - 来源：[汇总五类结果并出测试报告 #118](https://github.com/lautung/guigu-oa/issues/118)；地图：[#107](https://github.com/lautung/guigu-oa/issues/107)。
 - 测试方案：[把测试决策汇总成测试方案 #126](https://github.com/lautung/guigu-oa/issues/126) / [`plan.md`](plan.md)（本报告只给结论，测什么、怎么判见方案）。
 - 记录规范：[确定测试数据、缺陷记录与报告规范 #122](https://github.com/lautung/guigu-oa/issues/122)。

@@ -45,7 +45,7 @@
   - 兼容矩阵：容器内 `npm ci`（~40s）+ `build:prod`（~10s）+ 矩阵执行（Chromium 三档 / WebKit 两档各约 1–3 分钟），并行后各 2–4 分钟。
   - 目标 **4–5 分钟**要求构建与 `npm ci` 都命中缓存；冷缓存首次运行会更长（约 8–12 分钟），这是预期的冷启动成本，不是回归。实测需在合并后的 main run 上确认，本次实现只能给出分段估算与结构依据。
 - PR 门禁：后端一次 `verify` 省掉一遍编译与 repackage（本地 `mvn verify` 实测 2m58s，含 587 个测试）；前端省掉浏览器安装，预计从 6m31s 降到 4 分钟量级。
-- 安全轮：缓存命中时省掉镜像源码构建、浏览器下载与 ZAP 下载，预计比原来快数分钟；`ZAP_VERSION` 与 `PLAYWRIGHT_VERSION` 成为需要跟依赖同步的单点，前者由安全 workflow 自己持有，后者由 `check:test-tooling` 对齐 `package.json`。
+- 安全轮：缓存命中时省掉镜像源码构建、浏览器下载与 ZAP 下载，预计比原来快数分钟；`ZAP_VERSION` 与 Playwright 版本成为需要跟依赖同步的单点，前者由安全 workflow 自己持有，后者由 workflow 运行时从 `web/package.json` 的 `devDependencies['@playwright/test']` 读出（不再有独立的 `PLAYWRIGHT_VERSION` 变量），`check:test-tooling` 负责拦住任何一处漏改。
 - 兼容覆盖不缩水：desktop/mobile Chromium、1440 Chromium、desktop/mobile WebKit 五档全部保留，只是分两个 job 并行。
 - `SKIP_BUILD=1` 用 `--no-build`：镜像缺失时 compose 直接报错，不会静默回退成源码构建——静默回退会让人误以为「缓存生效」，实际在偷偷花十分钟。
 - `ci-stack` 不再跑兼容矩阵：本地想跑完整回归用 `all` 或 `compat`，`ci-stack` 与 CI 语义一致（真栈部分）。
