@@ -41,7 +41,7 @@ Flowable 首次启动时创建 `ACT_*` / `FLW_*` 引擎表。浏览器打开 `ht
 | minio | `bitnamilegacy/minio:2025.7.23-debian-12-r5` | MinIO DEVELOPMENT.2025-07-23T15-54-02Z |
 | minio-init | `bitnamilegacy/minio-client:2025.7.21-debian-12-r3` | mc 2025-07-21 |
 | lautung-oa-server | 本地构建（`server/lautung-oa-parent/lautung-oa-server/Dockerfile`） | JDK 21.0.12 / Spring Boot 4.1.0 / Flowable 8.0.0 |
-| client | 本地构建（`client/guigu-oa-client/Dockerfile`） | 构建镜像 node 22.18，运行镜像 nginx 1.31.8 |
+| client（源码在 `web/`） | 本地构建（`web/Dockerfile`） | 构建镜像 node 22.18，运行镜像 nginx 1.31.8 |
 
 MinIO 的官方镜像 `minio/minio`、`minio/mc` 已从 Docker Hub 与 quay.io 撤下（Docker Hub 返回
 `object not found`，quay 匿名拉取返回 401），所以这里使用 Bitnami 存档的同一条上游二进制线。
@@ -140,7 +140,7 @@ node scripts/compose-demo-smoke.mjs     # 登录页、Bob 待处理/已处理、
 矩阵与判定口径见 `docs/test/plan/compatibility-matrix.md`（#114/#117）。栈运行时：
 
 ```bash
-cd client/guigu-oa-client
+cd web
 npx playwright install chromium webkit
 E2E_BASE_URL=http://127.0.0.1:9530 npm run test:e2e   # 四格 + 1440 关键页扫描
 npm run test:e2e:stack                                 # 真实栈套件（含 WebKit 手机审批 smoke）
@@ -164,7 +164,7 @@ export CSP_CONNECT_SRC=$S3_PUBLIC_ENDPOINT
 docker compose up -d --build client
 ```
 
-配置文件本体是 `client/guigu-oa-client/nginx.conf.template`，官方 nginx 镜像启动时用 envsubst
+配置文件本体是 `web/nginx.conf.template`，官方 nginx 镜像启动时用 envsubst
 展开 `${CSP_CONNECT_SRC}`；nginx 自己的 `$host`、`$uri` 等变量保持不变。改了模板要重建
 `client` 镜像，容器重启不会重新生成。
 

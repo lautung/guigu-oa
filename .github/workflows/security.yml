@@ -27,11 +27,11 @@ jobs:
         with:
           node-version: 22.18.0
           cache: npm
-          cache-dependency-path: client/guigu-oa-client/package-lock.json
+          cache-dependency-path: web/package-lock.json
       - run: npm ci
-        working-directory: client/guigu-oa-client
+        working-directory: web
       - run: npx playwright install --with-deps chromium
-        working-directory: client/guigu-oa-client
+        working-directory: web
       - name: Install ZAP 2.17.0 Core
         run: |
           curl -fsSL -o "$RUNNER_TEMP/zap.zip" \

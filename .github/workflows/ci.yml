@@ -68,14 +68,14 @@ jobs:
     timeout-minutes: 25
     defaults:
       run:
-        working-directory: client/guigu-oa-client
+        working-directory: web
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22.18.0
           cache: npm
-          cache-dependency-path: client/guigu-oa-client/package-lock.json
+          cache-dependency-path: web/package-lock.json
       - run: npm ci
       - name: Verify frontend
         id: frontend-verify
@@ -83,14 +83,14 @@ jobs:
       - name: Report frontend coverage
         if: always()
         continue-on-error: true
-        run: node ../../scripts/coverage-summary.mjs --frontend --markdown >> "$GITHUB_STEP_SUMMARY"
+        run: node ../scripts/coverage-summary.mjs --frontend --markdown >> "$GITHUB_STEP_SUMMARY"
       - name: Upload frontend coverage
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: frontend-coverage
-          path: client/guigu-oa-client/coverage
+          path: web/coverage
           retention-days: 14
       - name: Assert frontend coverage report
         if: always() && steps.frontend-verify.outcome == 'success'

@@ -11,7 +11,7 @@
 
 - **组织框架**：OWASP Top 10 (2021) checklist，每个用例族映射到一类或几类风险。
 - **自动扫描**：ZAP 2.17.0 Core 被动 baseline，只访问、不攻击。
-- **定向用例**：`scripts/security-scan.mjs`（HTTP 矩阵）+ `client/guigu-oa-client/tests/security/`（真实浏览器 XSS）。
+- **定向用例**：`scripts/security-scan.mjs`（HTTP 矩阵）+ `web/tests/security/`（真实浏览器 XSS）。
 - **身份矩阵**：无 token、`admin`（配置+办事）、`user`（仅办事）、`alice`（申请人）、`bob`（当前处理人/历史处理人）、`carol`（抄送人）。
 - **端点底稿**：[盘点接口、鉴权与配置权限矩阵 #110](https://github.com/lautung/guigu-oa/issues/110) 的 56 端点与 35 个配置 gate。
 
@@ -183,7 +183,7 @@ node scripts/security-scan.mjs --out docs/test/evidence/<轮次>
 node scripts/zap-baseline.mjs --out docs/test/evidence/<轮次>
 
 # 存储型 XSS（真实浏览器）
-cd client/guigu-oa-client && npm run test:security
+cd web && npm run test:security
 ```
 
 - 入仓：`security-results.json`、`security-summary.md`、`environment.md`、`zap-summary.md`、`zap-alerts.json`、`xss-report.json`、`xss-executed.png`；单文件 ≤100KB、目录 ≤5MB。

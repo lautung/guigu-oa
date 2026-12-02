@@ -1,7 +1,7 @@
 # 功能测试：真实栈套件用例（P0 / P1）
 
 来源：[确定功能测试的范围与用例设计口径 #121](https://github.com/lautung/guigu-oa/issues/121) 的 resolution。
-套件：`client/guigu-oa-client/tests/e2e-stack/`，命令 `npm run test:e2e:stack`（1 worker 串行、重试 0、
+套件：`web/tests/e2e-stack/`，命令 `npm run test:e2e:stack`（1 worker 串行、重试 0、
 不装 `page.route`，真实浏览器 + 真实 `lautung-oa-server` + 真实 MySQL/Redis/MinIO，环境地址 `DEMO_ORIGIN`）。
 数据策略：每轮运行生成 runId 写进请假原因与文件名，全部经真实 API/UI 造数，自清理可清理项。
 
