@@ -1,17 +1,11 @@
 import request from '@/request/request'
 import {
-  balancesRequest,
   groupRemoveRequest,
   groupWriteRequest,
   leaveRemoveRequest,
   leaveSaveRequest,
   leaveSubmitRequest,
   leaveUpdateRequest,
-  myLeaveDetailRequest,
-  myLeavePageRequest,
-  myLeaveTypesRequest,
-  myOvertimeDetailRequest,
-  myOvertimePageRequest,
   overtimeRemoveRequest,
   overtimeSaveRequest,
   overtimeSubmitRequest,
@@ -19,19 +13,12 @@ import {
   holidayRemoveRequest,
   holidayWriteRequest,
   ledgerGrantRequest,
-  ledgerListRequest,
-  ledgerQueryOf,
   ledgerUsersRequest,
-  leaveTypeListRequest,
   leaveTypeOptionsRequest,
   leaveTypeRemoveRequest,
   leaveTypeWriteRequest,
-  monthRecordsRequest,
-  punchListRequest,
-  punchQueryOf,
   punchRequest,
   repairDayRequest,
-  repairListRequest,
   repairSaveRequest,
   repairUsersRequest,
   shiftRemoveRequest,
@@ -40,7 +27,6 @@ import {
 } from '@/config/attendance'
 import type {
   ApiResponse,
-  AttendanceBalanceRecord,
   AttendanceDayStatusRecord,
   AttendanceGroupForm,
   AttendanceHolidayForm,
@@ -49,14 +35,8 @@ import type {
   AttendanceLeaveTypeForm,
   AttendanceLeaveTypeRecord,
   AttendanceLedgerGrantForm,
-  AttendanceLedgerQuery,
-  AttendanceLedgerRecord,
-  AttendanceMonthRecord,
-  AttendanceMyLeaveTypeRecord,
   AttendanceOvertimeApplicationRecord,
   AttendanceOvertimeApplyForm,
-  AttendancePunchQuery,
-  AttendancePunchRecord,
   AttendanceRepairForm,
   AttendanceRepairUserRecord,
   AttendanceShiftForm,
@@ -96,29 +76,6 @@ export function fetchTodayAttendance(): Promise<ApiResponse<AttendanceTodayRecor
 export function punchAttendance(slot: number): Promise<ApiResponse<AttendanceTodayRecord>> {
   return request(punchRequest(slot))
 }
-
-export function fetchPunchPage(
-  page: number,
-  limit: number,
-  query: AttendancePunchQuery = {},
-): Promise<ApiResponse<{ records?: AttendancePunchRecord[]; total?: number; pages?: number }>> {
-  return request(punchListRequest(page, limit, punchQueryOf(query)))
-}
-
-/** 办事「考勤记录」（#281）：本人当月逐日状态；month 为空取服务端当前月。 */
-export function fetchMyAttendanceMonth(month = ''): Promise<ApiResponse<AttendanceMonthRecord>> {
-  return request(monthRecordsRequest(month))
-}
-
-/** 后台补卡页的打卡流水分页（数据范围由服务端五档过滤）。 */
-export function fetchRepairPage(
-  page: number,
-  limit: number,
-  query: AttendancePunchQuery = {},
-): Promise<ApiResponse<{ records?: AttendancePunchRecord[]; total?: number; pages?: number }>> {
-  return request(repairListRequest(page, limit, punchQueryOf(query)))
-}
-
 /** 补卡页成员候选（按数据范围，姓名/用户名包含匹配）。 */
 export function fetchRepairUsers(name = ''): Promise<ApiResponse<AttendanceRepairUserRecord[]>> {
   return request(repairUsersRequest(name))
@@ -138,17 +95,6 @@ export function saveAttendanceRepair(
 ): Promise<ApiResponse<AttendanceDayStatusRecord>> {
   return request(repairSaveRequest(form))
 }
-
-// ---------------- 假期类型与发放（#280） ----------------
-
-export function fetchLeaveTypePage(
-  page: number,
-  limit: number,
-  query: Record<string, string | number> = {},
-): Promise<ApiResponse<{ records?: AttendanceLeaveTypeRecord[]; total?: number; pages?: number }>> {
-  return request(leaveTypeListRequest(page, limit, query))
-}
-
 /** 类型选项（含停用类型，供流水筛选）；发放下拉再按余额/启用过滤。 */
 export function fetchLeaveTypeOptions(): Promise<ApiResponse<AttendanceLeaveTypeRecord[]>> {
   return request(leaveTypeOptionsRequest())
@@ -161,16 +107,6 @@ export function saveOrUpdateLeaveType(form: AttendanceLeaveTypeForm): Promise<Ap
 export function removeLeaveType(id: EntityId): Promise<ApiResponse<void>> {
   return request(leaveTypeRemoveRequest(id))
 }
-
-/** 发放流水分页（数据范围五档由服务端过滤）。 */
-export function fetchLedgerPage(
-  page: number,
-  limit: number,
-  query: AttendanceLedgerQuery = {},
-): Promise<ApiResponse<{ records?: AttendanceLedgerRecord[]; total?: number; pages?: number }>> {
-  return request(ledgerListRequest(page, limit, ledgerQueryOf(query)))
-}
-
 /** 发放成员候选（按数据范围，姓名/用户名包含匹配）。 */
 export function fetchLedgerUsers(name = ''): Promise<ApiResponse<AttendanceRepairUserRecord[]>> {
   return request(ledgerUsersRequest(name))
@@ -183,37 +119,7 @@ export function grantAttendanceLeave(
   return request(ledgerGrantRequest(form))
 }
 
-/** 本人各类型可用余额（登录即有，只读本人）。 */
-export function fetchMyBalances(): Promise<ApiResponse<AttendanceBalanceRecord[]>> {
-  return request(balancesRequest())
-}
-
 // ---------------- 我的申请（请假 / 加班，#282） ----------------
-
-type ApplicationPage<TRecord> = ApiResponse<{
-  records?: TRecord[]
-  total?: number
-  pages?: number
-}>
-
-export function fetchMyLeaveApplications(
-  page: number,
-  limit: number,
-  status?: number | '',
-): Promise<ApplicationPage<AttendanceLeaveApplicationRecord>> {
-  return request(myLeavePageRequest(page, limit, status))
-}
-
-export function fetchMyLeaveApplication(
-  id: EntityId,
-): Promise<ApiResponse<AttendanceLeaveApplicationRecord>> {
-  return request(myLeaveDetailRequest(id))
-}
-
-/** 请假类型选项：启用类型，需要余额的带本人可用余额。 */
-export function fetchMyLeaveTypes(): Promise<ApiResponse<AttendanceMyLeaveTypeRecord[]>> {
-  return request(myLeaveTypesRequest())
-}
 
 export function saveMyLeaveApplication(
   form: AttendanceLeaveApplyForm,
@@ -238,21 +144,6 @@ export function submitMyLeaveApplication(
 ): Promise<ApiResponse<AttendanceLeaveApplicationRecord>> {
   return request(leaveSubmitRequest(id, idempotencyKey))
 }
-
-export function fetchMyOvertimeApplications(
-  page: number,
-  limit: number,
-  status?: number | '',
-): Promise<ApplicationPage<AttendanceOvertimeApplicationRecord>> {
-  return request(myOvertimePageRequest(page, limit, status))
-}
-
-export function fetchMyOvertimeApplication(
-  id: EntityId,
-): Promise<ApiResponse<AttendanceOvertimeApplicationRecord>> {
-  return request(myOvertimeDetailRequest(id))
-}
-
 export function saveMyOvertimeApplication(
   form: AttendanceOvertimeApplyForm,
 ): Promise<ApiResponse<AttendanceOvertimeApplicationRecord>> {

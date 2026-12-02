@@ -441,7 +441,4 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
         return role.getDataScope() == null ? 5 : role.getDataScope();
     }
 
-//    @Autowired
-//    private SysRoleMapper sysRoleMapper;
-
 }

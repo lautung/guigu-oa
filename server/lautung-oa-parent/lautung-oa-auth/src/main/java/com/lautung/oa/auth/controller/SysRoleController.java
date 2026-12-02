@@ -83,14 +83,6 @@ public class SysRoleController {
         return Result.ok();
     }
 
-    //查询所有角色
-//    @GetMapping("/findAll")
-//    public List<SysRole> findAll() {
-//        //调用service的方法
-//        List<SysRole> list = sysRoleService.list();
-//        return list;
-//    }
-
     //统一返回数据结果
     @PreAuthorize("@backofficeGate.isAllowed('/system/sysRole')")
     @Operation(summary = "查询所有角色")
