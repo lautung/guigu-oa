@@ -4,7 +4,7 @@ import { expectWorkListLoaded, workListItems } from '../helpers/work-list'
 import { CLIENT_PAGES, uiLogin } from './helpers'
 
 /**
- * SEC-HDR（#139）：统一客户端的安全响应头与 CSP 兼容性。
+ * SEC-HDR（#139）：灵枢办公 Web 前端的安全响应头与 CSP 兼容性。
  *
  * 响应头的取值由 scripts/security-scan.mjs 的 SEC-HDR-01..04 断言；这个 spec 只补充
  * 浏览器视角：CSP 放进页面后，登录、办事列表/详情、模板列表与表单设计器都不产生

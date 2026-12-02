@@ -3,7 +3,7 @@ import { expect, type Locator, type Page } from '@playwright/test'
 import { PASSWORD } from './oracle'
 
 /**
- * UI 主路径操作（#121 §6）：真实浏览器操作统一客户端，断言交给各 spec 里的 oracle。
+ * UI 主路径操作（#121 §6）：真实浏览器操作灵枢办公 Web 前端，断言交给各 spec 里的 oracle。
  * 选择器与 mock e2e（tests/e2e）保持一致——同一套 UI，同一套文案。
  */
 
@@ -59,7 +59,7 @@ export async function uiLogout(page: Page): Promise<void> {
   await expect(page.getByPlaceholder('用户名')).toBeVisible()
 }
 
-/** 统一客户端发起页的演示表单：请假原因 + 请假天数（演示模板 formProps）。 */
+/** 灵枢办公发起页的演示表单：请假原因 + 请假天数（演示模板 formProps）。 */
 export async function fillDemoForm(
   page: Page,
   fields: { reason: string; days?: string },

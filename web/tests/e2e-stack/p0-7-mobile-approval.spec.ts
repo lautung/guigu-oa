@@ -5,7 +5,7 @@ import { clickWorkItem, decide, uiLoginExpectWork } from './helpers/ui'
 
 /**
  * P0-7（#121）：手机 390 视口完成「登录 → 待处理 → 详情 → 通过」。
- * 对应 GLOSSARY「统一客户端」的硬约束：办事必须能在手机浏览器完成。
+ * 对应 GLOSSARY「灵枢办公」的硬约束：办事必须能在手机浏览器完成。
  */
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })

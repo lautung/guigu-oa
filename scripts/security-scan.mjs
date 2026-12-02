@@ -3,7 +3,7 @@
 /**
  * 安全定向用例扫描（#113 决议）。
  *
- * 只打本机 Compose 演示栈：9530（统一客户端，经 /dev-api 反代）与 8800（匿名面）。
+ * 只打本机 Compose 演示栈：9530（灵枢办公 Web 前端，经 /dev-api 反代）与 8800（匿名面）。
  * 每条用例有 ID、期望、实际、结果；支持 --only SEC-JWT,SEC-IDOR（族或具体用例 ID）。
  *
  *   node scripts/security-scan.mjs --out docs/testing/evidence/2026-10-29-security-baseline
@@ -1669,7 +1669,7 @@ defineCase({
   },
 })
 
-/** SEC-HDR：统一客户端的安全响应头（#139）。 */
+/** SEC-HDR：灵枢办公 Web 前端的安全响应头（#139）。 */
 const CLIENT_PAGES = ['/', '/login', '/work/pending', '/nonexistent-sec-hdr']
 
 function cspOf(response) {

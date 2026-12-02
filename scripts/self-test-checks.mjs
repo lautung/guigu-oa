@@ -87,7 +87,7 @@ const cases = [
     script: 'scripts/check-legacy-terms.mjs',
     file: 'Makefile',
     mutate: (text) => `${text}\n# @author ${['at', 'guigu'].join('')}\n`,
-    expectPattern: new RegExp(`课程组织名`),
+    expectPattern: /课程组织名/,
   },
   {
     // #319 复审补充：旧词曾以全大写形态出现，逐条枚举形态会漏。
@@ -134,8 +134,12 @@ for (const item of cases) {
     // 就会留下脏暂存区，干扰正在进行的开发（复审指出）。
     // 门禁的 root 相对自身文件解析，所以这里复制脚本本身到临时仓库再跑。
     const tmp = mkdtempSync(join(tmpdir(), 'self-test-legacy-'))
+    const cleanGitEnv = { ...process.env }
+    delete cleanGitEnv.GIT_DIR
+    delete cleanGitEnv.GIT_INDEX_FILE
+    delete cleanGitEnv.GIT_WORK_TREE
     try {
-      execFileSync('git', ['init', '-q'], { cwd: tmp })
+      execFileSync('git', ['init', '-q'], { cwd: tmp, env: cleanGitEnv })
       // 脚本的 root 是 `dirname(自身) / '..'`，所以必须放在临时仓库的 scripts/ 下，
       // 这样 root 才解析到临时仓库根，而不是 tmpdir 的父目录。
       mkdirSync(join(tmp, 'scripts'))
@@ -143,8 +147,8 @@ for (const item of cases) {
       copyFileSync(resolve(root, item.script), scriptCopy)
       const linkRel = 'legacy-link'
       symlinkSync(`/Users/nobody/${['gui', 'gu-oa'].join('')}/web/node_modules`, join(tmp, linkRel))
-      execFileSync('git', ['add', '-f', linkRel], { cwd: tmp })
-      const result = spawnSync('node', [scriptCopy], { cwd: tmp, encoding: 'utf8' })
+      execFileSync('git', ['add', '-f', linkRel], { cwd: tmp, env: cleanGitEnv })
+      const result = spawnSync('node', [scriptCopy], { cwd: tmp, env: cleanGitEnv, encoding: 'utf8' })
       const stdout = result.stdout + result.stderr
       if (result.status === 0) {
         failures.push(`✗ ${item.name}：指向旧仓库路径的符号链接未被拦下`)

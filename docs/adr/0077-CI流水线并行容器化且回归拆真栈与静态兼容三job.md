@@ -51,6 +51,6 @@
 - `SKIP_BUILD=1` 用 `--no-build`：镜像缺失时 compose 直接报错，不会静默回退成源码构建——静默回退会让人误以为「缓存生效」，实际在偷偷花十分钟。
 - `ci-stack` 不再跑兼容矩阵：本地想跑完整回归用 `all` 或 `compat`，`ci-stack` 与 CI 语义一致（真栈部分）。
 - Release（#316）独立成 `release.yml`，按语义化标签触发、推 GHCR 并建 Release；它与本案共享 Buildx GHA scope，但不参与 push main 的日常回归。
-- 依赖升级：`@playwright/test` 升级时必须同时改三个 workflow 的容器 tag，`check:test-tooling` 会拦住任何一处漏改；这是有意的摩擦（版本错配的症状比报错难查得多）。
+- 依赖升级：`@playwright/test` 升级时必须同时改三处 workflow 容器 tag，`check:test-tooling` 会拦住任何一处漏改；这是有意的摩擦（版本错配的症状比报错难查得多）。
 
 Related: #315（本条）、#309（父规格）；ADR 0030（测试常态化节奏，本条只改单次执行内的编排）、ADR 0070（PR draft 门禁与镜像归属，本条只改 PR 内部执行方式与回归拆分）；`docs/agents/testing.md`（命令说明）、`scripts/test-round.sh`、`.github/workflows/{ci,regression,security}.yml`。

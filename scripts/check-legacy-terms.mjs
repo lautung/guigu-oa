@@ -48,7 +48,7 @@ let skippedBinary = 0
 
 for (const file of files) {
   // 检查器自身含旧词模式字面量，不参与扫描。
-  if (file.endsWith('check-legacy-terms.mjs')) continue
+  if (file === 'scripts/check-legacy-terms.mjs') continue
   const absPath = resolve(root, file)
   const stats = lstatSync(absPath)
 

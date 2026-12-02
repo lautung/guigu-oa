@@ -4,7 +4,7 @@
  * ZAP 2.17.0 Core 被动 baseline（#113 决议 §2）。
  *
  * 只做被动：逐条 accessUrl / sendRequest，不启动 spider、不导入 OpenAPI、不做主动扫描。
- * 目标一：9530 统一客户端 SPA（响应头、静态资源、错误页、SPA 回退）。
+ * 目标一：9530 灵枢办公 Web 前端 SPA（响应头、静态资源、错误页、SPA 回退）。
  * 目标二：8800 匿名面（health / api-docs / swagger-ui / 登录错误响应 / 白名单穿越探测）。
  *
  *   node scripts/zap-baseline.mjs --out docs/testing/evidence/2026-10-29-security-baseline

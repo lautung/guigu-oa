@@ -3,7 +3,7 @@ import { uiLogin, uiLoginExpectWork, uiLogout } from './helpers/ui'
 
 /**
  * P0-1（#121）：登录成功 / 失败（不区分用户不存在与密码错）+ 停用不能进入 + 退出后回到登录页、
- * 直达 URL 被拦。对应 GLOSSARY「登录」「停用」「退出」「统一客户端」。
+ * 直达 URL 被拦。对应 GLOSSARY「登录」「停用」「退出」「灵枢办公」。
  */
 
 test('登录成功落到工作台', async ({ page }) => {
