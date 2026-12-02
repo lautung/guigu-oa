@@ -2,7 +2,7 @@
 
 #276。PR 每次 `synchronize` 都付一次全量 CI（`gh run list` 实测 12–16 分钟，`frontend` job 15m53s 是瓶颈，`backend` 8m29s）。`ci.yml:16-18` 的 `concurrency` 只取消旧 run，不减少最新一次的成本；波次开发用 draft PR 承载中间提交，这些提交本来不需要门禁，却各自跑满一轮。
 
-同时有两处既存浪费：前端单测跑两遍（`npm run verify` 内含 `test:unit`，`ci.yml:79-82` 又跑一遍 `npm run coverage`）；push main 上每个业务镜像被构建两次——`ci.yml:59`/`:106` 一次，Regression 的 `docker compose up -d --build --wait`（`scripts/test-round.sh:287`）又一次，两个 runner 不共享缓存。`ci.yml:57` 的 `mvn -DskipTests package` 产物连它自己的 `docker build` 都没用上：`.dockerignore:1` 排除 `**/target`，镜像内重新 `mvn package`（`lautung-oa-server/Dockerfile:14,26`）。
+同时有两处既存浪费：前端单测跑两遍（`npm run verify` 内含 `test:unit`，`ci.yml:79-82` 又跑一遍 `npm run coverage`）；push main 上每个业务镜像被构建两次——`ci.yml:59`/`:106` 一次，Regression 的 `docker compose up -d --build --wait`（`scripts/test-round.sh:287`）又一次，两个 runner 不共享缓存。`ci.yml:57` 的 `mvn -DskipTests package` 产物连它自己的 `docker build` 都没用上：`.dockerignore:1` 排除 `**/target`，镜像内重新 `mvn package`（`lingshu-oa-server/Dockerfile:14,26`）。
 
 决定：
 
@@ -31,3 +31,9 @@
 - `npm run verify` 的本地语义不变（仍跑 `test:unit`，不带覆盖率）；`verify:ci` 只是 CI 组合，本地可手动跑。
 
 Related: #276、ADR 0030（测试常态化拓扑，本条只改 PR 触发与镜像归属）、`README.md`、`docs/agents/testing.md`。
+
+## 补充（#315）
+
+本条定的两点仍然有效：draft PR 不触发门禁、PR 不构建镜像。ADR 0077 在此基础上改了
+**PR 内部怎么执行**（后端合成单次 `mvn verify`、前端跑进官方 Playwright 容器）与
+**主栈回归怎么拆**（真栈 E2E + Chromium/WebKit 静态兼容三 job 并行，镜像由 Buildx 带 GHA 层缓存构建一次）。

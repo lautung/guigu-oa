@@ -28,7 +28,7 @@
 后果：
 
 - 蓝图 §1、§2、§9、§11、§12 同步改写；#206 的地图正文更新 Out of scope 与 Decisions so far，并挂本批 13 票。
-- 新增两个薄模块 `lautung-oa-dict`、`lautung-oa-config`；ArchUnit 依赖边增加 `config ← auth`（注册开关由 auth 读 config 端口），字典暂无服务端下游。
+- 新增两个薄模块 `lingshu-oa-dict`、`lingshu-oa-config`；ArchUnit 依赖边增加 `config ← auth`（注册开关由 auth 读 config 端口），字典暂无服务端下游。
 - `sys_login_log` 加 `event` 列（默认 `login`），登录日志页面筛选、审计合同与安全套件随之扩展。
 - 字典/参数缓存键使用 `dict:` / `config:` 前缀并进缓存列表白名单；清理动作仍只允许 `perm:` 前缀（ADR 0060 的边界不放宽）。
 - 注册是新的匿名端点，个人中心头像上传是新的 multipart 面，两者必须进安全套件；每波末跑五类测试轮。

@@ -1,0 +1,16 @@
+# 后端构建上下文（./server）的忽略清单（#313）：宿主 target、编辑器与运行期数据不参与镜像构建。
+**/target
+.git
+.idea
+*.iml
+data
+coverage
+coverage-report
+test-results
+playwright-report
+perf/results
+perf/snapshot
+docs/testing/evidence
+*.log
+.env
+.env.*

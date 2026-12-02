@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 五类测试一键复跑（#119）：把 docs/test/plan.md §8 的入口按「接口 → 功能 → 性能 →
+# 五类测试一键复跑（#119）：把 docs/testing/plan.md §8 的入口按「接口 → 功能 → 性能 →
 # 安全 → 兼容性」串起来，每步打印耗时并写入 $OUT/timings.tsv。
 #
 #   ./scripts/test-round.sh all          # 全流程（含性能全档位，约 50–60 min）
@@ -9,16 +9,22 @@
 #   ./scripts/test-round.sh perf         # 造数 10k + 快照 + 全档位（约 40 min）
 #   ./scripts/test-round.sh security     # 恢复基线快照 + 61 条定向 + ZAP + 存储型 XSS
 #   ./scripts/test-round.sh compat       # 兼容性矩阵 + 真实栈 smoke
-#   ./scripts/test-round.sh ci-stack     # 干净起栈 + 接口 + 功能 + 兼容矩阵（push main 用）
+#   ./scripts/test-round.sh compat-static # 只跑静态兼容矩阵（生产构建 + vite preview，不依赖后端）
+#   ./scripts/test-round.sh fast         # 日常快速真栈验证：起栈 + 单轮接口 + 功能（约 3–5 min）
+#   ./scripts/test-round.sh ci-stack     # 干净起栈 + 接口 + 功能（push main 用；兼容矩阵由 compat-static 并行跑）
 #   ./scripts/test-round.sh ci-security  # 干净起栈 + 61 条定向 + ZAP + 存储型 XSS（周任务用）
 #
 # 环境变量（括号内为默认值）：
 #   DEMO_ORIGIN      (http://localhost:9530)  浏览器/接口套件入口
 #   E2E_ORIGIN       (http://127.0.0.1:9530)  兼容性矩阵页面入口（nginx 生产构建）
+#   COMPAT_STATIC_ORIGIN (http://127.0.0.1:4173) compat-static 的预览入口
+#   COMPAT_PROJECTS  (空)                     限定兼容性矩阵 project，空格分隔（CI 按浏览器拆分）
+#   SKIP_BUILD=1     跳过镜像重建（只 `up -d --wait`，由外部先构建好镜像，如 CI 的 Buildx 阶段）
+#   API_ROUNDS       (2)                      接口套件轮数；CI 用 1
 #   MAVEN_MIRROR_URL / NPM_REGISTRY (空)      受限网络构建镜像源，透传 compose build
-#                                             （api/functional/compat/security 会先重建镜像）
-#   BASE_SNAPSHOT    (/tmp/guigu-oa-base-snapshot)  clean 产出的干净基线快照
-#   OUT              (docs/test/evidence/<日期>-clean-rerun) 证据目录
+#                                             （api/functional/compat/security 会先重建镜像，SKIP_BUILD=1 除外）
+#   BASE_SNAPSHOT    (/tmp/lingshu-oa-base-snapshot)  clean 产出的干净基线快照
+#   OUT              (docs/testing/evidence/<日期>-clean-rerun) 证据目录
 #   ZAP_HOME         (/tmp/zap/ZAP_2.17.0)    ZAP Core 解压目录（下载配方见 docs/agents/testing.md「安全套件」）
 #   PERF_TARGET / PERF_FINISHED (10000 / 4000)
 #   FORCE=1          允许覆盖已存在的证据文件（ZAP/security-scan 的重跑保护）
@@ -32,18 +38,32 @@ cd "$repo_root"
 
 DEMO_ORIGIN=${DEMO_ORIGIN:-http://localhost:9530}
 E2E_ORIGIN=${E2E_ORIGIN:-http://127.0.0.1:9530}
-BASE_SNAPSHOT=${BASE_SNAPSHOT:-/tmp/guigu-oa-base-snapshot}
-OUT=${OUT:-docs/test/evidence/$(date +%Y-%m-%d)-clean-rerun}
+COMPAT_STATIC_ORIGIN=${COMPAT_STATIC_ORIGIN:-http://127.0.0.1:4173}
+# 预览端口从入口 URL 提取，避免两处各写一个数字后漂移。
+COMPAT_STATIC_PORT=$(printf '%s' "$COMPAT_STATIC_ORIGIN" | sed -E 's#^[a-z]+://[^/:]+:([0-9]+).*#\1#')
+case "$COMPAT_STATIC_PORT" in
+  '' | *[!0-9]*)
+    printf 'ERROR: COMPAT_STATIC_ORIGIN 必须带端口（形如 http://127.0.0.1:4173）：%s\n' \
+      "$COMPAT_STATIC_ORIGIN" >&2
+    exit 1
+    ;;
+esac
+COMPAT_PROJECTS=${COMPAT_PROJECTS:-}
+BASE_SNAPSHOT=${BASE_SNAPSHOT:-/tmp/lingshu-oa-base-snapshot}
+OUT=${OUT:-docs/testing/evidence/$(date +%Y-%m-%d)-clean-rerun}
 ZAP_HOME=${ZAP_HOME:-/tmp/zap/ZAP_2.17.0}
 PERF_TARGET=${PERF_TARGET:-10000}
 PERF_FINISHED=${PERF_FINISHED:-4000}
 FORCE=${FORCE:-0}
-client=client/guigu-oa-client
+SKIP_BUILD=${SKIP_BUILD:-0}
+API_ROUNDS=${API_ROUNDS:-2}
+[ "$API_ROUNDS" -ge 1 ] 2> /dev/null || { printf 'ERROR: API_ROUNDS 必须是 >=1 的整数\n' >&2; exit 1; }
+web_dir=web
 timings="$OUT/timings.tsv"
 
 usage() {
   cat <<'EOF'
-五类测试一键复跑（#119）：把 docs/test/plan.md §8 的入口按「接口 → 功能 → 性能 →
+五类测试一键复跑（#119）：把 docs/testing/plan.md §8 的入口按「接口 → 功能 → 性能 →
 安全 → 兼容性」串起来，每步打印耗时并写入 $OUT/timings.tsv。
 
   ./scripts/test-round.sh all          # 全流程（含性能全档位，约 50–60 min）
@@ -53,15 +73,22 @@ usage() {
   ./scripts/test-round.sh perf         # 造数 10k + 快照 + 全档位（约 40 min）
   ./scripts/test-round.sh security     # 恢复基线快照 + 61 条定向 + ZAP + 存储型 XSS
   ./scripts/test-round.sh compat       # 兼容性矩阵 + 真实栈 smoke
-  ./scripts/test-round.sh ci-stack     # 干净起栈 + 接口 + 功能 + 兼容矩阵（push main 用）
+  ./scripts/test-round.sh compat-static # 只跑静态兼容矩阵（生产构建 + vite preview，不依赖后端）
+  ./scripts/test-round.sh fast         # 日常快速真栈验证：起栈 + 单轮接口 + 功能（约 3–5 min）
+  ./scripts/test-round.sh ci-stack     # 干净起栈 + 接口 + 功能（push main 用；兼容矩阵由 compat-static 并行跑）
   ./scripts/test-round.sh ci-security  # 干净起栈 + 61 条定向 + ZAP + 存储型 XSS（周任务用）
 
 环境变量（括号内为默认值）：
   DEMO_ORIGIN      (http://localhost:9530)  浏览器/接口套件入口
   E2E_ORIGIN       (http://127.0.0.1:9530)  兼容性矩阵页面入口（nginx 生产构建）
+  COMPAT_STATIC_ORIGIN (http://127.0.0.1:4173) compat-static 的预览入口
+  COMPAT_PROJECTS  (空)                     限定兼容性矩阵 project，空格分隔（CI 按浏览器拆分）
+  SKIP_BUILD=1     跳过镜像重建（只 `up -d --wait`，由外部先构建好镜像，如 CI 的 Buildx 阶段）
+  API_ROUNDS       (2)                      接口套件轮数；CI 用 1
   MAVEN_MIRROR_URL / NPM_REGISTRY (空)      受限网络构建镜像源，透传 compose build
-  BASE_SNAPSHOT    (/tmp/guigu-oa-base-snapshot)  clean 产出的干净基线快照
-  OUT              (docs/test/evidence/<日期>-clean-rerun) 证据目录
+                                            （api/functional/compat/security 会先重建镜像，SKIP_BUILD=1 除外）
+  BASE_SNAPSHOT    (/tmp/lingshu-oa-base-snapshot)  clean 产出的干净基线快照
+  OUT              (docs/testing/evidence/<日期>-clean-rerun) 证据目录
   ZAP_HOME         (/tmp/zap/ZAP_2.17.0)    ZAP Core 解压目录（下载配方见 docs/agents/testing.md「安全套件」）
   PERF_TARGET / PERF_FINISHED (10000 / 4000)
   FORCE=1          允许覆盖已存在的证据文件（ZAP/security-scan 的重跑保护）
@@ -100,7 +127,7 @@ preflight() {
   need curl
   need jq
   docker compose version > /dev/null 2>&1 || die "Docker Compose v2 不可用"
-  [ -d "$client/node_modules" ] || die "缺少 $client/node_modules：先 cd $client && npm ci"
+  [ -d "$web_dir/node_modules" ] || die "缺少 $web_dir/node_modules：先 cd $web_dir && npm ci"
 }
 
 require_k6() {
@@ -121,9 +148,43 @@ require_stack_origin() {
 
 # 套件打的是正在跑的镜像。源码改过而没重建时，`up -d` 会沿用旧 jar：
 # 新用例红得莫名其妙，旧套件则对着旧代码假绿。带 --build 起一次，有层缓存时只是几秒。
+#
+# 组合流程（clean/ci-stack/all/fast）已经在本轮构建过一次，后续 phase 不该再重建：
+# `stack_built=1` 让后续 refresh_stack 直接复用。CI 里镜像由 Buildx 单独构建，
+# 用 `SKIP_BUILD=1` 只 `up -d --wait`（#315）。
+stack_built=0
+
+# bring_up_stack <标签> [全部服务]：构建策略统一在这里判定，避免 ci-stack/clean/refresh 各写一份。
+# 传 "all" 时拉起整个 compose（含 mysql/redis/minio），否则只拉起两个业务服务。
+# SKIP_BUILD=1 用 `--no-build`：镜像缺失时直接报错，而不是悄悄回退成从源码重建。
+bring_up_stack() {
+  local label=$1
+  local scope=${2:-services}
+  if [ "$SKIP_BUILD" = 1 ]; then
+    if [ "$scope" = all ]; then
+      step "${label}: up --no-build --wait（SKIP_BUILD=1，复用外部构建的镜像）" \
+        docker compose up -d --no-build --wait
+    else
+      step "${label}: up --no-build --wait（SKIP_BUILD=1，复用外部构建的镜像）" \
+        docker compose up -d --no-build --wait lingshu-oa-server client
+    fi
+  else
+    if [ "$scope" = all ]; then
+      step "${label}: up --build --wait" docker compose up -d --build --wait
+    else
+      step "${label}: up --build --wait lingshu-oa-server client" \
+        docker compose up -d --build --wait lingshu-oa-server client
+    fi
+  fi
+  stack_built=1
+}
+
 refresh_stack() {
-  step "stack: up --build --wait lautung-oa-server client" \
-    docker compose up -d --build --wait lautung-oa-server client
+  if [ "$stack_built" = 1 ]; then
+    say "跳过镜像重建：本轮已构建过（stack_built=1）"
+    return 0
+  fi
+  bring_up_stack "stack"
 }
 
 snapshot_base() {
@@ -146,7 +207,7 @@ restore_base() {
 phase_clean() {
   preflight
   step "clean: down --volumes --remove-orphans" docker compose down --volumes --remove-orphans
-  step "clean: up --build --wait" docker compose up -d --build --wait
+  bring_up_stack "clean" all
   step "clean: baseline-check" ./scripts/compose-baseline-check.sh
   step "clean: demo-smoke" node scripts/compose-demo-smoke.mjs
   step "clean: snapshot" snapshot_base
@@ -156,25 +217,27 @@ phase_api() {
   preflight
   refresh_stack
   require_stack_origin
-  step "api: round 1" env DEMO_ORIGIN="$DEMO_ORIGIN" npm --prefix "$client" run test:api
-  step "api: round 2" env DEMO_ORIGIN="$DEMO_ORIGIN" npm --prefix "$client" run test:api
+  local round
+  for ((round = 1; round <= API_ROUNDS; round++)); do
+    step "api: round ${round}/${API_ROUNDS}" env DEMO_ORIGIN="$DEMO_ORIGIN" npm --prefix "$web_dir" run test:api
+  done
   mkdir -p "$OUT/api"
-  cp "$client/test-results/api/junit.xml" "$OUT/api/junit.xml"
+  cp "$web_dir/test-results/api/junit.xml" "$OUT/api/junit.xml"
   # raw report.json 按大件规范不入仓（#122），蒸馏成 stats+用例清单：76 例已 103KB 超限。
   jq '{stats: .stats, tests: [.. | objects | select(has("ok")) | {title: .title, ok: .ok}]}' \
-    "$client/test-results/api/report.json" > "$OUT/api/summary.json"
+    "$web_dir/test-results/api/report.json" > "$OUT/api/summary.json"
 }
 
 phase_functional() {
   preflight
   refresh_stack
   require_stack_origin
-  step "functional: e2e-stack" env DEMO_ORIGIN="$DEMO_ORIGIN" npm --prefix "$client" run test:e2e:stack
+  step "functional: e2e-stack" env DEMO_ORIGIN="$DEMO_ORIGIN" npm --prefix "$web_dir" run test:e2e:stack
   # e2e-stack 的 config 在 tests/e2e-stack 下，JSON/JUnit 相对 config 目录落盘。
   mkdir -p "$OUT/functional"
-  cp "$client/tests/e2e-stack/test-results/e2e-stack/report.xml" "$OUT/functional/junit.xml"
+  cp "$web_dir/tests/e2e-stack/test-results/e2e-stack/report.xml" "$OUT/functional/junit.xml"
   jq '{stats: .stats, tests: [.. | objects | select(has("ok")) | {title: .title, ok: .ok}]}' \
-    "$client/tests/e2e-stack/test-results/e2e-stack/report.json" > "$OUT/functional/summary.json"
+    "$web_dir/tests/e2e-stack/test-results/e2e-stack/report.json" > "$OUT/functional/summary.json"
 }
 
 phase_perf() {
@@ -226,9 +289,9 @@ security_suite() {
     mv "$OUT/security/zap-full" "$zap_full/zap-full"
     say "完整 ZAP 报告：$zap_full/zap-full/zap-report.html"
   fi
-  step "security: stored xss" env DEMO_ORIGIN="$DEMO_ORIGIN" npm --prefix "$client" run test:security
-  cp "$client/tests/security/test-results/xss-report.json" "$OUT/security/xss-report.json"
-  cp "$client/tests/security/test-results/xss-report.xml" "$OUT/security/junit-xss.xml"
+  step "security: stored xss" env DEMO_ORIGIN="$DEMO_ORIGIN" npm --prefix "$web_dir" run test:security
+  cp "$web_dir/tests/security/test-results/xss-report.json" "$OUT/security/xss-report.json"
+  cp "$web_dir/tests/security/test-results/xss-report.xml" "$OUT/security/junit-xss.xml"
 }
 
 phase_security() {
@@ -243,54 +306,118 @@ phase_ci_security() {
   preflight
   require_zap
   step "ci-security: down --volumes" docker compose down --volumes --remove-orphans
-  step "ci-security: up --build --wait" docker compose up -d --build --wait
+  bring_up_stack "ci-security" all
   step "ci-security: baseline-check" ./scripts/compose-baseline-check.sh
   step "ci-security: demo-smoke" node scripts/compose-demo-smoke.mjs
   security_suite
 }
 
+# 静态兼容矩阵（#315）：只依赖已构建的客户端，不碰后端/数据库，可在 Playwright 容器里跑。
+# 入口通过 E2E_BASE_URL 交给 Playwright，cookie 绑定同一来源（tests/e2e/helpers/base-url.ts）。
 compat_matrix() {
+  local origin=${1:-$E2E_ORIGIN}
+  local -a project_args=()
+  local project
+  for project in $COMPAT_PROJECTS; do
+    project_args+=("--project=$project")
+  done
   # mock 矩阵的 reporter 由配置决定；这里显式加 JSON/JUnit，证据可归档。
   local reporters='list,json,junit'
   local started ended seconds
   started=$(date +%s)
-  say "开始：compat: mock matrix"
+  say "开始：compat: mock matrix（${origin}${COMPAT_PROJECTS:+；projects=$COMPAT_PROJECTS}）"
   (
-    cd "$client"
+    cd "$web_dir"
     PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/compatibility/report.json \
       PLAYWRIGHT_JUNIT_OUTPUT_NAME=test-results/compatibility/report.xml \
-      E2E_BASE_URL="$E2E_ORIGIN" npx playwright test --reporter="$reporters"
+      E2E_BASE_URL="$origin" npx playwright test --reporter="$reporters" \
+      ${project_args[@]+"${project_args[@]}"}
   )
   ended=$(date +%s)
   seconds=$((ended - started))
   printf '%s\t%s\t%s\n' "$(date +%Y-%m-%dT%H:%M:%S)" "compat: mock matrix" "$seconds" >> "$timings"
   say "完成：compat: mock matrix（${seconds}s）"
 
-  # 先归档截图与控制台日志：后续套件会清理默认 outputDir（client/test-results）。
+  # 先归档截图与控制台日志：后续套件会清理默认 outputDir（web/test-results）。
   mkdir -p "$OUT/compat"
-  cp -a "$client/test-results/compatibility/." "$OUT/compat/"
+  cp -a "$web_dir/test-results/compatibility/." "$OUT/compat/"
 }
 
 phase_compat() {
   preflight
   refresh_stack
   require_stack_origin
-  compat_matrix
+  compat_matrix "$E2E_ORIGIN"
 
-  step "compat: e2e-stack" env DEMO_ORIGIN="$DEMO_ORIGIN" npm --prefix "$client" run test:e2e:stack
-  cp "$client/tests/e2e-stack/test-results/e2e-stack/report.xml" "$OUT/compat/e2e-stack-junit.xml"
+  step "compat: e2e-stack" env DEMO_ORIGIN="$DEMO_ORIGIN" npm --prefix "$web_dir" run test:e2e:stack
+  cp "$web_dir/tests/e2e-stack/test-results/e2e-stack/report.xml" "$OUT/compat/e2e-stack-junit.xml"
+}
+
+# 生产构建 + vite preview 起静态站点，跑兼容矩阵后收掉预览进程。
+# 不依赖 Docker（Docker 只在真实栈 phase 里需要），供 CI 的 compat-* 并行 job 调用。
+compat_preview_pid=
+
+cleanup_compat_preview() {
+  if [ -n "$compat_preview_pid" ] && kill -0 "$compat_preview_pid" 2> /dev/null; then
+    kill "$compat_preview_pid" 2> /dev/null || true
+    wait "$compat_preview_pid" 2> /dev/null || true
+  fi
+  compat_preview_pid=
+}
+
+wait_compat_preview() {
+  local attempt
+  for attempt in $(seq 1 60); do
+    if curl -sf "$COMPAT_STATIC_ORIGIN" > /dev/null; then
+      return 0
+    fi
+    sleep 1
+  done
+  die "vite preview 未在 ${COMPAT_STATIC_ORIGIN} 就绪"
+}
+
+phase_compat_static() {
+  # 只需 Node 与已安装依赖；不要在这里要求 docker（Playwright 容器内没有 Docker）。
+  mkdir -p "$OUT"
+  [ -f "$timings" ] || printf 'time\tstep\tseconds\n' > "$timings"
+  need node
+  need curl
+  [ -d "$web_dir/node_modules" ] || die "缺少 $web_dir/node_modules：先 cd $web_dir && npm ci"
+
+  trap cleanup_compat_preview EXIT INT TERM
+  step "compat-static: build:prod" npm --prefix "$web_dir" run build:prod
+  # 与真实栈入口解耦：预览服务只服务 dist，不代理由 /dev-api 转发的后端请求。
+  # 直接调本地 vite 可执行文件并用 exec 替换子 shell：kill 进程组里没有中间层，
+  # 收尾不会留下一个继续占着 4173 的孤儿预览进程。
+  (
+    cd "$web_dir"
+    exec ./node_modules/.bin/vite preview --host 127.0.0.1 --port "$COMPAT_STATIC_PORT" --strictPort
+  ) &
+  compat_preview_pid=$!
+  say "vite preview pid=$compat_preview_pid → $COMPAT_STATIC_ORIGIN"
+  wait_compat_preview
+  compat_matrix "$COMPAT_STATIC_ORIGIN"
+  cleanup_compat_preview
+  trap - EXIT INT TERM
 }
 
 phase_ci_stack() {
   preflight
   step "ci-stack: down --volumes" docker compose down --volumes --remove-orphans
-  step "ci-stack: up --build --wait" docker compose up -d --build --wait
+  # 整轮只构建一次；api/functional 通过 stack_built 跳过重复的 --build（#315）。
+  bring_up_stack "ci-stack" all
   step "ci-stack: baseline-check" ./scripts/compose-baseline-check.sh
   step "ci-stack: demo-smoke" node scripts/compose-demo-smoke.mjs
   phase_api
   phase_functional
-  require_stack_origin
-  compat_matrix
+}
+
+# 日常快速真栈验证（#315）：起栈可复用（带 --build 命中层缓存）→ 单轮接口 → 功能。
+phase_fast() {
+  preflight
+  refresh_stack
+  API_ROUNDS=1 phase_api
+  phase_functional
 }
 
 phase_all() {
@@ -310,6 +437,8 @@ case "${1:-}" in
   perf) phase_perf ;;
   security) phase_security ;;
   compat) phase_compat ;;
+  compat-static) phase_compat_static ;;
+  fast) phase_fast ;;
   ci-stack) phase_ci_stack ;;
   ci-security) phase_ci_security ;;
   all) phase_all ;;
@@ -319,7 +448,7 @@ esac
 
 # verify 常在生成证据之前跑过；这里在每轮收尾立刻查体积/链接，避免超大证据到下一轮才红。
 if [ -d "$OUT" ]; then
-  step "evidence: check-docs" node "$client/scripts/check-docs.mjs"
+  step "evidence: check-docs" node "$web_dir/scripts/check-docs.mjs"
 fi
 
 say "耗时汇总：$timings"

@@ -1,0 +1,217 @@
+# 生产编排（#313）：与演示栈完全分离的独立项目，不加载 demo profile。
+#
+# 前置：
+#   - 导出/写入 .env 的必填变量（清单与含义见 docs/deployment/production.md）；
+#   - 缺少任何一个 `${VAR:?}` 时 `docker compose -f compose.prod.yaml config` 会立即失败；
+#   - 镜像来自 GHCR 的版本化标签，不在本机构建（构建与发布见 #316）。
+#
+# 常用命令：
+#   LINGSHU_OA_VERSION=1.0.0 docker compose -f compose.prod.yaml config -q
+#   docker compose -f compose.prod.yaml pull
+#   docker compose -f compose.prod.yaml up -d --wait
+name: lingshu-oa-prod
+
+x-logging: &prod-logging
+  driver: json-file
+  options:
+    max-size: "${LOG_MAX_SIZE:-10m}"
+    max-file: "${LOG_MAX_FILE:-5}"
+
+services:
+  mysql:
+    image: mysql:${MYSQL_VERSION:-8.4}
+    command: ["--default-time-zone=+08:00", "--character-set-server=utf8mb4"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?生产环境必须设置 MySQL root 密码}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-lingshu_oa}
+      MYSQL_USER: ${MYSQL_USER:-lingshu}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?生产环境必须设置应用数据库密码}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+    logging: *prod-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "${MYSQL_CPU_LIMIT:-2.0}"
+          memory: ${MYSQL_MEMORY_LIMIT:-2g}
+        reservations:
+          cpus: "${MYSQL_CPU_RESERVATION:-0.5}"
+          memory: ${MYSQL_MEMORY_RESERVATION:-1g}
+
+  redis:
+    image: redis:${REDIS_VERSION:-7.4-alpine}
+    # 生产必须带密码；命令里用 $$ 转义，让容器运行期读取环境变量而不是 compose 插值明文。
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?生产环境必须设置 Redis 密码}
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    logging: *prod-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "${REDIS_CPU_LIMIT:-1.0}"
+          memory: ${REDIS_MEMORY_LIMIT:-512m}
+        reservations:
+          cpus: "${REDIS_CPU_RESERVATION:-0.2}"
+          memory: ${REDIS_MEMORY_RESERVATION:-128m}
+
+  minio:
+    image: bitnamilegacy/minio:2025.7.23-debian-12-r5
+    user: "0:0"
+    entrypoint: ["/opt/bitnami/minio/bin/minio"]
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?生产环境必须设置对象存储 Access Key}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?生产环境必须设置对象存储 Secret Key}
+    volumes:
+      - minio-data:/data
+    # 浏览器直传要走 S3_PUBLIC_ENDPOINT，必须能从公网/内网入口访问到；
+    # 这里的宿主端口按部署环境的入口规划调整，TLS 与审计由前置入口负责。
+    ports:
+      - "${S3_PUBLIC_PORT:-9000}:9000"
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:9000/minio/health/live || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    restart: unless-stopped
+    logging: *prod-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "${MINIO_CPU_LIMIT:-1.0}"
+          memory: ${MINIO_MEMORY_LIMIT:-1g}
+        reservations:
+          cpus: "${MINIO_CPU_RESERVATION:-0.2}"
+          memory: ${MINIO_MEMORY_RESERVATION:-256m}
+
+  minio-init:
+    image: bitnamilegacy/minio-client:2025.7.21-debian-12-r3
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        MC=/opt/bitnami/minio-client/bin/mc;
+        until $$MC alias set prod http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}"; do sleep 2; done;
+        $$MC mb --ignore-existing "prod/$${S3_BUCKET}"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?生产环境必须设置对象存储 Access Key}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?生产环境必须设置对象存储 Secret Key}
+      S3_BUCKET: ${S3_BUCKET:?生产环境必须设置对象存储桶名}
+    restart: "no"
+    logging: *prod-logging
+
+  lingshu-oa-server:
+    image: ghcr.io/lautung/lingshu-oa-server:${LINGSHU_OA_VERSION:?必须指定 LINGSHU_OA_VERSION（发布标签，如 1.0.0）}
+    # 只加载 prod：不带 dev（无弱默认密钥、无本地库/缓存地址）、不带 demo（无演示种子）。
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_PORT: "8800"
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-lingshu_oa}?serverTimezone=GMT%2B8&useSSL=false&useUnicode=true&characterEncoding=utf-8&allowPublicKeyRetrieval=true&sessionVariables=time_zone='%2B08:00'
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-lingshu}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:?生产环境必须设置应用数据库密码}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
+      SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD:?生产环境必须设置 Redis 密码}
+      # prod 不带 dev，mapper XML、时间格式与 Flowable 装配由 application-prod.yml 提供；
+      # 首次启动需要 Flowable 建 ACT_/FLW_ 引擎表，建好后可改 false 交给 DBA 管理。
+      FLOWABLE_DATABASE_SCHEMA_UPDATE: ${FLOWABLE_DATABASE_SCHEMA_UPDATE:-true}
+      LINGSHU_OA_PROCESS_DEFINITION_DIR: /var/lib/lingshu-oa/process-definitions
+      JWT_SECRET: ${JWT_SECRET:?生产环境必须设置至少 64 字节的 JWT_SECRET}
+      LINGSHU_OA_SQL_SLOW_SQL_ENABLED: ${LINGSHU_OA_SQL_SLOW_SQL_ENABLED:-false}
+      S3_ENDPOINT: http://minio:9000
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:?生产环境必须设置浏览器可访问的对象存储地址}
+      S3_BUCKET: ${S3_BUCKET:?生产环境必须设置对象存储桶名}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?生产环境必须设置对象存储 Access Key}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?生产环境必须设置对象存储 Secret Key}
+      # client 容器固定地址（见下方 networks），后端只信这一条 /32；换网段时成对改。
+      TRUSTED_PROXIES: ${PROD_CLIENT_IP:-172.31.251.10}/32
+    volumes:
+      - process-definitions:/var/lib/lingshu-oa/process-definitions
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    healthcheck:
+      # prod 关闭了 probes，只暴露 /actuator/health（聚合态）。
+      test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:8800/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging: *prod-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "${SERVER_CPU_LIMIT:-2.0}"
+          memory: ${SERVER_MEMORY_LIMIT:-2g}
+        reservations:
+          cpus: "${SERVER_CPU_RESERVATION:-0.5}"
+          memory: ${SERVER_MEMORY_RESERVATION:-1g}
+
+  client:
+    image: ghcr.io/lautung/lingshu-oa-web:${LINGSHU_OA_VERSION:?必须指定 LINGSHU_OA_VERSION（发布标签，如 1.0.0）}
+    environment:
+      # 与后端 S3_PUBLIC_ENDPOINT 成对配置：浏览器预签名上传的 CSP 放行源。
+      CSP_CONNECT_SRC: ${S3_PUBLIC_ENDPOINT:?生产环境必须设置浏览器可访问的对象存储地址}
+    ports:
+      - "${LINGSHU_OA_HTTP_PORT:-8080}:80"
+    networks:
+      default:
+        ipv4_address: ${PROD_CLIENT_IP:-172.31.251.10}
+    depends_on:
+      lingshu-oa-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    logging: *prod-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "${CLIENT_CPU_LIMIT:-1.0}"
+          memory: ${CLIENT_MEMORY_LIMIT:-256m}
+        reservations:
+          cpus: "${CLIENT_CPU_RESERVATION:-0.1}"
+          memory: ${CLIENT_MEMORY_RESERVATION:-64m}
+
+networks:
+  default:
+    # 固定子网让 client 有可配置的固定地址，后端据此信任 nginx 追加的转发头。
+    # 与演示栈的 172.31.250.0/24 分开，两个项目同一宿主并行时不会撞网段。
+    ipam:
+      config:
+        - subnet: ${PROD_SUBNET:-172.31.251.0/24}
+
+volumes:
+  mysql-data:
+  redis-data:
+  minio-data:
+  process-definitions:

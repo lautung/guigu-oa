@@ -1,0 +1,25 @@
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/demo-migration
+
+# 演示栈打开慢 SQL 采集（ADR 0060，#236）：数据监控页有内容；阈值沿用 base 的 500ms，与 dev 相同。
+# base 保持关闭，dev 也显式打开；生产临时排障用 LINGSHU_OA_SQL_SLOW_SQL_ENABLED=true 环境变量打开。
+lingshu:
+  oa:
+    sql:
+      slow-sql:
+        enabled: true
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+# 演示栈以 SPRING_PROFILES_ACTIVE=dev,demo 启动（compose.yaml），后加载的 demo 覆盖 dev：
+# 匿名演示面不提供 Swagger / OpenAPI（#140）。本地要看接口文档就只跑 dev profile。
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

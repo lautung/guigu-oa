@@ -6,7 +6,7 @@
 ## 环境要求
 
 - Docker Desktop（或等价 Docker 引擎）与 Compose v2。
-- 可用内存 8 GB 以上：`mysql`、`redis`、`minio`、`lautung-oa-server`、`client` 五个容器同时运行。
+- 可用内存 8 GB 以上：`mysql`、`redis`、`minio`、`lingshu-oa-server`、`client` 五个容器同时运行。
 - 端口 `3306`、`6379`、`9000`、`9001`、`8800`、`9530` 空闲。这些端口与本地开发路径
   （`npm run dev` 的 9530、`java -jar` 的 8800、系统 MySQL 3306、系统 Redis 6379）**冲突**，
   跑 Compose 前先停掉本地开发进程与系统服务。
@@ -27,7 +27,7 @@
 docker compose up -d --build --wait
 ```
 
-Compose 会启动 MySQL、Redis、MinIO、Spring Boot 服务和统一客户端。Flyway 创建业务表、抄送表和演示账号；
+Compose 会启动 MySQL、Redis、MinIO、Spring Boot 服务和前端。Flyway 创建业务表、抄送表和演示账号；
 Flowable 首次启动时创建 `ACT_*` / `FLW_*` 引擎表。浏览器打开 `http://localhost:9530`。
 
 `--wait` 会在所有服务就绪后才返回；不加 `-d` 则是前台模式，日志直接打到终端。
@@ -40,8 +40,8 @@ Flowable 首次启动时创建 `ACT_*` / `FLW_*` 引擎表。浏览器打开 `ht
 | redis | `redis:7.4-alpine` | Redis 7.4.12 |
 | minio | `bitnamilegacy/minio:2025.7.23-debian-12-r5` | MinIO DEVELOPMENT.2025-07-23T15-54-02Z |
 | minio-init | `bitnamilegacy/minio-client:2025.7.21-debian-12-r3` | mc 2025-07-21 |
-| lautung-oa-server | 本地构建（`server/lautung-oa-parent/lautung-oa-server/Dockerfile`） | JDK 21.0.12 / Spring Boot 4.1.0 / Flowable 8.0.0 |
-| client | 本地构建（`client/guigu-oa-client/Dockerfile`） | 构建镜像 node 22.18，运行镜像 nginx 1.31.8 |
+| lingshu-oa-server | 本地构建（`server/lingshu-oa-server/Dockerfile`） | JDK 21.0.12 / Spring Boot 4.1.0 / Flowable 8.0.0 |
+| client（源码在 `web/`） | 本地构建（`web/Dockerfile`） | 构建镜像 node 22.18，运行镜像 nginx 1.31.8 |
 
 MinIO 的官方镜像 `minio/minio`、`minio/mc` 已从 Docker Hub 与 quay.io 撤下（Docker Hub 返回
 `object not found`，quay 匿名拉取返回 401），所以这里使用 Bitnami 存档的同一条上游二进制线。
@@ -51,7 +51,7 @@ MinIO 的官方镜像 `minio/minio`、`minio/mc` 已从 Docker Hub 与 quay.io �
 
 | 页面/服务 | 地址 |
 |---|---|
-| 统一客户端 | `http://localhost:9530` |
+| 前端 | `http://localhost:9530` |
 | 后端 API | `http://localhost:8800` |
 | 后端健康检查 | `http://localhost:8800/actuator/health`（聚合）、`/actuator/health/readiness`（就绪探针） |
 | MinIO Console | `http://localhost:9001` |
@@ -103,7 +103,7 @@ Alice 入组）、当年节假日（休假日与补班日各若干）、Alice �
 匿名面**不提供** `/v3/api-docs` 与 `/swagger-ui/index.html`（#140）。这是有意的——演示栈的
 8800 端口直接对外开放，保留文档等于把全部端点、参数与数据模型交给未登录访问者。
 
-本地需要看接口文档时只跑 `dev`：用 `java -jar target/lautung-oa-server.jar` 起后端（`application.yml`
+本地需要看接口文档时只跑 `dev`：用 `java -jar target/lingshu-oa-server.jar` 起后端（`application.yml`
 的默认 profile 就是 `dev`）。前端 `npm run dev` 只是 9530 的 Vite 开发服务器，接口文档由 8800
 后端提供，和前端是否运行无关。前端 nginx 同时设置了 `server_tokens off`，`Server` 头只回
 `nginx`，不带版本号。
@@ -112,7 +112,7 @@ Alice 入组）、当年节假日（休假日与补班日各若干）、Alice �
 
 演示迁移只把三份演示模板种成**未发布**（`status=0`）：「演示请假申请」（`demoApproval`）、
 「演示考勤请假审批」（`attendanceLeave`）与「演示考勤加班审批」（`attendanceOvertime`）。
-`lautung-oa-server` 以 `dev,demo` 启动时，`DemoApprovalPublisher` 先读 classpath 的
+`lingshu-oa-server` 以 `dev,demo` 启动时，`DemoApprovalPublisher` 先读 classpath 的
 `processes/*.bpmn20.xml` 现打流程 zip 写入 `process-definitions`，再走正常发布流程，把发布记录、
 Flowable 部署和 `status=1` 一次性补齐；考勤两份模板的部门负责人规则随发布冻结成
 `oa-approvers.json` sidecar。随后 `DemoScenarioSeeder` 才生成待处理、已结束、抄送和附件场景。
@@ -137,10 +137,10 @@ node scripts/compose-demo-smoke.mjs     # 登录页、Bob 待处理/已处理、
 
 ### 兼容性矩阵
 
-矩阵与判定口径见 `docs/test/plan/compatibility-matrix.md`（#114/#117）。栈运行时：
+矩阵与判定口径见 `docs/testing/plan/compatibility-matrix.md`（#114/#117）。栈运行时：
 
 ```bash
-cd client/guigu-oa-client
+cd web
 npx playwright install chromium webkit
 E2E_BASE_URL=http://127.0.0.1:9530 npm run test:e2e   # 四格 + 1440 关键页扫描
 npm run test:e2e:stack                                 # 真实栈套件（含 WebKit 手机审批 smoke）
@@ -155,7 +155,7 @@ npm run test:e2e:stack                                 # 真实栈套件（含 W
 `client` 的 nginx 对每个响应加 `Content-Security-Policy`、`X-Frame-Options: DENY` 和
 `X-Content-Type-Options: nosniff`（#139）。CSP 里的 `connect-src` 除了 `'self'` 还要放行浏览器
 直连的对象存储源——附件上传是浏览器拿着预签名 URL 直接 `fetch PUT` 到 MinIO，不在同源路径下。
-这个源由 `client` 的 `CSP_CONNECT_SRC` 提供，默认 `http://localhost:9000`，必须与 `lautung-oa-server`
+这个源由 `client` 的 `CSP_CONNECT_SRC` 提供，默认 `http://localhost:9000`，必须与 `lingshu-oa-server`
 的 `S3_PUBLIC_ENDPOINT` 成对配置：
 
 ```bash
@@ -164,14 +164,14 @@ export CSP_CONNECT_SRC=$S3_PUBLIC_ENDPOINT
 docker compose up -d --build client
 ```
 
-配置文件本体是 `client/guigu-oa-client/nginx.conf.template`，官方 nginx 镜像启动时用 envsubst
+配置文件本体是 `web/nginx.conf.template`，官方 nginx 镜像启动时用 envsubst
 展开 `${CSP_CONNECT_SRC}`；nginx 自己的 `$host`、`$uri` 等变量保持不变。改了模板要重建
 `client` 镜像，容器重启不会重新生成。
 
 ## 跨域
 
-API 与客户端同源：浏览器只访问 9530，`/dev-api` 由客户端 nginx 反代到 `lautung-oa-server:8800`。
-所以 `lautung-oa-server` 不下发任何 CORS 响应头，也没有开启 Spring 的 CORS 处理（#141）；开发态的
+API 与客户端同源：浏览器只访问 9530，`/dev-api` 由客户端 nginx 反代到 `lingshu-oa-server:8800`。
+所以 `lingshu-oa-server` 不下发任何 CORS 响应头，也没有开启 Spring 的 CORS 处理（#141）；开发态的
 9530 同样经 Vite 代理访问 8800，不需要跨域。演示栈里唯一的跨源请求是附件直传 MinIO，由
 `minio` 服务的 `MINIO_API_CORS_ALLOW_ORIGIN` 单独放行。
 
@@ -201,7 +201,7 @@ Maven / npm 依赖的全量下载；使用上面的镜像源时，首次构建�
   `MINIO_API_CORS_ALLOW_ORIGIN=http://localhost:9530` 放行；实测 `OPTIONS` 预检返回 204 且带
   `Access-Control-Allow-Origin: http://localhost:9530`。
 - Compose 中的密码和 MinIO 凭据只用于本地演示，不要用于部署环境。
-- `lautung-oa-server` 的健康检查探测 `/actuator/health/readiness`，该路径与 `/actuator/health` 一样在匿名白名单内
+- `lingshu-oa-server` 的健康检查探测 `/actuator/health/readiness`，该路径与 `/actuator/health` 一样在匿名白名单内
   （只放行 health 端点及其分组，不开放其他 actuator 端点，且 `show-details: never` 不返回明细）。
   就绪分组由 Spring Boot 的 `readinessState` 决定：只有 `ApplicationReadyEvent` 之后才返回
   `{"status":"UP"}`，因此 Flyway 迁移、Flowable 建表和演示审批播种（`DemoScenarioSeeder` 等

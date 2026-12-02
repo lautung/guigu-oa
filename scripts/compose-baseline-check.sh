@@ -4,7 +4,10 @@
 # 用法：在仓库根目录执行 ./scripts/compose-baseline-check.sh
 set -uo pipefail
 
-DB_CONTAINER="${DB_CONTAINER:-guigu-oa-mysql-1}"
+# 容器名随 Compose 项目名（默认取目录名）变化：worktree 里是 wt-313-mysql-1，
+# 主检出里才是 lingshu-oa-mysql-1。这里优先从当前项目的 compose 解析，解析不到再回落。
+DB_CONTAINER="${DB_CONTAINER:-$(docker compose ps -q mysql 2>/dev/null | head -1)}"
+DB_CONTAINER="${DB_CONTAINER:-lingshu-oa-mysql-1}"
 API="${API:-http://localhost:8800}"
 CLIENT="${CLIENT:-http://localhost:9530}"
 PASSWORD="${DEMO_PASSWORD:-111111}"
@@ -16,11 +19,11 @@ ok() { printf '  \033[32mPASS\033[0m %s\n' "$1"; pass=$((pass + 1)); }
 bad() { printf '  \033[31mFAIL\033[0m %s\n' "$1"; fail=$((fail + 1)); }
 
 sql() {
-  docker exec "$DB_CONTAINER" mysql -uroot -proot -N -B -e "$1" guigu-oa 2>/dev/null
+  docker exec "$DB_CONTAINER" mysql -uroot -proot -N -B -e "$1" lingshu_oa 2>/dev/null
 }
 
 echo "== 容器 =="
-for svc in mysql redis minio lautung-oa-server client; do
+for svc in mysql redis minio lingshu-oa-server client; do
   state=$(docker compose ps --format '{{.Service}} {{.State}}' 2>/dev/null | awk -v s="$svc" '$1==s {print $2}')
   [ "$state" = "running" ] && ok "$svc running" || bad "$svc 未运行（${state}）"
 done
@@ -99,9 +102,9 @@ for user in admin user alice bob carol; do
 done
 
 echo "== 数据库与引擎表 =="
-act=$(sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='guigu-oa' AND table_name LIKE 'ACT\\_%'")
-flw=$(sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='guigu-oa' AND table_name LIKE 'FLW\\_%'")
-biz=$(sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='guigu-oa' AND (table_name LIKE 'sys\\_%' OR table_name LIKE 'oa\\_%')")
+act=$(sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='lingshu_oa' AND table_name LIKE 'ACT\\_%'")
+flw=$(sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='lingshu_oa' AND table_name LIKE 'FLW\\_%'")
+biz=$(sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='lingshu_oa' AND (table_name LIKE 'sys\\_%' OR table_name LIKE 'oa\\_%')")
 [ "${act:-0}" -gt 0 ] && ok "Flowable ACT_* 表 ${act} 张" || bad "Flowable ACT_* 表缺失"
 [ "${flw:-0}" -gt 0 ] && ok "Flowable FLW_* 表 ${flw} 张" || bad "Flowable FLW_* 表缺失"
 [ "${biz:-0}" -gt 0 ] && ok "业务 sys_*/oa_* 表 ${biz} 张" || bad "业务表缺失"

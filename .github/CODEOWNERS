@@ -1,0 +1,9 @@
+# 默认规则：所有改动由仓库维护者 review
+* @lautung
+
+# 按目录细分，仍归属同一 owner
+/server/ @lautung
+/web/ @lautung
+/docs/ @lautung
+/.github/ @lautung
+/scripts/ @lautung

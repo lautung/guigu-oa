@@ -1,42 +1,47 @@
-# 云尚办公
+# 灵枢办公（Lingshu OA）
 
-[![CI](https://github.com/lautung/guigu-oa/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lautung/guigu-oa/actions/workflows/ci.yml)
+[![CI](https://github.com/lautung/lingshu-oa/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lautung/lingshu-oa/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
-**一句话：** 把尚硅谷《云尚办公》课程项目迁成可演示的全栈作品：Spring Boot 4.1、JDK 21、Flowable 8 和 Vue 3 统一客户端，并补上原创的**抄送**与**审批附件直传**。
+**一句话：** 灵枢办公是一套面向中小团队的开源协同办公与工作流平台——工作台、办事、业务与后台一体，审批跑在 Flowable 8 上，开箱即用。
 
-| 看什么       | 去哪                                                                                  |
-| ------------ | ------------------------------------------------------------------------------------- |
-| 在线演示     | 公网 demo 暂未部署；请用下方 Compose 本地启动                                         |
-| 本地一键启动 | `docker compose up --build`，详见[Compose 演示说明](docs/development/compose-demo.md) |
-| 领域与边界   | [GLOSSARY.md](GLOSSARY.md)                                                              |
+| 我想…         | 去哪                                                                     |
+| ------------- | ------------------------------------------------------------------------ |
+| 本地一键体验   | `docker compose up --build`，见[快速开始](#快速开始)                     |
+| 读懂领域与边界 | [GLOSSARY.md](GLOSSARY.md) 与 [架构决策记录](docs/adr/)                  |
+| 生产部署       | [部署要求](#生产部署)与 [安全策略](SECURITY.md)                          |
+| 参与贡献       | [贡献指南](CONTRIBUTING.md)                                             |
 
-## 项目起点与改造
+## 产品定位
 
-项目从尚硅谷公开课《云尚办公》起步。课程项目使用 Activiti 7、Spring Boot 2 和 JDK 8，提供 PC 管理端与公众号员工 H5。本仓库已将旧前端退役，源码保存在 `legacy-frontends` annotated tag 中。
+灵枢办公把「个人的事」与「后台的配置」放在同一个桌面优先的外壳里：员工在工作台看到现在该做什么，在办事面发起与处理审批，在业务面管理人事、考勤与报销；管理员在后台授予组织、角色与页面权限，并通过监控与工具维护运行状态。手机全面响应式，审批主链路可在手机上完成。
 
-改造重点是迁移与工程化：保留 OA 工作流场景，将后端升级到 JDK 21、Spring Boot 4.1 和 Flowable 8；把办事与配置合并到一个 Vue 3 客户端；用 Flyway、BCrypt、CI、Compose 和合同测试把运行与交付过程明确下来。原创部分是抄送与审批附件直传，并非从零编写工作流引擎或整套 OA。
+## 能力清单
 
-| 维度     | 课程起点                  | 本仓库                                |
-| -------- | ------------------------- | ------------------------------------- |
-| 运行时   | JDK 8、Spring Boot 2.x    | **JDK 21、Spring Boot 4.1**           |
-| 流程引擎 | Activiti 7                | **Flowable 8.0 Process**              |
-| 前端     | PC 管理端 + 公众号员工 H5 | **Vue 3.5 统一客户端**                |
-| 表单     | form-create 2.x           | **form-create 3.x**                   |
-| 工程     | 手动 SQL、旧密码方案      | **Flyway、BCrypt、GitHub Actions CI** |
-| 演示     | 无一键演示环境            | **Compose + MinIO + 演示数据**        |
+| 一级模块 | 内容 |
+| -------- | ---- |
+| 工作台 | 登录落点：待处理数、近期审批量、公告，回答「现在有什么事」 |
+| 办事 | 审批五种列表（发起 / 待处理 / 已处理 / 已发起 / 抄送我的）、我的考勤、我的报销；登录即有 |
+| 业务 | 人事管理、考勤管理、报销管理三个业务域，按后台权限授予 |
+| 系统管理 | 用户、角色、岗位、部门、菜单、通知公告、审计日志、审批设置、审批实例 |
+| 系统监控 | 在线用户、登录日志、操作日志、任务执行记录、服务状态 |
+| 系统工具 | 接口文档（OpenAPI / Swagger UI）与审批模板表单构建 |
 
-旧两端的页面与能力对照见[研究文档](docs/research/现有两端能力与路由对照.md)。
+产品级的两块自研能力：
+
+- **抄送**：抄送人在规则命中时获得知情访问，可看表单、流转记录与附件，但不进入待处理队列、不能审批。规则存在业务表、不写进 BPMN，`TASK_CREATED` 监听器与引擎事务协同，`task_id` 提供幂等边界。
+- **审批附件直传**：附件挂在审批实例上、独立于动态表单，浏览器经预签名 URL 直传私有 S3 兼容桶；下载前按发起人/审批人/抄送人身份校验。
 
 ## 架构
 
 ```mermaid
 flowchart LR
-  Browser["统一客户端\nVue 3 / TypeScript"]
-  API["lautung-oa-server\nSpring Boot 4.1"]
+  Browser["Web 客户端\nVue 3 / TypeScript"]
+  API["lingshu-oa-server\nSpring Boot 4.1"]
   DB[("MySQL 8\n业务表由 Flyway 管理")]
-  Engine[("Flowable\nACT_* / FLW_*")]
+  Engine[("Flowable 8\nACT_* / FLW_*")]
   Redis[("Redis\n权限缓存")]
-  OSS[("S3 兼容对象存储\n本地 MinIO / 预期线上 R2")]
+  OSS[("S3 兼容对象存储\n本地 MinIO")]
 
   Browser -->|"/dev-api · token"| API
   API --> DB
@@ -46,59 +51,41 @@ flowchart LR
   API -->|"登记元数据 · 临时下载凭证"| OSS
 ```
 
-办事与配置共用一个客户端，侧栏按权限显示。流程定义通过 zip 上传并保存到可配置的外部目录；流程文件不进入附件桶。
+办事与后台共用一个客户端外壳，侧栏按权限显示。流程定义通过 zip 上传并保存到可配置的外部目录；流程文件不进附件桶。架构与并发/事务/缓存边界的细节见[架构说明](docs/architecture/审批并发与事务边界.md)与[可观测性](docs/architecture/observability.md)。
 
-## 原创模块
+## 模块总览
 
-### 抄送
+后端是 15 个按领域切分的 Maven 模块（`server/`）：
 
-- 审批中增加「抄送我的」列表；抄送人获得知情访问，不进入待处理队列。
-- 发起时和任务到达时按规则生成抄送；规则保存在业务表，不写进 BPMN。
-- `TASK_CREATED` 监听器与引擎事务协同，`task_id` 提供幂等边界。
-- 抄送人可查看表单、流转记录和附件，但不能审批、评论或继续抄送。
+| 模块 | 职责 |
+| ---- | ---- |
+| `lingshu-oa-server` | 启动与装配：控制器、配置、Flyway 迁移、流程资源 |
+| `lingshu-oa-common` | 无业务依赖的共享工具与结果类型 |
+| `lingshu-oa-model` | 实体、值对象与 DTO |
+| `lingshu-oa-framework` | Web 基础设施：全局异常、`Result`、MyBatis、可观测性接入 |
+| `lingshu-oa-security` | 认证授权、过滤链、数据范围、会话登记与吊销 |
+| `lingshu-oa-auth` | 用户、角色、菜单、岗位、部门与权限装配 |
+| `lingshu-oa-process` | 审批实例、模板发布、抄送、待处理读模型 |
+| `lingshu-oa-notice` | 公告广播、已读回执与富文本消毒 |
+| `lingshu-oa-audit` | 操作日志与登录日志 |
+| `lingshu-oa-dict` | 字典 |
+| `lingshu-oa-config` | 系统参数与注册开关 |
+| `lingshu-oa-monitor` | 在线会话、服务状态与任务执行记录 |
+| `lingshu-oa-storage` | 对象存储端口与预签名 |
+| `lingshu-oa-attendance` | 考勤组、班次、日历与假期账本 |
+| `lingshu-oa-coverage-report` | JaCoCo 聚合报告（非运行时模块） |
 
-### 审批附件直传
-
-- 附件挂在审批实例上，独立于动态表单；权威记录保存在附件元数据表。
-- 浏览器通过预签名 URL 直传到私有 S3 兼容桶；发起后不可删除。
-- 下载前按审批成员身份校验权限，覆盖发起人、审批人和抄送人。
-- 本地 Compose 使用 MinIO；线上 R2 尚未部署。
-
-## 界面截图
-
-以下图片展示统一客户端的页面布局。它们由 Playwright 客户端测试使用接口夹具采集，用于展示界面，不代表后端或公网 demo 已运行。需要体验真实全栈流程时，请按 [Compose 演示说明](docs/development/compose-demo.md)启动环境。
-
-### Bob 的待处理列表
-
-![待处理列表桌面截图](docs/images/pending-list.png)
-
-### Alice 发起审批与附件区
-
-![发起审批和附件区桌面截图](docs/images/start-approval-attachments.png)
-
-### Carol 的抄送列表
-
-![抄送我的桌面截图](docs/images/carbon-copied.png)
-
-### 手机视口办理审批
-
-![手机视口中的待处理列表](docs/images/mobile-workflow.png)
-
-## 工程化
-
-- 后端合同测试覆盖 API、Flowable 和持久层边界；前端使用 Vitest 与 Playwright 冒烟检查。
-- CI 检查前端 lint、类型、单测和 Playwright，运行 Maven 测试与打包；draft PR 的推送不触发，转正后才开跑（ADR 0070）。镜像由主栈回归构建，PR 不重复构建；不自动部署。覆盖率报告写入 Actions summary 并上传 artifact，不卡红。
-- 统一客户端使用 TypeScript、ESLint 和 Prettier；业务表由 Flyway 管理，Flowable 引擎表由引擎创建。
+前端是单个**深模块**工作区（`web/`）：`request/`（传输、续期、失败分类）、`list/`（列表读与写后刷新）、`shell/`（外壳、标签、面包屑、菜单搜索）、`config/`（页面授予与分配会话）、`recognition/`（进入身份）各自拥有唯一 owner，页面只做接线。模块接口清单见[客户端模块地图](docs/agents/client-modules.md)与[服务端模块地图](docs/agents/server-modules.md)。
 
 ## 快速开始
 
-安装 Docker Compose 后，在仓库根目录运行：
+装好 Docker Compose 后，在仓库根目录：
 
 ```bash
 docker compose up --build
 ```
 
-浏览器打开 <http://localhost:9530>。本地演示账号的密码均为 `111111`：
+浏览器打开 <http://localhost:9530>。演示账号密码均为 `111111`：
 
 | 用户名  | 用途           |
 | ------- | -------------- |
@@ -107,70 +94,85 @@ docker compose up --build
 | `bob`   | 查看并处理待办 |
 | `carol` | 查看抄送       |
 
-演示数据包含 Bob 的待处理和已结束审批、Carol 的抄送记录，以及一条带附件元数据和文件的审批。重置 Compose 演示数据会删除该项目的 MySQL、Redis、MinIO 和流程定义卷，再由 Flyway、Flowable 与演示初始化器重新生成：
+演示数据包含 Bob 的待处理与已结束审批、Carol 的抄送记录，以及一条带附件元数据和文件的审批。重置演示数据：
 
 ```bash
 docker compose down --volumes --remove-orphans
 docker compose up --build
 ```
 
-## 本地开发
+完整的服务与端口、数据库初始化、Compose 卷名注意事项见[本地启动](docs/development/local-dev.md)与[Compose 演示说明](docs/development/compose-demo.md)。
 
-后端需要 JDK 21。启动方式、数据库配置和 API 地址见仓库 [AGENTS.md](AGENTS.md)：
+## 生产部署
 
-```bash
-cd server/lautung-oa-parent/lautung-oa-server
-mvn -DskipTests install
-java -jar target/lautung-oa-server.jar
-```
+生产与演示编排分离。生产环境需要：
 
-启动统一客户端：
+- 启用 `prod` profile，关闭演示种子数据（`demo` profile 只在演示栈启用）；
+- 通过环境变量注入至少 64 字节的 `JWT_SECRET`，不使用任何弱默认值；
+- 对象存储的浏览器直传源与服务端 `S3_PUBLIC_ENDPOINT` 成对配置，并与 CSP `connect-src` 一致（[ADR 0026](docs/adr/0026-安全响应头由nginx模板施加且CSP只放行必要源.md)、[ADR 0027](docs/adr/0027-服务端不接跨源且客户端经同源代理访问API.md)）；
+- 为容器设置资源上限、健康检查（`/actuator/health`）与日志轮转；
+- 流程定义目录（`LINGSHU_OA_PROCESS_DEFINITION_DIR`）挂到跨重建保留的可写卷。
 
-```bash
-cd client/guigu-oa-client
-npm install
-npm run dev
-```
+安全响应时限与范围见[安全策略](SECURITY.md)，运行时的健康探活与结构化日志见[可观测性](docs/architecture/observability.md)。
 
-客户端开发代理将 `/dev-api` 转发到 `http://localhost:8800`。质量检查命令：
+## 质量门禁
+
+提交前跑一条命令：
 
 ```bash
-npm run lint
-npm run typecheck
-npm run test:unit
-npm run test:e2e
-npm run build:prod
+./scripts/verify.sh
 ```
 
-### 测试与覆盖率
+它执行客户端 `npm run verify`（lint、类型检查、格式、Markdown 相对链接、模块地图、文档结构、旧品牌词零容忍、shell、合同断言、测试工具对齐、Vitest）与服务端 `mvn -pl lingshu-oa-server -am test`（单元、合同与 ArchUnit 分层测试）。
 
-覆盖率是**可报告、不卡红**的指标（见[面试作品化改造规格](docs/spec/面试作品化改造规格.md)）：不设阈值，不影响构建结果，只写进 CI 的 job summary 并上传 HTML artifact。当前基线：客户端行 91.3% / 分支 83.6%，服务端行 93.4% / 分支 81.8%。
+五类测试（功能、接口、性能、安全、兼容性）的方案在 [docs/testing/plan.md](docs/testing/plan.md)，用例与阈值在 [docs/testing/plan/](docs/testing/plan/)，结论与缺陷账本在 [docs/testing/report.md](docs/testing/report.md)。干净环境一键复跑用 `./scripts/test-round.sh all`。CI 在 draft PR 期间不触发，转正后按 [ADR 0070](docs/adr/0070-PR门禁按draft态触发且镜像构建归主栈回归.md) 开跑。
+
+覆盖率是**可报告、不卡红**的指标：不设阈值，只写进 CI 的 job summary 并上传 HTML artifact。当前基线：客户端行 88.1% / 分支 79.8%（`web/coverage/coverage-summary.json`，1229 个单测），服务端行 93.3% / 分支 79.1%（352 个类，lines 8014/8590、branches 3324/4200，1131 个测试）。
 
 ```bash
 # 客户端：Vitest 覆盖率，报告在 coverage/
-npm run coverage
+npm --prefix web run coverage
 
-# 服务端：JaCoCo 聚合报告，报告在 lautung-oa-coverage-report/target/site/jacoco-aggregate/
-mvn -f server/lautung-oa-parent/pom.xml test
+# 服务端：JaCoCo 聚合，报告在 lingshu-oa-coverage-report/target/site/jacoco-aggregate/
+mvn -f server/pom.xml test
 
 # 两端一起跑并打印汇总
 ./scripts/coverage.sh
 ```
 
-口径与排除项：
+## 本地开发
 
-- 客户端统计全量 `src/**/*.{ts,vue}`，只排除没有运行时语义的 `src/main.ts`、`src/env.d.ts` 和 `src/types/**`；`src/api/**` 留在分母内。
-- 服务端聚合 `lautung-oa-*` 全部模块，排除 Lombok 数据类 `com.lautung.oa.model.*` 与演示数据播种 `com.lautung.oa.demo.*`。
-- 指标以行和分支为准；方法/类覆盖只在 HTML 明细里参考。
-- `src/views/**` 用挂载测试覆盖主要交互；`npm run test:e2e` 的 Playwright 用例仍负责整链路行为，两者的覆盖不合并统计。
+后端需要 JDK 21：
 
-五类测试（功能、接口、性能、安全、兼容性）的方案、执行记录与证据见 [docs/test/](docs/test/)：总方案在 [plan.md](docs/test/plan.md)，用例与阈值在 [plan/](docs/test/plan/)，每轮结果在 [execution/](docs/test/execution/)，总体结论与缺陷汇总在 [report.md](docs/test/report.md)。干净环境一键复跑用 `./scripts/test-round.sh all`（或按类取 `clean|api|functional|perf|security|compat`，见脚本头部说明）。
+```bash
+cd server/lingshu-oa-server
+mvn -DskipTests install
+java -jar target/lingshu-oa-server.jar
+```
 
-## 文档
+前端（代理 `/dev-api` → `http://localhost:8800`）：
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+协作与工程约定的完整入口见 [AGENTS.md](AGENTS.md)；命令与测试分层见[测试文档](docs/agents/testing.md)。
+
+## 社区
+
+- 参与贡献前请阅读 [贡献指南](CONTRIBUTING.md) 与[贡献者公约](CODE_OF_CONDUCT.md)。
+- 安全漏洞请走[私密漏洞报告](SECURITY.md)，不要开公开 issue。
+- 使用 [Apache License 2.0](LICENSE) 发布。
+
+## 文档导航
 
 - [本地启动与数据库](docs/development/local-dev.md)
 - [Compose 演示与种子数据](docs/development/compose-demo.md)
-- [面试作品化改造规格](docs/spec/面试作品化改造规格.md)
-- [领域词汇](GLOSSARY.md)
-- [两端能力与路由对照](docs/research/现有两端能力与路由对照.md)
-- [可观测性](docs/observability.md)
+- [生产部署](docs/deployment/production.md)
+- [架构与并发/事务边界](docs/architecture/审批并发与事务边界.md)
+- [可观测性](docs/architecture/observability.md)
+- [测试方案](docs/testing/plan.md)与[测试报告](docs/testing/report.md)
+- [架构决策记录](docs/adr/)与[领域词汇](GLOSSARY.md)
+- [客户端模块地图](docs/agents/client-modules.md)与[服务端模块地图](docs/agents/server-modules.md)

@@ -6,8 +6,8 @@
  * 只打本机 Compose 演示栈：9530（统一客户端，经 /dev-api 反代）与 8800（匿名面）。
  * 每条用例有 ID、期望、实际、结果；支持 --only SEC-JWT,SEC-IDOR（族或具体用例 ID）。
  *
- *   node scripts/security-scan.mjs --out docs/test/evidence/2026-10-29-security-baseline
- *   node scripts/security-scan.mjs --only SEC-JWT,SEC-XSS --out docs/test/evidence/<轮次>
+ *   node scripts/security-scan.mjs --out docs/testing/evidence/2026-10-29-security-baseline
+ *   node scripts/security-scan.mjs --only SEC-JWT,SEC-XSS --out docs/testing/evidence/<轮次>
  *
  * `--out` 必填：证据目录必须显式指定，避免不带参数时落到基线目录。目标目录已有
  * `security-results.json` 时拒绝覆盖，确需重写同一轮加 `--force`。
@@ -25,7 +25,7 @@ const REPO_ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)))
 const ORIGIN = (process.env.DEMO_ORIGIN || 'http://localhost:9530').replace(/\/$/, '')
 const API = `${ORIGIN}/dev-api`
 const API_DIRECT = (process.env.API_ORIGIN || 'http://localhost:8800').replace(/\/$/, '')
-const CLIENT_DIR = path.join(REPO_ROOT, 'client', 'guigu-oa-client')
+const CLIENT_DIR = path.join(REPO_ROOT, 'web')
 const PASSWORD = '111111'
 const UPLOAD_TTL_SECONDS = 300
 
@@ -218,7 +218,7 @@ async function startApproval(token, template, marker, options = {}) {
 function readDevJwtSecret() {
   const file = path.join(
     REPO_ROOT,
-    'server/lautung-oa-parent/lautung-oa-server/src/main/resources/application-dev.yml',
+    'server/lingshu-oa-server/src/main/resources/application-dev.yml',
   )
   if (!fs.existsSync(file)) return null
   const text = fs.readFileSync(file, 'utf8')
@@ -1422,14 +1422,14 @@ defineCase({
     const controller = fs.readFileSync(
       path.join(
         REPO_ROOT,
-        'server/lautung-oa-parent/lautung-oa-process/src/main/java/com/lautung/oa/process/controller/OaProcessTemplateController.java',
+        'server/lingshu-oa-process/src/main/java/com/lautung/lingshu/oa/process/controller/OaProcessTemplateController.java',
       ),
       'utf8',
     )
     const sysUserController = fs.readFileSync(
       path.join(
         REPO_ROOT,
-        'server/lautung-oa-parent/lautung-oa-auth/src/main/java/com/lautung/oa/auth/controller/SysUserController.java',
+        'server/lingshu-oa-auth/src/main/java/com/lautung/lingshu/oa/auth/controller/SysUserController.java',
       ),
       'utf8',
     )
@@ -1637,7 +1637,7 @@ defineCase({
   async run() {
     let logs = ''
     try {
-      logs = execFileSync('docker', ['compose', 'logs', '--no-color', 'lautung-oa-server'], {
+      logs = execFileSync('docker', ['compose', 'logs', '--no-color', 'lingshu-oa-server'], {
         cwd: REPO_ROOT,
         encoding: 'utf8',
         maxBuffer: 64 * 1024 * 1024,
@@ -1990,6 +1990,16 @@ function environmentSummary() {
   }
 }
 
+/**
+ * Markdown 表格单元格转义：先转义反斜杠本身，再转义竖线。
+ * 只转义竖线时，输入里的 `\` 会与模板生成的 `\|` 拼成 `\\|`，
+ * 把竖线重新暴露成列分隔符（CodeQL js/incomplete-sanitization）。
+ * 换行同样会打断表格，压成空格。
+ */
+function markdownCell(value) {
+  return String(value).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ')
+}
+
 function writeEvidence(outDir) {
   fs.mkdirSync(outDir, { recursive: true })
   const results = { environment: environmentSummary(), results: state.results }
@@ -2011,7 +2021,7 @@ function writeEvidence(outDir) {
   for (const item of state.results) {
     const mark = item.skipped ? '跳过' : item.pass ? '通过' : '**失败**'
     lines.push(
-      `| ${item.id} | ${item.family} | ${item.severity ?? '-'} | ${mark} | ${String(item.actual).replace(/\|/g, '\\|')} |`,
+      `| ${item.id} | ${item.family} | ${item.severity ?? '-'} | ${mark} | ${markdownCell(item.actual)} |`,
     )
   }
   lines.push('')

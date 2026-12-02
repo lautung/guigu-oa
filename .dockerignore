@@ -1,0 +1,25 @@
+# 仓库根构建上下文的忽略清单（#313）。当前 compose 的构建上下文是 ./server 与 ./web，
+# 各自还有一份 .dockerignore；这里兜住「从仓库根构建」的场景，避免把构建产物与证据带进镜像。
+.git
+.github
+.agents
+.claude
+.cursor
+.zcode
+.idea
+.vscode
+**/target
+**/node_modules
+**/coverage
+**/coverage-report
+**/test-results
+**/playwright-report
+perf/results
+perf/snapshot
+docs/testing/evidence
+docs/images
+**/*.log
+.env
+.env.*
+!.env.example
+compose.override.yaml

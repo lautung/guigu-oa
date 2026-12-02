@@ -12,14 +12,14 @@
 
 决定：
 
-- **模块归属**：新建 `lautung-oa-monitor`（`com.lautung.oa.monitor`）装五个监控面与定时任务；**会话登记与强退端口留在 security**（登录写登记、强退 = 吊销 + 注销，两件事同一个生活史），monitor 只调用端口。实体进 `lautung-oa-model`，ArchUnit 增加 `Monitor` 层；依赖方向 `monitor → security/model/framework/common`。
+- **模块归属**：新建 `lingshu-oa-monitor`（`com.lautung.lingshu.oa.monitor`）装五个监控面与定时任务；**会话登记与强退端口留在 security**（登录写登记、强退 = 吊销 + 注销，两件事同一个生活史），monitor 只调用端口。实体进 `lingshu-oa-model`，ArchUnit 增加 `Monitor` 层；依赖方向 `monitor → security/model/framework/common`。
 - **在线用户 = Redis 会话登记**：一次登录一个 hash，键 `login:session:<sessionId>`，TTL 取 refresh 令牌寿命（7 天，`JwtHelper.REFRESH_TOKEN_LIFETIME_MILLIS`，与吊销键同寿）；字段 `userId / username / name 快照 / loginTime / ip / browser / os / lastActive / tokenVersion`。**一行 = 一次登录**，同账号多端各占一行。不建 DB 表，不建 user→sessions 索引。
 - **最后活跃**：核验过滤器里按会话节流写，≥60 秒一次（用 `SET NX EX 60` 的节流键判定，命中了才 `HSET lastActive`），不延长 hash 的 TTL——会话寿命只由 refresh 令牌决定，不因为活跃而续命。
 - **当前会话标记**：`/info` 增补 `sessionId`（ADR 0058 的小扩展）；在线用户页据此标出本机会话并禁用该行的强退按钮。不在登录响应里加字段，客户端在需要时读 `/info` 即可。
 - **在线列表的失效口径**：读时按用户行现值过滤——用户不存在/已删/停用/`token_version` 与登记值不一致的会话直接不展示，也不删键（键由 TTL 收尾）；退出与强退会主动删键。这样改密与停用不需要额外的联动写，页面也不会显示「假在线」。列举用 `SCAN login:session:*`，在内存中过滤排序后分页，不用 `KEYS`。
 - **强退 = 单会话**：GLOSSARY「在线用户」已定「强退只作废那一个会话」，因此只做单会话强退，不做「强退该用户全部会话」按钮——全端作废已有两条现成路径：改密（`token_version` 递增）与停用（核验拒绝）。security 暴露一个 `forceLogout(sessionId)`：吊销该 sessionId + 删登记键，不改用户状态。二次确认显示用户名、登录时间、IP；强退自己那台时下一次请求按 208 处理，客户端沿用现有的清凭证回登录页。
 - **服务监控不外扩 actuator**：保持 `health` only、`show-details: never`、匿名白名单不变；自研 `GET /admin/monitor/server`，控制器直读 JMX（`com.sun.management.OperatingSystemMXBean` 的 CPU/负载、`MemoryMXBean`、内存池、`ThreadMXBean`、`FileStore` 磁盘）与 Hikari 的 `HikariPoolMXBean`，返回一份稳定 JSON，走常规页面授予。不引 Micrometer/Prometheus，不代理 actuator 端点。
-- **数据监控不落库**：Hikari 实时指标（active/idle/total/waiting/max + 累计获取/超时）与慢 SQL 的**内存环形缓冲最近 200 条**同页展示。缓冲由 `SlowSqlCollector` 持有，现有 `SlowSqlLoggingInterceptor` 打日志时顺带写入；**不存参数**（ADR 0039 的手机号打码在日志输出层，缓冲若带参数等于给 API 留一条绕过打码的路径），只存时间、语句 id、elapsedMs、rows 与截断到 1024 字符的 SQL。采集跟随 `lautung.oa.sql.slow-sql.enabled`，关闭时页面显示「采集未开启」；不做采样、不做保留期、不建表。demo profile 打开慢 SQL，让演示有内容。
+- **数据监控不落库**：Hikari 实时指标（active/idle/total/waiting/max + 累计获取/超时）与慢 SQL 的**内存环形缓冲最近 200 条**同页展示。缓冲由 `SlowSqlCollector` 持有，现有 `SlowSqlLoggingInterceptor` 打日志时顺带写入；**不存参数**（ADR 0039 的手机号打码在日志输出层，缓冲若带参数等于给 API 留一条绕过打码的路径），只存时间、语句 id、elapsedMs、rows 与截断到 1024 字符的 SQL。采集跟随 `lingshu.oa.sql.slow-sql.enabled`，关闭时页面显示「采集未开启」；不做采样、不做保留期、不建表。demo profile 打开慢 SQL，让演示有内容。
 - **缓存监控两页**：缓存监控页只取 Redis `INFO` 的 `server / memory / clients / stats / keyspace` 五段并解析成字段；缓存列表页用 `SCAN` + 游标分页浏览（SCAN 结果在内存排序后按游标窗口切页，与在线列表同口径），**只接受前缀白名单** `perm: / login:session: / login:attempt: / token:revoked:`，不用 `KEYS`。为此把权限缓存键从裸 username 改为 `perm:cache:<username>`：新增一个 key 构造点，读、写、失效三处共用；写入新键时顺手删旧裸键，存量键随各用户下一次登录自然清掉。
 - **缓存清理只允许 `perm:*`**：单键删除与按前缀清空权限缓存两个动作，都挂 `monitor:cache:clean` 按钮点并二次确认；其余前缀**只读**——删掉 `token:revoked:*` 等于把已退出的会话复活。不做通用按键删除，也不做 flushdb。
 - **定时任务 = 注解注册 + 表驱动启停**：任务是实现 `MonitorJob` 接口（`defaultCron()` + `execute()`）的 Spring bean，启动时把 bean 名登记进 `sys_job`（缺行插入、有行不覆盖用户改过的 cron）；表里 bean 不存在或 bean 不在表里的都不执行，前者在读侧标「异常」。**任务行由启动登记产生，页面不提供新增与删除**（删掉的行下次启动会被补回），只能改 cron / 启停 / 并发 / 备注并手动执行。调度用 `ThreadPoolTaskScheduler`：启动时装载启用的行，启停或改 cron 时 cancel + reschedule；单机语义，不处理集群。不引入 Quartz，也不接收任意类名或调用串（GLOSSARY「定时任务」已定）。
@@ -57,7 +57,7 @@
 - 登录链路多一次 Redis 写，核验链路每会话每分钟最多一次写；Redis 不可用时登录失败，与权限缓存/吊销同故障面。
 - `/info` 形状多一个 `sessionId` 字段（ADR 0058 扩展）；读取方按新增字段处理，不改变既有三段。
 - 权限缓存键迁移：`IndexController`、`PermissionCacheInvalidator` 与读缓存处统一走 key 构造点；部署后旧裸键在用户下一次登录时被删，未登录用户的旧键自然成为孤儿（无 TTL），由后续登录或人工清理收掉。
-- 新模块 `lautung-oa-monitor` 进 Maven 模块表与 ArchUnit 规则；新页面模板仍然是「菜单行 + 按钮点 + 模块迁移补授 `super_admin` + 控制器 gate + 合同测试」。
+- 新模块 `lingshu-oa-monitor` 进 Maven 模块表与 ArchUnit 规则；新页面模板仍然是「菜单行 + 按钮点 + 模块迁移补授 `super_admin` + 控制器 gate + 合同测试」。
 - `sys_job` / `sys_job_log` 两张新表；任务日志的保留策略写在写入路径，不依赖外部定时器。
 - 回归锚点：会话登记 TTL 与最后活跃节流、改密/停用后在线列表不显示旧会话、强退只影响一个会话且自己那台 208、actuator 暴露面仍只有 health（合同测试）、慢 SQL 缓冲无参数字段、权限缓存键迁移后读写一致、cron 校验与并发跳过、任务日志保留条数。
 

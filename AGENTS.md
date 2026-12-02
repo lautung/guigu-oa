@@ -16,6 +16,12 @@ PR 一律 `--draft` 创建：draft 期间的推送不触发 CI，本地 `./scrip
 
 一个 ADR / issue 完成即提交，不把两轮改动留在同一工作区：收尾时 `git status` 只应剩一个主题的改动。混在一起后只能按 hunk 手工拆分，拆分本身会静默丢内容。
 
+长任务（多文件迁移、批量替换）按可独立验证的步骤分提交，每步一提交：中断后未提交的工作全部丢失，分步提交只丢最后一步。
+
+### 编排与集成
+
+多票并行编排时，集成区必须是**独立 worktree**（`git worktree add <path> <integration-branch>`），主检出留给人工与其他会话。在主检出做写操作前先 `git symbolic-ref --short HEAD` 核对——多个会话共用一个主检出是常态，`git checkout` 是全局状态，不核对就会把提交落到别人的分支上。
+
 ### Issue tracker
 
 Issues live in this repo's GitHub Issues (via the `gh` CLI). See `docs/agents/issue-tracker.md`.
@@ -36,9 +42,10 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. Before explo
 
 ## 项目环境与运行
 
-目标产品是**统一客户端** `client/guigu-oa-client`（Vue 3.5 + Vite 8 + Element Plus + Pinia）配合后端 `server/lautung-oa-parent`（多模块 Maven；Spring Boot 4.1.0、JDK 21、Flowable 8.0.0 Process）。旧的 `管理端`/`员工端`/`其他` 前端不是目标产品。
+目标产品是**前端** `web/`（Vue 3.5 + Vite 8 + Element Plus + Pinia）配合后端 `server`（多模块 Maven；Spring Boot 4.1.0、JDK 21、Flowable 8.0.0 Process）。旧的 `管理端`/`员工端`/`其他` 前端不是目标产品。
 
 - 本地启动（服务与端口、后端 jar、MySQL/Redis、DB 初始化、种子账号、Compose 卷名坑）：`docs/development/local-dev.md`
 - 命令与测试（前端 verify/e2e/api/build、仓库 verify、服务端测试、五类测试轮、覆盖率、安全套件、主栈回归）：`docs/agents/testing.md`
 - Compose 演示栈：`docs/development/compose-demo.md`
+- 生产部署（生产编排、必填变量、升级回滚）：`docs/deployment/production.md`
 - 提交前门禁：`./scripts/verify.sh`。
