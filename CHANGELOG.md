@@ -5,12 +5,6 @@
 
 ## [Unreleased]
 
-### 待办
-
-- 生产镜像的 GHCR 发布流水线与 GitHub Release（#316）。
-- 社区治理文件（LICENSE、CONTRIBUTING、行为准则等，#317）。
-- README 面向企业用户的全面重写（#314）。
-
 ## [1.0.0] - 2026-12-03
 
 首次以「灵枢办公 / Lingshu OA」独立品牌发布的企业级协同办公与工作流平台基线。
