@@ -141,8 +141,10 @@ public class WebSecurityConfig {
                 // 正常 API 调用。依据 ADR 0027（服务端不接跨源、客户端经同源代理访问 API）
                 // 与 ADR 0025（状态切换与发布只用写方法、GET 路由移除）；令牌存放方式见前端
                 // utils/auth.ts。
-                // CodeQL 的 java/spring-disabled-csrf-protection 会持续报这一条，
-                // 属已知误报（GitHub default setup 无法按规则排除）。
+                // CodeQL 的 java/spring-disabled-csrf-protection 会持续报这一条，属已知误报：
+                // 规则不看认证方式，只要见到禁用 CSRF 就报。仓库用 default setup（无 CodeQL
+                // 配置文件），无法按规则排除，已在 Code Scanning 上按 `won't fix` 单条 dismiss
+                // 并写明上述依据（#321）。
                 .csrf(AbstractHttpConfigurer::disable)
                 // 服务端不接跨源：前端经 nginx 的 /dev-api 同源代理访问 API，
                 // 跨源需求由入口网关按受信来源显式放行（#141）。

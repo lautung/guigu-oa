@@ -2117,7 +2117,24 @@ function runSelfTest() {
   expect('注入竖线后列数不变', String(splitRow(dataRow).length), String(splitRow(header).length))
 
   // 负向对照：只转义竖线时，注入的 `\|` 会把列切乱——这正是要修的行为。
-  const naiveRow = `| CASE-1 | ${String(hostile).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ')} |`
+  // 逐字符拼而不是再写一遍 `replace(/\|/g, ...)`：那正是本票要修的写法，
+  // 写在自测里会让 CodeQL 把「证明漏洞已被修」的对照样本本身报成同一类告警
+  // （js/incomplete-sanitization，#33）。
+  function escapeBarsOnly(value) {
+    let out = ''
+    for (const char of String(value)) {
+      if (char === '\n' || char === '\r') {
+        if (!out.endsWith(' ')) out += ' '
+      } else if (char === '|') {
+        out += '\\|'
+      } else {
+        out += char
+      }
+    }
+    return out
+  }
+
+  const naiveRow = `| CASE-1 | ${escapeBarsOnly(hostile)} |`
   expect('只转义竖线会多出列', String(splitRow(naiveRow).length > splitRow(header).length), 'true')
 
   if (failures.length > 0) {
