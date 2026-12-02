@@ -139,8 +139,8 @@ public class WebSecurityConfig {
                 // （TokenAuthenticationFilter），后端不读任何 Cookie，浏览器也不会把自定义头
                 // 自动加到跨站请求上，因此跨站请求天然携带不了凭证。留着 CSRF 只会拒绝
                 // 正常 API 调用。见 ADR 0064 与前端 utils/auth.ts 的存储方式。
-                // CodeQL java/spring-disabled-csrf-protection 无法识别这一点，已在
-                // .github/codeql/codeql-config.yml 里按规则排除。
+                // CodeQL 的 java/spring-disabled-csrf-protection 会持续报这一条，
+                // 属已知误报（GitHub default setup 无法按规则排除）。
                 .csrf(AbstractHttpConfigurer::disable)
                 // 服务端不接跨源：统一客户端经 nginx 的 /dev-api 同源代理访问 API，
                 // 跨源需求由入口网关按受信来源显式放行（#141）。

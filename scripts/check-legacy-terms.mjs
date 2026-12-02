@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync, statSync } from 'node:fs'
+import { lstatSync, readFileSync, readlinkSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -45,8 +45,25 @@ for (const file of files) {
   // 检查器自身含旧词模式字面量，不参与扫描。
   if (file.endsWith('check-legacy-terms.mjs')) continue
   const absPath = resolve(root, file)
-  // 仓库里有指向目录的受控符号链接（.claude/skills/*），跳过非普通文件。
-  if (!statSync(absPath).isFile()) continue
+  const stats = lstatSync(absPath)
+
+  if (stats.isSymbolicLink()) {
+    // 符号链接扫描的是**链接目标字符串本身**，不是它指向的内容：目标路径同样会
+    // 泄漏旧仓库名或本机绝对路径，而 statSync 跟随链接后 isFile() 对目录链接返回
+    // false，#319 的 web/node_modules 就是靠这个盲区把
+    // `/Users/.../guigu-oa/web/node_modules` 提交进仓库的。
+    // 悬空链接也不能崩：读链接本身不要求目标存在。
+    scannedFiles += 1
+    const target = readlinkSync(absPath)
+    for (const term of LEGACY_TERMS) {
+      if (term.pattern.test(target)) {
+        errors.push(`${file} 符号链接目标含旧品牌词 ${term.label}：${target.slice(0, 120)}`)
+      }
+    }
+    continue
+  }
+
+  if (!stats.isFile()) continue
   const buf = readFileSync(absPath)
   if (buf.subarray(0, BINARY_PROBE_BYTES).includes(0)) {
     skippedBinary += 1

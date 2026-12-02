@@ -9,7 +9,7 @@
 // 注入点在真实仓库上，因为所有 check 的 root 都是相对自身文件解析的，
 // 复制到临时目录会连同被测数据一起复制，测不出真实布局的问题。
 import { execFileSync, spawnSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { symlinkSync, unlinkSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -69,6 +69,14 @@ const cases = [
     expectPattern: /\.env\.example:\d+/,
   },
   {
+    // #319 实际事故：web/node_modules 被提交成指向本机路径的符号链接，
+    // 而 `statSync().isFile()` 对目录链接返回 false，门禁整条链接都没看。
+    name: '零容忍门禁 · 符号链接目标（node_modules 事故）',
+    script: 'scripts/check-legacy-terms.mjs',
+    file: 'Makefile',
+    special: 'legacy-symlink',
+  },
+  {
     name: 'Playwright 版本一致性',
     script: 'web/scripts/check-test-tooling.mjs',
     file: 'web/package.json',
@@ -106,6 +114,36 @@ for (const item of cases) {
       }
     } finally {
       writeFileSync(path, original)
+    }
+    continue
+  }
+  if (item.special === 'legacy-symlink') {
+    // 造一条指向旧仓库路径的符号链接并 `git add`（门禁按 git ls-files 取文件），
+    // 断言门禁报出链接目标、且不因悬空/目录目标崩溃。
+    const linkRel = '.self-test-legacy-link'
+    const linkPath = resolve(root, linkRel)
+    try {
+      symlinkSync(`/Users/nobody/${['gui', 'gu-oa'].join('')}/web/node_modules`, linkPath)
+      execFileSync('git', ['add', '-f', linkRel], { cwd: root })
+      const { code, stdout } = run(item.script)
+      if (code === 0) {
+        failures.push(`✗ ${item.name}：指向旧仓库路径的符号链接未被拦下`)
+      } else if (!/符号链接目标含旧品牌词/.test(stdout)) {
+        failures.push(`✗ ${item.name}：变红但未指名符号链接目标\n${stdout.slice(0, 400)}`)
+      }
+    } catch (error) {
+      failures.push(`✗ ${item.name}：用例自身失败 —— ${error.message}`)
+    } finally {
+      try {
+        execFileSync('git', ['rm', '--cached', '-q', linkRel], { cwd: root })
+      } catch {
+        // 未成功 add 时忽略。
+      }
+      try {
+        unlinkSync(linkPath)
+      } catch {
+        // 未成功创建时忽略。
+      }
     }
     continue
   }

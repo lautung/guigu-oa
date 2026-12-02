@@ -123,7 +123,7 @@ function checkEvidenceSize() {
   })
   if (total > EVIDENCE_DIR_LIMIT) {
     errors.push(
-      `docs/test/evidence 超过目录上限：${formatSize(total)} > ${formatSize(EVIDENCE_DIR_LIMIT)}`,
+      `docs/testing/evidence 超过目录上限：${formatSize(total)} > ${formatSize(EVIDENCE_DIR_LIMIT)}`,
     )
   }
   return total

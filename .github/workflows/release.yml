@@ -141,7 +141,7 @@ jobs:
             type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
           labels: |
             org.opencontainers.image.title=Lingshu OA Web
-            org.opencontainers.image.description=灵枢办公统一客户端（Vue 3 + Nginx）
+            org.opencontainers.image.description=灵枢办公 Web 前端（Vue 3 + Nginx）
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.licenses=Apache-2.0
 

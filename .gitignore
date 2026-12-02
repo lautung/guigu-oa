@@ -1,5 +1,8 @@
 # Dependencies
 node_modules/
+# 不带斜杠的写法同时匹配符号链接：`node_modules/` 只匹配目录，把 node_modules
+# 做成软链（多 worktree 复用依赖）时它是一条文件型链接，会被上面那行漏掉并误提交。
+node_modules
 unpackage/
 
 # Build output

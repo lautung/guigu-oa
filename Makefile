@@ -16,7 +16,7 @@ install: ## 安装前后端依赖（Maven install + npm install）
 	cd $(SERVER_DIR) && mvn -B -DskipTests install
 	npm --prefix $(WEB_DIR) install
 
-dev: ## 同时启动后端与统一客户端开发服务（Ctrl-C 结束）
+dev: ## 同时启动后端与前端开发服务（Ctrl-C 结束）
 	@set -m; \
 	( cd $(SERVER_DIR) && mvn -B -q -DskipTests -pl lingshu-oa-server -am install && \
 	  exec java -jar lingshu-oa-server/target/lingshu-oa-server.jar ) & server_pid=$$!; \
@@ -28,7 +28,7 @@ dev-server: ## 只启动后端开发服务（8800）
 	cd $(SERVER_DIR) && mvn -B -q -DskipTests -pl lingshu-oa-server -am install && \
 	java -jar lingshu-oa-server/target/lingshu-oa-server.jar
 
-dev-client: ## 只启动统一客户端开发服务（9530）
+dev-client: ## 只启动前端开发服务（9530）
 	npm --prefix $(WEB_DIR) run dev
 
 verify: ## 提交前门禁：前端静态检查与单测 + 服务端测试

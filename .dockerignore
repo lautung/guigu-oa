@@ -16,7 +16,7 @@
 **/playwright-report
 perf/results
 perf/snapshot
-docs/test/evidence
+docs/testing/evidence
 docs/images
 **/*.log
 .env

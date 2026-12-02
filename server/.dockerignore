@@ -10,7 +10,7 @@ test-results
 playwright-report
 perf/results
 perf/snapshot
-docs/test/evidence
+docs/testing/evidence
 *.log
 .env
 .env.*
