@@ -60,8 +60,28 @@ jobs:
           cache-to: type=gha,mode=max,scope=web
       - run: npm ci
         working-directory: web
-      # 业务镜像已构建，只需装浏览器；真栈 e2e-stack 仍跑在宿主 runner 上。
-      - run: npx playwright install --with-deps chromium
+      # 业务镜像已构建，只需浏览器；真栈 e2e-stack 仍跑在宿主 runner 上（容器 job 没有 docker）。
+      # e2e-stack 含 stack-webkit-mobile（p0-7-mobile-approval），所以两个引擎都要。
+      # 浏览器缓存键取 package.json 的精确版本：升级依赖自动换键，不另设一份版本号。
+      - name: Read Playwright version
+        id: playwright-version
+        run: >-
+          echo "value=$(node -p
+          "require('./web/package.json').devDependencies['@playwright/test']")"
+          >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.value }}-chromium-webkit
+      - name: Install Playwright browsers (cache miss)
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium webkit
+        working-directory: web
+      - name: Install Playwright system dependencies (cache hit)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium webkit
         working-directory: web
       # 镜像 tag 直接就是 compose 的 `<项目名>-<服务名>`，`SKIP_BUILD=1` 的 `--no-build`
       # 会原样复用；API_ROUNDS=1 只跑单轮接口（#315）。
