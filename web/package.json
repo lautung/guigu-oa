@@ -1,7 +1,7 @@
 {
   "name": "lingshu-oa-web",
   "version": "1.0.0",
-  "description": "灵枢办公统一客户端",
+  "description": "灵枢办公 Web 前端",
   "type": "module",
   "engines": {
     "node": "^22.18.0"

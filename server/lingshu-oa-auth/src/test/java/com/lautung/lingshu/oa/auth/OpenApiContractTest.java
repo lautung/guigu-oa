@@ -21,7 +21,7 @@ public class OpenApiContractTest {
         OpenAPI api = new SpringDocConfig().openAPI();
 
         assertEquals("灵枢办公 API", api.getInfo().getTitle());
-        assertEquals("灵枢办公（Lingshu OA）统一客户端办事 / 配置合同面", api.getInfo().getDescription());
+        assertEquals("灵枢办公（Lingshu OA）API", api.getInfo().getDescription());
     }
 
     @Test

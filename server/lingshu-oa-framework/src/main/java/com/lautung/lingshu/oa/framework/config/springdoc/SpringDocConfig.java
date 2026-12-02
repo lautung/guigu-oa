@@ -16,7 +16,7 @@ public class SpringDocConfig {
         return new OpenAPI()
                 .info(new Info()
                         .title("灵枢办公 API")
-                        .description("灵枢办公（Lingshu OA）统一客户端办事 / 配置合同面")
+                        .description("灵枢办公（Lingshu OA）API")
                         .version("1.0"))
                 .components(new Components().addSecuritySchemes("token",
                         new SecurityScheme()

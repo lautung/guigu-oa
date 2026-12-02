@@ -27,7 +27,7 @@
 docker compose up -d --build --wait
 ```
 
-Compose 会启动 MySQL、Redis、MinIO、Spring Boot 服务和统一客户端。Flyway 创建业务表、抄送表和演示账号；
+Compose 会启动 MySQL、Redis、MinIO、Spring Boot 服务和前端。Flyway 创建业务表、抄送表和演示账号；
 Flowable 首次启动时创建 `ACT_*` / `FLW_*` 引擎表。浏览器打开 `http://localhost:9530`。
 
 `--wait` 会在所有服务就绪后才返回；不加 `-d` 则是前台模式，日志直接打到终端。
@@ -51,7 +51,7 @@ MinIO 的官方镜像 `minio/minio`、`minio/mc` 已从 Docker Hub 与 quay.io �
 
 | 页面/服务 | 地址 |
 |---|---|
-| 统一客户端 | `http://localhost:9530` |
+| 前端 | `http://localhost:9530` |
 | 后端 API | `http://localhost:8800` |
 | 后端健康检查 | `http://localhost:8800/actuator/health`（聚合）、`/actuator/health/readiness`（就绪探针） |
 | MinIO Console | `http://localhost:9001` |

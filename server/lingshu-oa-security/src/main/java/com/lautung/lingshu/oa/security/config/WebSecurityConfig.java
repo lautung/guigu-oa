@@ -142,7 +142,7 @@ public class WebSecurityConfig {
                 // CodeQL 的 java/spring-disabled-csrf-protection 会持续报这一条，
                 // 属已知误报（GitHub default setup 无法按规则排除）。
                 .csrf(AbstractHttpConfigurer::disable)
-                // 服务端不接跨源：统一客户端经 nginx 的 /dev-api 同源代理访问 API，
+                // 服务端不接跨源：前端经 nginx 的 /dev-api 同源代理访问 API，
                 // 跨源需求由入口网关按受信来源显式放行（#141）。
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PublicApiPaths.REQUEST_MATCHERS).permitAll()
