@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { basename, dirname, extname, relative, resolve } from 'node:path'
+import { readFileSync, statSync } from 'node:fs'
+import { dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -15,27 +15,10 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const REPO_URL_PREFIX = /(?:https?:\/\/)?(?:www\.)?github\.com\/lautung\/guigu-oa(?![A-Za-z0-9_-])/g
 const REPO_URL_PLACEHOLDER = '<legacy-repo-url>'
 
-const TEXT_EXTENSIONS = new Set([
-  '.java',
-  '.xml',
-  '.yml',
-  '.yaml',
-  '.md',
-  '.sh',
-  '.mjs',
-  '.js',
-  '.ts',
-  '.vue',
-  '.json',
-  '.sql',
-  '.properties',
-  '.html',
-  '.conf',
-  '.template',
-  '.toml',
-  '.txt',
-])
-const TEXT_FILENAMES = new Set(['Dockerfile', 'compose.yaml', 'AGENTS.md', 'README.md'])
+// 不再按扩展名/文件名白名单收集：零容忍门禁必须覆盖所有受控文件，否则
+// Makefile、.env.example 这类无扩展名或无白名单名的文件会漏扫。
+// 二进制探测：前 8000 字节内出现 NUL 字节即视为二进制并跳过。
+const BINARY_PROBE_BYTES = 8000
 
 const LEGACY_TERMS = [
   { label: 'com.atguigu 包名', pattern: /com\.atguigu|com\/atguigu/ },
@@ -60,15 +43,22 @@ const files = execFileSync('git', ['ls-files', '--full-name', '-z'], { cwd: root
 
 const errors = []
 let scannedFiles = 0
+let skippedBinary = 0
 
 for (const file of files) {
   // 检查器自身含旧词模式字面量，不参与扫描。
   if (file.endsWith('check-legacy-terms.mjs')) continue
-  const extension = extname(file)
-  if (!TEXT_EXTENSIONS.has(extension) && !TEXT_FILENAMES.has(basename(file))) continue
+  const absPath = resolve(root, file)
+  // 仓库里有指向目录的受控符号链接（.claude/skills/*），跳过非普通文件。
+  if (!statSync(absPath).isFile()) continue
+  const buf = readFileSync(absPath)
+  if (buf.subarray(0, BINARY_PROBE_BYTES).includes(0)) {
+    skippedBinary += 1
+    continue
+  }
 
   scannedFiles += 1
-  const text = readFileSync(resolve(root, file), 'utf8')
+  const text = buf.toString('utf8')
   text.split('\n').forEach((line, index) => {
     const scannable = line.replace(REPO_URL_PREFIX, REPO_URL_PLACEHOLDER)
     for (const term of LEGACY_TERMS) {
@@ -79,9 +69,11 @@ for (const file of files) {
 }
 
 if (errors.length) {
-  console.error(`旧品牌词检查失败（零容忍，已扫 ${scannedFiles} 个文本文件）：`)
+  console.error(`旧品牌词检查失败（零容忍，已扫 ${scannedFiles} 个受控文件，跳过 ${skippedBinary} 个二进制文件）：`)
   for (const error of errors) console.error(`  - ${error}`)
   process.exit(1)
 }
 
-console.log(`legacy terms ok (${scannedFiles} text files scanned, 0 allowed prefixes)`)
+console.log(
+  `legacy terms ok (${scannedFiles} tracked files scanned, ${skippedBinary} binary skipped, 0 allowed prefixes)`,
+)
