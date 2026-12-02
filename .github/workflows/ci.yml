@@ -40,9 +40,11 @@ jobs:
           cache-dependency-path: |
             server/pom.xml
             server/**/pom.xml
-      - name: Run backend tests
-        id: backend-tests
-        run: mvn -B -f server/pom.xml test
+      - name: Run backend verification (tests, coverage, jar)
+        id: backend-verify
+        # 单次生命周期（#315）：test → 聚合覆盖率 → boot repackage 打包都在 verify 里，
+        # 不再 test + package 跑两遍。后面三步只读这一轮的产物。
+        run: mvn -B -ntp -f server/pom.xml verify
       - name: Report backend coverage
         if: always()
         continue-on-error: true
@@ -56,16 +58,25 @@ jobs:
           path: server/lingshu-oa-coverage-report/target/site/jacoco-aggregate
           retention-days: 14
       - name: Assert backend coverage report
-        if: always() && steps.backend-tests.outcome == 'success'
+        if: always() && steps.backend-verify.outcome == 'success'
         run: test -s server/lingshu-oa-coverage-report/target/site/jacoco-aggregate/jacoco.csv
-      - name: Package backend
-        run: mvn -B -f server/pom.xml -DskipTests package
+      - name: Assert backend jar
+        if: always() && steps.backend-verify.outcome == 'success'
+        run: test -s server/lingshu-oa-server/target/lingshu-oa-server.jar
 
   frontend:
     name: Frontend quality, smoke tests, and build
     if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    # 官方 Playwright 镜像预装与 `@playwright/test` 同版本的浏览器与系统依赖（#315）：
+    # 省掉 `playwright install --with-deps chromium` 的下载与 apt 安装（实测约 2–3 分钟）。
+    # 镜像 tag 必须与 package.json 的精确版本一致，由 `check:test-tooling` 强制。
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      # hosted runner 的 runner 用户是 uid 1001；用同一 uid 让挂载进来的
+      # _work / _temp / toolcache 保持可写，checkout 与 setup-node 才不会抢不到权限。
+      options: --user 1001
     defaults:
       run:
         working-directory: web
@@ -95,8 +106,8 @@ jobs:
       - name: Assert frontend coverage report
         if: always() && steps.frontend-verify.outcome == 'success'
         run: test -s coverage/coverage-summary.json
-      # PR 门禁只跑 Chromium 两档；WebKit 留给兼容性矩阵，不在这里装（ADR 0070）。
-      - run: npx playwright install --with-deps chromium
+      # PR 门禁只跑 Chromium 两档；WebKit 留给兼容性矩阵（ADR 0070）。
+      # 浏览器来自镜像的 /ms-playwright，不再单独安装（#315）。
       - name: Run Playwright smoke tests
         run: npx playwright test --project=desktop-chromium --project=mobile-chromium
       - name: Build frontend

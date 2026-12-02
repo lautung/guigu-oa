@@ -12,6 +12,14 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # 与 regression.yml 一致：compose 项目名决定镜像名，Buildx 构建后 `--no-build` 直接复用（#315）。
+  COMPOSE_PROJECT_NAME: security
+  SERVER_IMAGE: security-lingshu-oa-server
+  CLIENT_IMAGE: security-client
+  # ZAP 版本只在这里写一次：缓存键、下载 URL、ZAP_HOME 三处都从它派生。
+  ZAP_VERSION: "2.17.0"
+
 jobs:
   security:
     name: Security suite (61 cases, ZAP passive, stored XSS)
@@ -30,20 +38,74 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
         working-directory: web
-      - run: npx playwright install --with-deps chromium
+      # 浏览器缓存（#315）：键取 package.json 的精确版本，升级依赖自动换键，不另设版本号；
+      # 命中时只需补装系统依赖，不再下载浏览器包。
+      - name: Read Playwright version
+        id: playwright-version
+        run: >-
+          echo "value=$(node -p
+          "require('./web/package.json').devDependencies['@playwright/test']")"
+          >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.value }}-chromium
+      - name: Install Playwright browsers (cache miss)
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
         working-directory: web
-      - name: Install ZAP 2.17.0 Core
+      - name: Install Playwright system dependencies (cache hit)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+        working-directory: web
+      # ZAP 归档缓存（#315）：按版本键缓存解压目录，命中时跳过下载与解压。
+      - name: Cache ZAP Core
+        id: zap-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/zap/ZAP_${{ env.ZAP_VERSION }}
+          key: zap-${{ runner.os }}-${{ env.ZAP_VERSION }}
+      - name: Install ZAP Core (cache miss)
+        if: steps.zap-cache.outputs.cache-hit != 'true'
         run: |
+          mkdir -p "$RUNNER_TEMP/zap"
           curl -fsSL -o "$RUNNER_TEMP/zap.zip" \
-            https://github.com/zaproxy/zaproxy/releases/download/v2.17.0/ZAP_2.17.0_Core.zip
+            "https://github.com/zaproxy/zaproxy/releases/download/v${ZAP_VERSION}/ZAP_${ZAP_VERSION}_Core.zip"
           unzip -q "$RUNNER_TEMP/zap.zip" -d "$RUNNER_TEMP/zap"
-          chmod +x "$RUNNER_TEMP/zap/ZAP_2.17.0/zap.sh"
-          test -x "$RUNNER_TEMP/zap/ZAP_2.17.0/zap.sh"
+          chmod +x "$RUNNER_TEMP/zap/ZAP_${ZAP_VERSION}/zap.sh"
+          test -x "$RUNNER_TEMP/zap/ZAP_${ZAP_VERSION}/zap.sh"
+      # 镜像同样走 Buildx + GHA 层缓存，与 regression 共用 scope，跨 workflow 复用层（#315）。
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: server
+          file: server/lingshu-oa-server/Dockerfile
+          push: false
+          load: true
+          tags: ${{ env.SERVER_IMAGE }}
+          cache-from: type=gha,scope=server
+          cache-to: type=gha,mode=max,scope=server
+      - name: Build frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: web
+          file: web/Dockerfile
+          push: false
+          load: true
+          tags: ${{ env.CLIENT_IMAGE }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
       # ADR 0030：每周一 03:00 UTC 跑安全整轮；routine 证据只进 artifact。
       - name: Run security regression
         env:
           OUT: ${{ runner.temp }}/test-evidence
-          ZAP_HOME: ${{ runner.temp }}/zap/ZAP_2.17.0
+          ZAP_HOME: ${{ runner.temp }}/zap/ZAP_${{ env.ZAP_VERSION }}
+          # 镜像已由 Buildx 构建：脚本只 up --no-build，不重复从源码构建（#315）。
+          SKIP_BUILD: "1"
           # 无 DISPLAY 的 runner 上让 ZAP 以 headless 启动。
           JAVA_TOOL_OPTIONS: -Djava.awt.headless=true
         run: ./scripts/test-round.sh ci-security

@@ -16,9 +16,17 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # compose 的项目名在这里固定，镜像 tag 必须等于 `<项目名>-<服务名>`，`--no-build` 才会直接复用（#315）。
+  COMPOSE_PROJECT_NAME: regression
+  SERVER_IMAGE: regression-lingshu-oa-server
+  CLIENT_IMAGE: regression-client
+
 jobs:
-  stack:
-    name: Stack regression (API, functional, compatibility)
+  # 真栈 E2E：接口单轮 + 全栈功能套件。镜像在这里用 Buildx + GHA 层缓存各构建一次，
+  # 之后 `scripts/test-round.sh ci-stack` 只 `up -d --wait`，不再从源码重建（#315）。
+  stack-e2e:
+    name: Stack E2E (API + functional)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -28,19 +36,126 @@ jobs:
           node-version: 22.18.0
           cache: npm
           cache-dependency-path: web/package-lock.json
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: server
+          file: server/lingshu-oa-server/Dockerfile
+          push: false
+          load: true
+          tags: ${{ env.SERVER_IMAGE }}
+          cache-from: type=gha,scope=server
+          cache-to: type=gha,mode=max,scope=server
+      - name: Build frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: web
+          file: web/Dockerfile
+          push: false
+          load: true
+          tags: ${{ env.CLIENT_IMAGE }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
       - run: npm ci
         working-directory: web
-      - run: npx playwright install --with-deps chromium webkit
+      # 业务镜像已构建，只需浏览器；真栈 e2e-stack 仍跑在宿主 runner 上（容器 job 没有 docker）。
+      # e2e-stack 含 stack-webkit-mobile（p0-7-mobile-approval），所以两个引擎都要。
+      # 浏览器缓存键取 package.json 的精确版本：升级依赖自动换键，不另设一份版本号。
+      - name: Read Playwright version
+        id: playwright-version
+        run: >-
+          echo "value=$(node -p
+          "require('./web/package.json').devDependencies['@playwright/test']")"
+          >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.value }}-chromium-webkit
+      - name: Install Playwright browsers (cache miss)
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium webkit
         working-directory: web
-      # ADR 0030：push main 起干净 Compose 栈跑接口、功能与兼容矩阵；性能只在本地。
+      - name: Install Playwright system dependencies (cache hit)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium webkit
+        working-directory: web
+      # 镜像 tag 直接就是 compose 的 `<项目名>-<服务名>`，`SKIP_BUILD=1` 的 `--no-build`
+      # 会原样复用；API_ROUNDS=1 只跑单轮接口（#315）。
       - name: Run stack regression
         env:
           OUT: ${{ runner.temp }}/test-evidence
+          SKIP_BUILD: "1"
+          API_ROUNDS: "1"
         run: ./scripts/test-round.sh ci-stack
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: stack-regression-evidence
+          name: stack-e2e-evidence
+          path: ${{ runner.temp }}/test-evidence
+          retention-days: 14
+          if-no-files-found: warn
+
+  # 静态兼容矩阵（Chromium 桌面/移动 + 1440）：官方 Playwright 容器内 `build:prod` →
+  # `vite preview` → 兼容套件，完全不依赖后端与数据库（#315）。
+  compat-chromium:
+    name: Compatibility matrix (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --user 1001
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.18.0
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - name: Run static compatibility matrix
+        env:
+          OUT: ${{ runner.temp }}/test-evidence
+          COMPAT_PROJECTS: desktop-chromium mobile-chromium desktop-1440-chromium
+        run: ./scripts/test-round.sh compat-static
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compat-chromium-evidence
+          path: ${{ runner.temp }}/test-evidence
+          retention-days: 14
+          if-no-files-found: warn
+
+  # 同一套静态矩阵的 WebKit 桌面/移动两档：与 Chromium job 并行，完整覆盖不缩水（#315）。
+  compat-webkit:
+    name: Compatibility matrix (WebKit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.0-noble
+      options: --user 1001
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.18.0
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - name: Run static compatibility matrix
+        env:
+          OUT: ${{ runner.temp }}/test-evidence
+          COMPAT_PROJECTS: desktop-webkit mobile-webkit
+        run: ./scripts/test-round.sh compat-static
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compat-webkit-evidence
           path: ${{ runner.temp }}/test-evidence
           retention-days: 14
           if-no-files-found: warn

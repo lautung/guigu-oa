@@ -17,6 +17,68 @@ if (vitest !== coverage) {
   process.exit(1)
 }
 
+// #315：CI 跑在官方 Playwright 镜像里，镜像 tag 的版本必须与本地依赖精确一致，
+// 否则浏览器二进制与测试框架错配，症状是跑到一半才炸（或是更难查的 selector 差异）。
+// 依赖侧必须是精确版本：`^1.64.0` 允许装到 1.65，镜像却还是 1.64。
+const playwrightPkg = pkg.devDependencies?.['@playwright/test']
+const playwrightExact = /^\d+\.\d+\.\d+$/
+
+if (!playwrightPkg) {
+  console.error('devDependencies 缺少 @playwright/test')
+  process.exit(1)
+}
+
+if (!playwrightExact.test(playwrightPkg)) {
+  console.error(
+    `@playwright/test 必须是精确版本（如 1.64.0），实际为 ${playwrightPkg}：` +
+      'CI 的 Playwright 容器 tag 无法跟随范围版本（#315）',
+  )
+  process.exit(1)
+}
+
+// 扫全部 workflow，而不是硬编码文件名清单：新增 workflow 引用容器时同样要校验，
+// 硬编码清单会让新文件天然绕过门禁。release.yml 之类不引用容器的文件扫到 0 个引用不影响。
+const workflowsDir = resolve(root, '..', '.github', 'workflows')
+const workflowFiles = readdirSync(workflowsDir)
+  .filter((name) => name.endsWith('.yml') || name.endsWith('.yaml'))
+  .sort()
+
+if (workflowFiles.length === 0) {
+  console.error(`没有在 ${workflowsDir} 找到任何 workflow`)
+  process.exit(1)
+}
+
+const CONTAINER_IMAGE = /mcr\.microsoft\.com\/playwright:v(\d+\.\d+\.\d+)-/g
+const containerReferences = []
+
+for (const name of workflowFiles) {
+  const text = readFileSync(join(workflowsDir, name), 'utf8')
+  for (const match of text.matchAll(CONTAINER_IMAGE)) {
+    containerReferences.push({ file: name, version: match[1] })
+  }
+}
+
+// 找不到任何容器引用说明流水线漂了：Playwright 容器应当至少在一个 workflow 里出现。
+if (containerReferences.length === 0) {
+  console.error(
+    `没有任何 workflow 引用 mcr.microsoft.com/playwright:v<version>- 容器：` +
+      `流水线已不再用官方镜像，请同步更新本检查（#315）`,
+  )
+  process.exit(1)
+}
+
+const mismatched = containerReferences.filter((ref) => ref.version !== playwrightPkg)
+
+if (mismatched.length > 0) {
+  const detail = mismatched
+    .map((ref) => `.github/workflows/${ref.file} → v${ref.version}`)
+    .join('\n')
+  console.error(
+    `@playwright/test (${playwrightPkg}) 与 Playwright 容器 tag 不一致（#315）：\n${detail}`,
+  )
+  process.exit(1)
+}
+
 // ADR 0070：verify 与 verify:ci 只允许末位单测不同（本地不带覆盖率，CI 带），
 // 前置步骤必须逐字相同；否则以后只往一条链加检查，CI 与提交前门禁就会漂移。
 const verifyStatic = pkg.scripts?.['verify:static']
@@ -76,4 +138,7 @@ if (violations.length > 0) {
   process.exit(1)
 }
 
-console.log(`test tooling ok (vitest ${vitest})`)
+console.log(
+  `test tooling ok (vitest ${vitest}, @playwright/test ${playwrightPkg}, ` +
+    `playwright 容器 ${containerReferences.length} 处引用一致)`,
+)

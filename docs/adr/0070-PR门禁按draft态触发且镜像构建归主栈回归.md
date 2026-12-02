@@ -31,3 +31,9 @@
 - `npm run verify` 的本地语义不变（仍跑 `test:unit`，不带覆盖率）；`verify:ci` 只是 CI 组合，本地可手动跑。
 
 Related: #276、ADR 0030（测试常态化拓扑，本条只改 PR 触发与镜像归属）、`README.md`、`docs/agents/testing.md`。
+
+## 补充（#315）
+
+本条定的两点仍然有效：draft PR 不触发门禁、PR 不构建镜像。ADR 0077 在此基础上改了
+**PR 内部怎么执行**（后端合成单次 `mvn verify`、前端跑进官方 Playwright 容器）与
+**主栈回归怎么拆**（真栈 E2E + Chromium/WebKit 静态兼容三 job 并行，镜像由 Buildx 带 GHA 层缓存构建一次）。

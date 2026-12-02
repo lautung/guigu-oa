@@ -20,6 +20,9 @@
 
 - `./scripts/verify.sh`：客户端 `npm run verify` + 服务端 `mvn -pl lingshu-oa-server -am test`。
 - `./scripts/test-round.sh all`：五类测试一键复跑（按类子命令见 `--help`；方案与证据在 `docs/testing/`）。常态化拓扑见 ADR 0030：PR 轻量，push main 跑栈回归，每周跑安全，性能只在本地。
+- `./scripts/test-round.sh fast`：日常快速真栈验证（起栈可复用 + 单轮接口 + 功能，约 3–5 分钟），日常改动用它，不必跑 `all`。
+- `./scripts/test-round.sh compat-static`：只跑静态兼容矩阵（`build:prod` + `vite preview`，不依赖后端/数据库）；`COMPAT_PROJECTS` 可只跑指定 project（CI 按 Chromium/WebKit 拆分）。
+- 回归脚本的组合流程（`clean` / `ci-stack` / `all` / `fast`）整轮只构建一次镜像，后续 phase 复用；`SKIP_BUILD=1` 让脚本只 `up --no-build`（镜像由外部构建，如 CI 的 Buildx 阶段），`API_ROUNDS` 控制接口套件轮数（默认 2，CI 用 1）。
 
 服务端（`server/`）：
 
@@ -94,11 +97,14 @@
 ## CI 门禁
 
 - PR 一律 draft 创建：draft 期间的推送不触发 CI，`ready_for_review` 与转正后的 `synchronize` 才跑（ADR 0070）。本地 `verify.sh` 仍是提交前门禁。
-- PR job 内容：backend 跑 `mvn test` + `-DskipTests package`；frontend 跑 `verify:ci` + Chromium 两档 mock e2e + `build:prod`。镜像不在 PR 构建，push main 由 Regression 的 `ci-stack` 从源码构建。
+- PR job 内容：backend 跑一次 `mvn -B -ntp verify`（测试 + 聚合覆盖率 + boot jar 全在一条生命周期里）；frontend 在官方 Playwright 容器（`mcr.microsoft.com/playwright:v1.64.0-noble`）里跑 `verify:ci` + Chromium 两档 mock e2e + `build:prod`，不再单独装浏览器。镜像不在 PR 构建，push main 由 Regression 构建（ADR 0070、0077）。
 - 覆盖率与单测同一轮：`verify:ci` 末位是 `test:unit:coverage`，CI 的 summary 与 artifact 读这一轮的 `coverage/coverage-summary.json`，不再单独跑 `npm run coverage`。
+- `@playwright/test` 必须是精确版本，且与所有 workflow 里 `mcr.microsoft.com/playwright:v<X>-` 的 `<X>` 完全一致；`check:test-tooling` 遍历 `.github/workflows/*` 校验，零引用也算漂移（#315）。升级时三处 workflow 的 tag 要一起改。
 
 ## 主栈回归
 
+- `.github/workflows/regression.yml` 拆成三个并行 job（ADR 0077）：`stack-e2e`（Buildx 构建镜像 → `SKIP_BUILD=1 API_ROUNDS=1 ./scripts/test-round.sh ci-stack`）、`compat-chromium`（Playwright 容器 + `compat-static`，Chromium 三档）、`compat-webkit`（同左，WebKit 两档）。墙钟由 `stack-e2e` 决定。
+- `stack-e2e` 用 `docker/build-push-action` 构建并 `load` 镜像，tag 由 `COMPOSE_PROJECT_NAME=regression` 派生成 `<项目名>-<服务名>`；脚本内 `SKIP_BUILD=1` 走 `--no-build`，镜像缺失时直接报错，不会悄悄回退成源码构建。
 - `.github/workflows/regression.yml` 用 `concurrency: regression-${{ github.ref }}` + `cancel-in-progress: true`：后续 main push 会取消正在跑的前一个 Regression，状态是 `cancelled`，不是失败。
 - 合并 PR 后若还要继续直推 main：先等 merge commit 的 CI + Regression 绿，或事后对 merge SHA `gh run rerun <run-id>`；若接受后续 run 覆盖，在票/PR 里写清被取消的 run 与覆盖它的 run。
 
