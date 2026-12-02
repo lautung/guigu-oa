@@ -5,7 +5,7 @@
 缺陷修复闭环：[修复测试发现的全部缺陷并回归 #127](https://github.com/lautung/guigu-oa/issues/127)。
 记录规范：[确定测试数据、缺陷记录与报告规范 #122](https://github.com/lautung/guigu-oa/issues/122)。
 
-本文件定「测什么、怎么判」，不写执行结果；执行记录见 `docs/test/execution/`。
+本文件定「测什么、怎么判」，不写执行结果；逐轮执行记录只留 CI artifact。
 
 ## 1. 范围与依据
 
@@ -29,7 +29,7 @@
 |---|---|
 | 被测栈 | `docker compose up -d --build --wait`（`docs/development/compose-demo.md`） |
 | 入口 | `DEMO_ORIGIN` 默认 `http://localhost:9530`，API 经 `/dev-api`；匿名面 `API_ORIGIN` 默认 `http://localhost:8800` |
-| 快照 | `mysqldump --databases guigu-oa` + `process-definitions` 卷 + `minio-data` 卷 tar（沿用 #112） |
+| 快照 | `mysqldump --databases lingshu_oa` + `process-definitions` 卷 + `minio-data` 卷 tar（沿用 #112） |
 | 恢复 | `down --volumes --remove-orphans` → 起 `mysql`/`minio` → 导入 SQL 与卷 → `up -d --build --wait` |
 | 造数 | 全部经真实 API：临时用户、未发布模板、带附件审批、待绑定附件、过期上传凭证；不新增 Flyway 种子 |
 | 清理 | 临时用户用 `DELETE` 删除；审批与附件随快照恢复清空 |
@@ -177,10 +177,10 @@
 
 ```bash
 # 定向矩阵（--only 可选，族或具体用例 ID）
-node scripts/security-scan.mjs --out docs/test/evidence/<轮次>
+node scripts/security-scan.mjs --out docs/testing/evidence/<轮次>
 
 # ZAP 2.17.0 Core 被动 baseline（先解压到 /tmp/zap/ZAP_2.17.0）
-node scripts/zap-baseline.mjs --out docs/test/evidence/<轮次>
+node scripts/zap-baseline.mjs --out docs/testing/evidence/<轮次>
 
 # 存储型 XSS（真实浏览器）
 cd web && npm run test:security

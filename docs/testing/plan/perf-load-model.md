@@ -4,7 +4,7 @@
 执行票：[执行性能测试并留证 #124](https://github.com/lautung/guigu-oa/issues/124)。
 记录规范：[确定测试数据、缺陷记录与报告规范 #122](https://github.com/lautung/guigu-oa/issues/122)。
 
-本文件定「测什么、怎么判」，不写执行结果；执行记录见 `docs/test/execution/2026-10-30-perf-baseline.md`。
+本文件定「测什么、怎么判」，不写执行结果；逐轮执行记录只留 CI artifact。
 
 ## 1. 范围与工具
 
@@ -100,7 +100,7 @@
   processTypeAll 这类不碰被改路径的）会出现一致膨胀，此时跑一轮**同条件锚点**：旧 commit 的
   worktree + 同快照 + 单档 baseline。定性标准：回归必须在锚点复现（证明非环境），其余动作须与
   修复轮逐点重合（证明膨胀是环境的）；锚点单轮即可定性（膨胀幅度远超轮间噪声）。
-  实例见 `docs/test/execution/2026-11-01-perf-185-fix.md` §4（#185）。
+  实例见 `docs/testing/report.md` §7（#185）。
 
 ## 8. 已知限制
 

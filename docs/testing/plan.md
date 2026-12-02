@@ -1,8 +1,8 @@
-# 云尚办公生产加固测试方案
+# 灵枢办公生产加固测试方案
 
 - 来源：[把测试决策汇总成测试方案 #126](https://github.com/lautung/guigu-oa/issues/126)。
 - 定位：本 effort（[地图 #107](https://github.com/lautung/guigu-oa/issues/107)）的**总方案**，定「测什么、怎么判、怎么复跑」。
-  执行结果见 `docs/test/execution/`，结论与汇总见 `docs/test/report.md`（[#118](https://github.com/lautung/guigu-oa/issues/118)，待产出）。
+  结论与汇总见 [`report.md`](report.md)（[#118](https://github.com/lautung/guigu-oa/issues/118)）。
 - 依据决策：[#108](https://github.com/lautung/guigu-oa/issues/108)（目的与交付形态）、
   [#109](https://github.com/lautung/guigu-oa/issues/109)（资产盘点）、
   [#110](https://github.com/lautung/guigu-oa/issues/110)（接口与权限矩阵）、
@@ -25,8 +25,7 @@
 ### 1.1 目的
 
 **生产加固**：找出真实缺陷、性能瓶颈与安全漏洞，全部修复并回归，留下可复跑的测试资产与证据链
-（#108）。交付物 = 测试方案 + 可复跑资产 + 执行记录 + 缺陷/瓶颈/漏洞清单（含证据）+ 修复与回归记录。
-不是课程作业，也不是面试作品。
+（#108）。交付物 = 测试方案 + 可复跑资产 + 缺陷/瓶颈/漏洞清单（证据走 CI artifact）+ 修复与回归记录。
 
 ### 1.2 五类测试的深度与优先级
 
@@ -42,8 +41,8 @@
 
 ### 1.3 不在范围
 
-沿用地图的 Out of scope：公网/生产/他人系统的压测与渗透、重写现有测试体系、与本系统无关的其他课程系统、
-课程作业交付物（模板/评分点/Word 排版）、公网 demo 与真机/云真机验证、生产可观测性建设
+沿用地图的 Out of scope：公网/生产/他人系统的压测与渗透、重写现有测试体系、
+本系统之外的其他系统、交付物模板与排版、公网 demo 与真机/云真机验证、生产可观测性建设
 （Prometheus/APM/仪表盘/告警）。
 
 ## 2. 环境与基线
@@ -138,13 +137,10 @@
 
 ### 5.4 证据与记录
 
-- 一树三层：`docs/test/plan/`（测什么、怎么判）、`docs/test/execution/`（跑了什么、结果如何）、
-  `docs/test/evidence/`（小摘要与截图）、`docs/test/report.md`（结论）。
-- 执行记录一文件一轮，文件名 `<日期>-<类别>.md`（#122 原定 `execution/<类>.md`，落地时按日期分文件，
-  便于多轮留证）；内容写命令、环境 commit、结果摘要、证据链接、缺陷 issue 链接。
-- 入仓证据硬上限：单文件 ≤100KB、`evidence/` 整目录 ≤5MB；大件（完整 ZAP HTML、HAR、trace、视频、
-  全量截图）留本机或 CI artifact，路径与重跑命令写进执行记录。
-- 入仓证据必须脱敏：token/密码/密钥只留前缀，不贴可直接复用的攻击载荷。
+- 一树两层：`docs/testing/plan/`（测什么、怎么判）与 `docs/testing/report.md`（结论）。
+- 每轮原始证据（JUnit/JSON 报告、截图、慢日志、k6 汇总）只进 CI artifact 与本机临时目录，不入仓；
+  需要长期留存的结论摘要写进 `report.md`，路径与重跑命令写进 CI artifact 说明。
+- 证据必须脱敏：token/密码/密钥只留前缀，不贴可直接复用的攻击载荷。
 
 ## 6. 缺陷分级与账本
 
@@ -183,34 +179,30 @@
 
 | 目标 | 命令 | 前置 | 实测耗时 |
 |---|---|---|---|
-| 五类一键 | `./scripts/test-round.sh all` | 见脚本头部前置 | 见 `execution/2026-10-30-clean-rerun.md` |
+| 五类一键 | `./scripts/test-round.sh all` | 见脚本头部前置 | 见 CI artifact 与 §9 |
 | 客户端静态检查 + 单测 | `cd web && npm run verify` | `npm ci` | — |
 | 服务端测试 | `cd server && mvn -pl lingshu-oa-server -am test` | — | — |
 | 全仓检查 | `./scripts/verify.sh` | — | — |
 | 功能（真实栈） | `cd web && npm run test:e2e:stack` | 干净栈 | 57s（27 次运行） |
 | 接口（黑盒） | `DEMO_ORIGIN=http://localhost:9530 npm run test:api` | 干净栈 | 14–16s/轮 |
 | mock e2e 全矩阵 | `E2E_BASE_URL=http://127.0.0.1:9530 npm run test:e2e` | 栈 + 生产构建 | 51s（189 次运行） |
-| 安全定向 | `node scripts/security-scan.mjs --out docs/test/evidence/<轮次>` | 栈 + 快照 | ~6min |
-| ZAP 被动 | `node scripts/zap-baseline.mjs --out docs/test/evidence/<轮次>` | 栈 + ZAP 2.17.0 Core | — |
+| 安全定向 | `node scripts/security-scan.mjs --out $OUT/security` | 栈 + 快照 | ~6min |
+| ZAP 被动 | `node scripts/zap-baseline.mjs --out $OUT/security` | 栈 + ZAP 2.17.0 Core | — |
 | 存储型 XSS | `cd web && npm run test:security` | 栈 | — |
 | 性能整轮 | `./scripts/test-round.sh perf`（或逐档 `perf/ops/round.sh <name> <tier>`） | 造数 + 快照 | ~40min 全协议 |
 
 完整起栈与性能复跑细节见 `docs/development/compose-demo.md` 与 `perf/README.md`；
 每档取证必须在下一档 `restore.sh` 之前完成（`down -v` 会销毁慢日志与 GC 日志）。
 
-## 9. 已产出的执行记录（索引）
+## 9. 结果与证据去哪看
 
-结果摘要与结论见各执行记录与 `docs/test/report.md`（#118）；本方案不复制执行结果。
+逐轮执行记录与原始证据快照不再入仓（体量大、一次性、且随每轮漂移）；它们在每轮 CI 运行的
+artifact 里，并以 `report.md` 的结论摘要为准。本方案不复制执行结果。
 
-| 类别 | 基线 / 正式轮 | 修复 / 调优轮 |
-|---|---|---|
-| 功能 | `execution/2026-10-29-functional-stack-formal.md`（开发期自测见 `2026-10-29-functional-stack-devrun.md`） | — |
-| 接口 | `execution/2026-10-29-api.md` | `execution/2026-10-30-api-after-fix.md` |
-| 性能 | `execution/2026-10-30-perf-baseline.md` | `execution/2026-10-30-perf-fix-147.md` |
-| 安全 | `execution/2026-10-29-security-baseline.md`（56 条为当时口径，HDR 5 条修复后补入，现 61 条） | `evidence/2026-10-29-security-fix-*`（逐缺陷分项复跑）；61 条整轮 + ZAP 复跑见 `execution/2026-10-30-clean-rerun.md` |
-| 兼容性 | `execution/2026-10-29-compatibility.md` | — |
-| 干净环境复跑 | `execution/2026-10-30-clean-rerun.md`（五类按序 + 安全整轮 after-fix） | — |
-| 底座 | README「测试与覆盖率」 | — |
+- **结论与缺陷账本**：`report.md`（#118）。
+- **逐步复跑耗时**：`./scripts/test-round.sh` 每步打印并写入 `$OUT/timings.tsv`（`$OUT` 默认落
+  `docs/test-evidence/`，已被 `.gitignore` 覆盖，不入仓）。
+- **缺陷明细**：GitHub Issues（`bug` + `severity:Sx` 标签），一缺陷一 issue，关闭即 verified。
 
 ## 10. 已知局限与风险
 
@@ -227,8 +219,7 @@
 - **测试语料口径**：服务端 333 条是执行口径，源码口径与之相同；38 条从不编译/执行的 Activiti 7
   demo 已按 ADR 0030 删除，pom 里对应的两条排除一并移除。
 - **覆盖率只报告不卡红**：不设阈值，不影响构建结果。
-- **安全整轮 after-fix 已完成**：61 条定向 61/61、ZAP 0 High、存储型 XSS 3/3，
-  见 [`execution/2026-10-30-clean-rerun.md`](execution/2026-10-30-clean-rerun.md)（#119）。
+- **安全整轮 after-fix 已完成**：61 条定向 61/61、ZAP 0 High、存储型 XSS 3/3（#119）。
 - **性能回归下限**：正式口径仍是 259 req/s（#124）；#147 建议的 326 req/s 在 2026-10-30 午间窗口
   未复现（中位 319），跨窗口不可直接卡线，见 clean-rerun §6。
 

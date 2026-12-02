@@ -4,7 +4,7 @@
 执行票：[执行兼容性测试并留证 #117](https://github.com/lautung/guigu-oa/issues/117)。
 记录规范：[确定测试数据、缺陷记录与报告规范 #122](https://github.com/lautung/guigu-oa/issues/122)。
 
-本文件定「测什么、怎么判」，不写执行结果；执行记录见 `docs/test/execution/2026-10-29-compatibility.md`。
+本文件定「测什么、怎么判」，不写执行结果；逐轮执行记录只留 CI artifact。
 
 ## 1. 范围与依据
 
@@ -92,7 +92,7 @@ CI 目前仍只跑 `desktop-chromium` + `mobile-chromium`；矩阵是否每次 P
 ## 7. 证据约定
 
 - Playwright JSON/JUnit：`test-results/compatibility/`（本地，超 #122 单文件上限的 `report.json` 不入仓）；
-- 截图与控制台日志：小件入 `docs/test/evidence/<date>-compatibility/`（≤100KB/文件、≤5MB/目录），
+- 截图与控制台日志：截图与控制台日志留在本机或 CI artifact，不入仓，
   大件/完整报告留在 `test-results/`；
 - 失败用例保留 trace（`trace: retain-on-failure`），入口地址写入执行记录；
 - 缺陷一 issue，`severity:S1`–`S4` 标签，修复后 `defect:fixed`，closed = verified。

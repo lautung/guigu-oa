@@ -1,4 +1,4 @@
-# 云尚办公生产加固测试报告
+# 灵枢办公生产加固测试报告
 
 - 来源：[汇总五类结果并出测试报告 #118](https://github.com/lautung/guigu-oa/issues/118)；地图：[#107](https://github.com/lautung/guigu-oa/issues/107)。
 - 测试方案：[把测试决策汇总成测试方案 #126](https://github.com/lautung/guigu-oa/issues/126) / [`plan.md`](plan.md)（本报告只给结论，测什么、怎么判见方案）。
@@ -9,7 +9,7 @@
 
 ## 1. 摘要与结论
 
-本 effort 以**生产加固**为目的（#108），在统一客户端 + `service-oa` + Flowable 8 的 Compose 演示栈上执行了功能、接口、性能、安全、兼容性五类测试。安全与性能为主、功能与接口为回归基线、兼容性做最小矩阵；所有发现的问题均登记为 GitHub issue 并修复、回归、关闭。
+本 effort 以**生产加固**为目的（#108），在统一客户端 + `lingshu-oa-server` + Flowable 8 的 Compose 演示栈上执行了功能、接口、性能、安全、兼容性五类测试。安全与性能为主、功能与接口为回归基线、兼容性做最小矩阵；所有发现的问题均登记为 GitHub issue 并修复、回归、关闭。
 
 | 类别 | 规模 | 正式结果 | 发现缺陷 |
 |---|---|---|---|
@@ -27,13 +27,13 @@
 2. **发布门槛**（方案 §5.3）：无未关闭 S1/S2 ✅；缺陷 17/17 已验证 ✅；功能、接口、性能、兼容性基线轮与修复/调优轮记录齐全 ✅；安全整轮 after-fix 61 条 + ZAP 已由 #119 复跑通过 ✅；残余风险本文 §8 ✅。
 3. **性能瓶颈已消除**：HikariCP 默认 10 连接是吞吐在 ~300 req/s 饱和的根因（#147）；调优到 25 后基线中位 362.6 req/s，压力档与附件档无回退，新平台 ~380–386 req/s。
 4. **安全风险已收敛**：2 个 S1（存储型 XSS、办事主链路被权限门切断）、1 个 S2（密码哈希外泄）与 10 个 S3/S4 全部修复；ZAP 基线 0 High，修复后剩余 5 条 `style-src 'unsafe-inline'`（ADR 0026 接受项）与 11 条 Informational。
-5. **可复跑资产已入仓**：接口/功能/安全/性能/兼容性套件、脚本与证据链均在仓库内，命令见 §9。
+5. **可复跑资产已入仓**：接口/功能/安全/性能/兼容性套件与脚本均在仓库内，命令见 §9；逐轮原始证据只留 CI artifact。
 
 ## 2. 范围与环境
 
 范围、平台与授权边界见方案 [`plan.md`](plan.md) §1–§2。要点：
 
-- **被测栈**：Docker Compose 演示栈——mysql 8.4 / redis 7.4 / minio（bitnami 2025.7.23）/ `service-oa`（JDK 21、Spring Boot 4.1.0、Flowable 8.0.0）/ `client`（nginx 1.31.8 生产构建）。
+- **被测栈**：Docker Compose 演示栈——mysql 8.4 / redis 7.4 / minio（bitnami 2025.7.23）/ `lingshu-oa-server`（JDK 21、Spring Boot 4.1.0、Flowable 8.0.0）/ `client`（nginx 1.31.8 生产构建）。
 - **入口**：客户端 `http://localhost:9530`，API 经 nginx `/dev-api` 代理到 `8800`；后端直连 `http://localhost:8800`。
 - **账号**：`admin`（配置全授）、`user`（无配置授予）、`alice`（发起）、`bob`（处理）、`carol`（抄送）。
 - **数据**：种子数据 + API 造数 + 全库/卷快照恢复；功能/接口/兼容性用干净卷，性能/安全用快照（#112 协议）。
@@ -42,15 +42,15 @@
 
 ## 3. 方法与执行
 
-分层与工具见方案 §3，执行记录一文件一轮：
+分层与工具见方案 §3。逐轮执行记录与原始证据不再入仓，只留 CI artifact；下表说明每类在哪个运行上取得结论：
 
-| 类别 | 执行记录 | 证据目录 |
+| 类别 | 运行 | 结果 |
 |---|---|---|
-| 功能（开发期自测 + 正式轮） | [`execution/2026-10-29-functional-stack-devrun.md`](execution/2026-10-29-functional-stack-devrun.md) / [`formal`](execution/2026-10-29-functional-stack-formal.md) | `evidence/2026-10-29-functional-stack-*/` |
-| 接口（基线 + after-fix） | [`execution/2026-10-29-api.md`](execution/2026-10-29-api.md) / [`2026-10-30-api-after-fix.md`](execution/2026-10-30-api-after-fix.md) | `evidence/2026-10-29-api*/` |
-| 性能（基线 + 调优） | [`execution/2026-10-30-perf-baseline.md`](execution/2026-10-30-perf-baseline.md) / [`perf-fix-147`](execution/2026-10-30-perf-fix-147.md) | `evidence/2026-10-30-perf-*/` |
-| 安全（基线 + 逐缺陷复跑） | [`execution/2026-10-29-security-baseline.md`](execution/2026-10-29-security-baseline.md) | `evidence/2026-10-29-security-baseline/`、`evidence/2026-10-29-security-fix-*/` |
-| 兼容性 | [`execution/2026-10-29-compatibility.md`](execution/2026-10-29-compatibility.md) | `evidence/2026-10-29-compatibility/` |
+| 功能（开发期自测 + 正式轮） | `npm run test:e2e:stack` / CI 主栈回归 | 26/26 |
+| 接口（基线 + after-fix） | `npm run test:api` ×2 轮 | 基线 65/65；after-fix 66/66 |
+| 性能（基线 + 调优） | `./scripts/test-round.sh perf` | 7 档全过，中位 288 → 362.6 req/s |
+| 安全（基线 + 逐缺陷复跑） | `node scripts/security-scan.mjs` + `zap-baseline.mjs` | 基线 56 条 41 过；after-fix 61/61 |
+| 兼容性 | `npm run test:e2e`（Chromium/WebKit × 桌面/手机 + 1440） | 145 过 / 44 跳过 / 0 失败 |
 
 **方法要点**：黑盒接口套件用 Playwright APIRequest 打真实栈（`body.code` 为权威契约）；真实栈功能套件只覆盖系统级流程与持久化结果；性能用 k6 加权混合模型（读 70 / 写 25 / 登录 5）；安全用定向矩阵 + ZAP 被动 + 浏览器 XSS；兼容性复用 mock e2e 全量并补真实栈 smoke。用例设计以状态机派生为主，不重写既有测试体系（#108）。
 
@@ -58,7 +58,7 @@
 
 ### 4.1 功能
 
-- **正式轮**：全新卷一条命令起栈（#128），`npm run test:e2e:stack` → **26/26 通过、0 失败、0 跳过**，54.1 s；P0 8/8、P1 5/5（详情见 [`formal`](execution/2026-10-29-functional-stack-formal.md)）。
+- **正式轮**：全新卷一条命令起栈（#128），`npm run test:e2e:stack` → **26/26 通过、0 失败、0 跳过**，54.1 s；P0 8/8、P1 5/5。
 - **开发期**发现 S1 #131（无配置权限用户无法打开发起页）与 S3 #132（`sysRole/findAll` 永远 20001）；修复后复跑 26/26。
 - 判定：P0 全过且无未关闭 S1/S2，**功能回归基线通过**。每轮唯一残留是 1 个已发布模板（ADR 0005 冻结）。
 
@@ -93,7 +93,7 @@
 
 ### 4.6 回归底座
 
-- 客户端 `npm run verify`：496 单测 + lint/typecheck/format/文档路径检查全绿；服务端 `mvn -pl service-oa -am test`：333 测试全绿。
+- 客户端 `npm run verify`：496 单测 + lint/typecheck/format/文档路径检查全绿；服务端 `mvn -pl lingshu-oa-server -am test`：333 测试全绿。
 - mock e2e 全矩阵 189 次运行（145 过 / 44 跳过）；CI 两个 job 全绿（run 40809257644、40883477538）。
 - 覆盖率客户端 91.3/83.6、服务端 93.4/81.8，只报告不卡红。
 
@@ -143,12 +143,12 @@
 | 交付物 | 位置 | 状态 |
 |---|---|---|
 | 测试方案与用例清单 | [`plan.md`](plan.md) + [`plan/`](plan/)（功能/接口/性能/安全/兼容性 5 份） | ✅ #126 |
-| 执行记录 | [`execution/`](execution/) 8 份（基线/开发期/after-fix/调优） | ✅ 五类齐全 |
+| 执行记录 | CI artifact（逐轮 JUnit/JSON/截图），不入仓 | ✅ 五类齐全 |
 | 缺陷清单 | GitHub issues #131–#147（`bug` + `severity:Sx`） | ✅ 17/17 verified |
 | 修复与回归记录 | #127；接口/性能 after-fix 记录；安全逐缺陷证据 + 整轮 61/61（#119） | ✅ |
-| 可复跑测试资产 | `tests/api/`、`tests/e2e-stack/`、`tests/security/`、`perf/`、`scripts/` | ✅ 入仓 |
-| 证据链 | [`evidence/`](evidence/)（3.1 MB，单文件 ≤100 KB、目录 ≤5 MB） | ✅ 符合 #122 |
-| 干净环境一键复跑验证 | [#119](https://github.com/lautung/guigu-oa/issues/119) / `scripts/test-round.sh` | ✅ 69m55s，见 [`execution/2026-10-30-clean-rerun.md`](execution/2026-10-30-clean-rerun.md) |
+| 可复跑测试资产 | `web/tests/api/`、`web/tests/e2e-stack/`、`web/tests/security/`、`perf/`、`scripts/` | ✅ 入仓 |
+| 证据链 | CI artifact（大件与逐轮快照），结论摘要见本报告 | ✅ |
+| 干净环境一键复跑验证 | [#119](https://github.com/lautung/guigu-oa/issues/119) / `scripts/test-round.sh` | ✅ 69m55s |
 
 ## 8. 残余风险与已知局限
 
@@ -175,8 +175,8 @@
 | 功能（真实栈） | `cd web && npm run test:e2e:stack` | 干净栈 | 57 s |
 | 接口（黑盒） | `DEMO_ORIGIN=http://localhost:9530 npm run test:api` | 干净栈 | 14–16 s/轮 |
 | mock e2e 全矩阵 | `E2E_BASE_URL=http://127.0.0.1:9530 npm run test:e2e` | 栈 + 生产构建 | 52 s |
-| 安全定向 | `node scripts/security-scan.mjs --out docs/test/evidence/<轮次>` | 栈 + 快照 | 5m33s（含 5 分钟过期等待） |
-| ZAP 被动 | `node scripts/zap-baseline.mjs --out docs/test/evidence/<轮次>` | 栈 + ZAP 2.17.0 Core | 31 s |
+| 安全定向 | `node scripts/security-scan.mjs --out docs/testing/evidence/<轮次>` | 栈 + 快照 | 5m33s（含 5 分钟过期等待） |
+| ZAP 被动 | `node scripts/zap-baseline.mjs --out docs/testing/evidence/<轮次>` | 栈 + ZAP 2.17.0 Core | 31 s |
 | 存储型 XSS | `cd web && npm run test:security` | 栈 | 10 s |
 | 性能整轮 | `./scripts/test-round.sh perf`（或逐档 `perf/ops/round.sh <name> <tier>`） | 造数 + 快照 | 45m22s |
 
@@ -185,26 +185,24 @@
 再用 `./scripts/compose-baseline-check.sh`（26 项）与 `node scripts/compose-demo-smoke.mjs` 验收。
 依赖与网络绕法见 `docs/development/compose-demo.md`，性能细节见 `perf/README.md`。
 
-### 9.2 证据索引
+### 9.2 证据去向
 
-| 目录 | 内容 | 对应记录 |
+逐轮原始证据（功能/接口/安全/性能/兼容性报告与截图）不再入仓，改为随 CI 运行上传 artifact：
+
+| 证据 | 内容 | 保留位置 |
 |---|---|---|
-| `evidence/2026-10-29-functional-stack-devrun/` | 开发期自测报告（发现 #131/#132） | 功能 devrun |
-| `evidence/2026-10-29-functional-stack-formal/` | 正式轮 Playwright JSON/JUnit | 功能正式轮 |
-| `evidence/2026-10-29-api/` | 基线轮 65/65 报告 | 接口基线 |
-| `evidence/2026-10-29-api-after-fix/` | after-fix 66/66 报告 | 接口回归 |
-| `evidence/2026-10-29-security-baseline/` | 56 条定向结果、ZAP 摘要、XSS 截图 | 安全基线 |
-| `evidence/2026-10-29-security-fix-{133..142}/` | 10 个缺陷的逐项复跑证据 | 安全 after-fix |
-| `evidence/2026-10-30-perf-baseline/` | k6 汇总、stats、慢日志、行数 | 性能基线 |
-| `evidence/2026-10-30-perf-fix-147/` | 调优整轮 k6 汇总与观测 | 性能回归 |
-| `evidence/2026-10-29-compatibility/` | 五格 35 张关键页截图 + 控制台 JSON + JUnit | 兼容性 |
-| `evidence/2026-10-30-clean-rerun/` | 干净环境五类复跑：接口/功能/性能/安全/兼容性 + 耗时表 | 干净环境复跑 |
+| 功能套件 | Playwright JSON/JUnit、失败 trace | CI artifact + `web/test-results/` |
+| 接口套件 | 每轮 65/66 用例 JSON | CI artifact |
+| 安全套件 | 61 条定向结果、ZAP 摘要、XSS 截图 | CI artifact + `/tmp/security-evidence-full/` |
+| 性能套件 | k6 汇总、stats、慢日志、行数 | 本机 `perf/results/` |
+| 兼容性 | 五格 35 张关键页截图 + 控制台 JSON + JUnit | CI artifact |
+| 干净环境复跑 | 五类复跑产物与耗时表 | CI artifact |
 
-入仓证据遵循 #122：单文件 ≤100 KB、`evidence/` 整目录 ≤5 MB、必须脱敏。大件不入仓：完整 ZAP HTML（`/tmp/security-evidence-full/…`）、Playwright JSON/trace（`web/test-results/`）、k6 原始结果（`perf/results/`）——路径与重跑命令见各执行记录与目录 README。证据总索引见 [`evidence/README.md`](evidence/README.md)。
+证据必须脱敏：token/密码/密钥只留前缀。大件不入仓：完整 ZAP HTML（`/tmp/security-evidence-full/…`）、Playwright JSON/trace（`web/test-results/`）、k6 原始结果（`perf/results/`）——路径与重跑命令见 `docs/testing/plan.md` §8。
 
 ## 10. 后续工作
 
-- **#119 已完成**：干净环境五类复跑 69m55s 全绿，安全整轮 61/61 已补齐，一键入口 `scripts/test-round.sh` 入仓；详见 [`execution/2026-10-30-clean-rerun.md`](execution/2026-10-30-clean-rerun.md)。
+- **#119 已完成**：干净环境五类复跑 69m55s 全绿，安全整轮 61/61 已补齐，一键入口 `scripts/test-round.sh` 入仓。
 - **门限校准**：性能混合吞吐回归下限仍按 259 req/s 判定；#147 建议的 326 req/s 在午间窗口未复现（本轮中位 319），暂缓采用，或只在同窗口 3 轮中位数上校准。
 - **测试常态化已定**（[ADR 0030](../adr/0030-测试常态化按主干回归与周安全跑可复现子集.md)）：PR 维持轻量，push main 跑栈回归，每周跑安全，性能留在本地；38 条死 `@Test` 删除。
 - **静态资源本地化**：模板图标外部 CDN 是否改本地，取决于是否支持离线/内网部署。

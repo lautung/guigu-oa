@@ -45,5 +45,5 @@
 ## 证据与记录约定（#122）
 
 - 每轮产出 Playwright JSON/JUnit 报告（`tests/e2e-stack/test-results/e2e-stack/`），小摘要与报告副本入
-  `docs/test/execution/` 与 `docs/test/evidence/`；失败用例保留 trace（不入仓，超限走本机）。
+  原始证据只留 CI artifact 与本机 `docs/testing/evidence/`（已 gitignore）；失败用例保留 trace（不入仓，超限走本机）。
 - 缺陷一 issue，`severity:S1`–`S4` 标签，修复后 `defect:fixed`，closed = verified。

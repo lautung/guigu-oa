@@ -3,7 +3,7 @@
 来源：[确定接口测试的工具与用例来源 #120](https://github.com/lautung/guigu-oa/issues/120) 的 resolution。
 执行票：[执行接口测试并留证 #123](https://github.com/lautung/guigu-oa/issues/123)。
 记录规范：[确定测试数据、缺陷记录与报告规范 #122](https://github.com/lautung/guigu-oa/issues/122)。
-执行记录：`docs/test/execution/2026-10-29-api.md`（基线轮）、`docs/test/execution/2026-10-30-api-after-fix.md`（after-fix 轮）。
+逐轮执行记录只留 CI artifact，结论摘要见 `docs/testing/report.md`。
 
 本文件定「测什么、怎么判」，不写执行结果。期望值按**修复后的最终契约**书写；基线轮曾断言的缺陷行为
 （#134/#137/#138/#143/#144/#145/#146）已在 after-fix 轮翻红转绿。
