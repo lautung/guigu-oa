@@ -23,7 +23,7 @@ const wantBackend = !explicitScope || args.has('--backend') || args.has('--serve
 const frontendReport = join(root, 'web/coverage/coverage-summary.json')
 const backendReport = join(
   root,
-  'server/lautung-oa-parent/lautung-oa-coverage-report/target/site/jacoco-aggregate/jacoco.csv',
+  'server/lingshu-oa-coverage-report/target/site/jacoco-aggregate/jacoco.csv',
 )
 
 function percent(covered, total) {

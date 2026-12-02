@@ -11,11 +11,11 @@ echo ">> down --volumes --remove-orphans"
 docker compose down --volumes --remove-orphans
 
 echo ">> 恢复卷"
-docker volume create guigu-oa_process-definitions > /dev/null
-docker volume create guigu-oa_minio-data > /dev/null
-docker run --rm -v guigu-oa_process-definitions:/dst -v "$PWD/$SNAP":/src:ro nginx:alpine \
+docker volume create lingshu-oa_process-definitions > /dev/null
+docker volume create lingshu-oa_minio-data > /dev/null
+docker run --rm -v lingshu-oa_process-definitions:/dst -v "$PWD/$SNAP":/src:ro nginx:alpine \
   sh -c 'tar xzf /src/process-definitions.tgz -C /dst'
-docker run --rm -v guigu-oa_minio-data:/dst -v "$PWD/$SNAP":/src:ro nginx:alpine \
+docker run --rm -v lingshu-oa_minio-data:/dst -v "$PWD/$SNAP":/src:ro nginx:alpine \
   sh -c 'tar xzf /src/minio-data.tgz -C /dst'
 
 echo ">> 起 mysql 并导入快照"

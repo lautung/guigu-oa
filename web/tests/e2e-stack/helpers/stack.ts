@@ -26,9 +26,9 @@ export function marker(tag: string): string {
 const COMPOSE_DIR =
   process.env.STACK_COMPOSE_DIR ?? fileURLToPath(new URL('../../../../', import.meta.url))
 
-/** 控制演示栈里的 lautung-oa-server（P0-8 冻结服务制造「发起结果不明」）。 */
+/** 控制演示栈里的 lingshu-oa-server（P0-8 冻结服务制造「发起结果不明」）。 */
 export function composeService(action: 'pause' | 'unpause'): void {
-  execFileSync('docker', ['compose', action, 'lautung-oa-server'], {
+  execFileSync('docker', ['compose', action, 'lingshu-oa-server'], {
     cwd: COMPOSE_DIR,
     stdio: 'pipe',
     timeout: 60_000,
@@ -116,7 +116,7 @@ export function bpmnXml(processKey: string): string {
 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
              xmlns:flowable="http://flowable.org/bpmn"
-             targetNamespace="http://guigu-oa.com/stack">
+             targetNamespace="https://lautung.dev/lingshu-oa/stack">
   <process id="${processKey}" name="栈测试流程" isExecutable="true">
     <startEvent id="start" />
     <userTask id="review" name="复核" flowable:assignee="bob" />

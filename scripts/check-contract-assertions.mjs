@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
  */
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const serverJava = join(root, 'server/lautung-oa-parent')
+const serverJava = join(root, 'server')
 const errors = []
 
 function walk(dir, filter, out = []) {
@@ -127,7 +127,7 @@ for (const path of walk(serverJava, (p) => p.endsWith('.java') && p.includes('/s
 
 // 规则 2：控制器不得把 MyBatis 实体当请求体。
 const entityNames = new Set()
-for (const path of walk(join(serverJava, 'lautung-oa-model/src/main/java'), (p) => p.endsWith('.java'))) {
+for (const path of walk(join(serverJava, 'lingshu-oa-model/src/main/java'), (p) => p.endsWith('.java'))) {
   const source = readFileSync(path, 'utf8')
   if (!source.includes('@TableName(')) continue
   const declaration = source.match(/public class (\w+)/)
@@ -149,7 +149,7 @@ for (const path of walk(serverJava, (p) => p.endsWith('.java') && p.includes('/s
 }
 
 // 规则 3：Save 请求体不含 id。
-for (const path of walk(join(serverJava, 'lautung-oa-model/src/main/java'), (p) => p.endsWith('SaveRequest.java'))) {
+for (const path of walk(join(serverJava, 'lingshu-oa-model/src/main/java'), (p) => p.endsWith('SaveRequest.java'))) {
   const source = readFileSync(path, 'utf8')
   const lineStarts = lineStartsOf(source)
   const declaration = /private\s+[\w<>,.\s]+\s+id\s*;/.exec(source)
