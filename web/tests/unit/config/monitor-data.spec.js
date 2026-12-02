@@ -5,14 +5,14 @@ import { dataMetricsRequest, formatEpochMs, presentMonitorData } from '@/config/
 const entries = [
   {
     timestamp: 1730000000000,
-    statementId: 'com.lautung.oa.mapper.SysUserMapper.selectPage',
+    statementId: 'com.lautung.lingshu.oa.mapper.SysUserMapper.selectPage',
     elapsedMs: 1523,
     rows: 120,
     sql: 'SELECT * FROM sys_user WHERE dept_id = 100 ORDER BY id DESC LIMIT 10',
   },
   {
     timestamp: 1729990000000,
-    statementId: 'com.lautung.oa.mapper.OaProcessMapper.selectPending',
+    statementId: 'com.lautung.lingshu.oa.mapper.OaProcessMapper.selectPending',
     elapsedMs: 2048,
     rows: 0,
     sql: 'SELECT id FROM oa_process WHERE status = 1 AND assignee = ? ORDER BY create_time DESC'.padEnd(
@@ -51,7 +51,7 @@ describe('慢 SQL 环投影', () => {
 
     expect(first.time).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/)
     expect(first.time).toBe(formatEpochMs(1730000000000))
-    expect(first.statementId).toBe('com.lautung.oa.mapper.SysUserMapper.selectPage')
+    expect(first.statementId).toBe('com.lautung.lingshu.oa.mapper.SysUserMapper.selectPage')
     expect(first.elapsed).toBe('1523 ms')
     expect(first.rowsText).toBe('120')
     expect(first.sql).toBe(entries[0].sql)
@@ -137,7 +137,7 @@ describe('数据监控读请求形状', () => {
 
 const statistics = [
   {
-    statementId: 'com.lautung.oa.mapper.SysUserMapper.selectPage',
+    statementId: 'com.lautung.lingshu.oa.mapper.SysUserMapper.selectPage',
     count: 3,
     avgElapsedMs: 200.4,
     maxElapsedMs: 300,
@@ -195,7 +195,7 @@ describe('SQL 统计段投影', () => {
     expect(view.sqlStatistics.rows).toHaveLength(2)
 
     const [first, second] = view.sqlStatistics.rows
-    expect(first.statementId).toBe('com.lautung.oa.mapper.SysUserMapper.selectPage')
+    expect(first.statementId).toBe('com.lautung.lingshu.oa.mapper.SysUserMapper.selectPage')
     expect(first.countText).toBe('3')
     expect(first.avgText).toBe('200.4 ms')
     expect(first.maxText).toBe('300 ms')

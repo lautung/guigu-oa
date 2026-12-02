@@ -1422,14 +1422,14 @@ defineCase({
     const controller = fs.readFileSync(
       path.join(
         REPO_ROOT,
-        'server/lingshu-oa-process/src/main/java/com/lautung/oa/process/controller/OaProcessTemplateController.java',
+        'server/lingshu-oa-process/src/main/java/com/lautung/lingshu/oa/process/controller/OaProcessTemplateController.java',
       ),
       'utf8',
     )
     const sysUserController = fs.readFileSync(
       path.join(
         REPO_ROOT,
-        'server/lingshu-oa-auth/src/main/java/com/lautung/oa/auth/controller/SysUserController.java',
+        'server/lingshu-oa-auth/src/main/java/com/lautung/lingshu/oa/auth/controller/SysUserController.java',
       ),
       'utf8',
     )
