@@ -79,7 +79,8 @@
 - 加索引后必须用实发 SQL 验证执行计划：「索引建了 ≠ 优化器会用」——MySQL 8.4 在 join 上下文按 ref 成本取舍（差 0.45 即反转，`ANALYZE TABLE` 与显式 DESC 索引都救不回），优化器不认排序收益时 mapper 条件 hint 是合法兜底（#185）。实发 SQL 抓取与 EXPLAIN 配方见 `perf/README.md`「SQL 取证纪律」。
 - 单类/多类：`mvn -pl lingshu-oa-server -am test -Dtest=A,B -Dsurefire.failIfNoSpecifiedTests=false`；漏掉最后一个参数会因上游模块没有匹配用例而整轮失败。
 - 只跑单模块（不带 `-am`）会因兄弟模块 SNAPSHOT 没进本地仓库而失败（`Could not find artifact ...lingshu-oa-common:1.0-SNAPSHOT`）。这时 `mvn -pl lingshu-oa-common,lingshu-oa-framework install -DskipTests` 先装上游；**但 `install` 会把当前分支的构建写进 `~/.m2`**，验证完升级票（如 #331 的 Boot 4.2）后要清掉 `~/.m2/repository/com/lautung/lingshu/`，否则 main 上脱离 reactor 的构建会拿到别的依赖版本的 jar。单纯要看编译/跑单测优先用 `-am`，避免污染。
-- 合同测试里排除「框架自带实现」时按**包前缀**过滤（如 `name.startsWith("org.springframework.")`），不要 `instanceof` 钉具体类：Spring 7.1 删掉 `HandlerMappingIntrospector` 时，钉类名的排除会编译红——运气好；若哪天写成运行时反射/`isAssignableFrom`，就会静默失效、断言退化成恒绿（#331 实例，`CorsContractTest`）。
+- 断言「某个类型的 bean 一个都不该有」时，**不要**按包名前缀豁免框架实现（如 `name.startsWith("org.springframework.")`）：应用自己注册 `@Bean CorsConfigurationSource → UrlBasedCorsConfigurationSource` 时，那个类也在 `org.springframework.web.cors` 下，前缀豁免会静默放过它、让断言退化成恒绿（#331 实测：注入标准写法后 filter 后列表仍为空）。正确做法是**零豁免断言空**，并补一条反证用例喂进框架自己的实现、确认检测逻辑报得出来；若未来框架确实重新注册了自带 bean，让断言变红、由人判断一次，失败关闭好过失败放行。
+- 合同测试里钉框架类名会随框架版本失效：Spring 7.1 删掉 `HandlerMappingIntrospector` 时，`instanceof` 钉类名的排除会编译红——运气好；写成运行时反射/`isAssignableFrom` 就会静默失效。所以优先用上面那条「零豁免 + 反证」，而不是换成另一种形式的豁免。
 - 收紧入参规则（新增 `@Valid`/约束）时，grep `tests/api` 与 `tests/e2e-stack` 的负例载荷：仍返回 201 不代表走到了命名分支，必要时用 `expectCodeAndMessage` 钉住稳定消息片段。
 - 服务端合同测试同样受这条约束，且由 `npm run check:contracts`（`scripts/check-contract-assertions.mjs`）强制：断言 201 的用例必须同链钉 `$.message`；同一检查还禁止控制器把 MyBatis 实体当 `@RequestBody`、禁止 `*SaveRequest` 声明 `id`。205 不要求钉消息——它的文案由两个 producer 统一为「没有操作权限」，码加上 `status().isOk()` 已能指认分支。
 
@@ -102,7 +103,9 @@
 - PR job 内容：backend 跑一次 `mvn -B -ntp verify`（测试 + 聚合覆盖率 + boot jar 全在一条生命周期里）；frontend 在官方 Playwright 容器（`mcr.microsoft.com/playwright:v1.64.0-noble`）里跑 `verify:ci` + Chromium 两档 mock e2e + `build:prod`，不再单独装浏览器。镜像不在 PR 构建，push main 由 Regression 构建（ADR 0070、0077）。
 - 覆盖率与单测同一轮：`verify:ci` 末位是 `test:unit:coverage`，CI 的 summary 与 artifact 读这一轮的 `coverage/coverage-summary.json`，不再单独跑 `npm run coverage`。
 - `@playwright/test` 必须是精确版本，且与所有 workflow 里 `mcr.microsoft.com/playwright:v<X>-` 的 `<X>` 完全一致；`check:test-tooling` 遍历 `.github/workflows/*` 校验，零引用也算漂移（#315）。升级时三处 workflow 的 tag 要一起改。
-- Node 版本三处必须一致：`web/package.json` 的 `engines.node`、各 workflow 的 `node-version`、`web/Dockerfile` 的 `FROM node:<major>.<minor>`（Dockerfile 只比到 minor，官方镜像不发带 patch 的 tag）。没有 `engine-strict` 时 npm 只发 `EBADENGINE` 警告，所以「只改一处」会静默分叉并在 #326 那样照样全绿；`check:test-tooling` 拦这一条，自测注入点在 `scripts/self-test-checks.mjs`。
+- Node 版本三处必须一致：`web/package.json` 的 `engines.node`、各 workflow 的 `node-version`、`web/Dockerfile` 的 `FROM node:<major>.<minor>`（Dockerfile 只比到 minor，官方镜像不发带 patch 的 tag）。没有 `engine-strict` 时 npm 只发 `EBADENGINE` 警告，所以「只改一处」会静默分叉并在 #326 那样照样全绿；`check:test-tooling` 拦这一条，自测注入点在 `scripts/self-test-checks.mjs`。当前基线是 Node 22.23.5；`jsdom@31` / `vitest@5` / `chokidar@6` 等依赖的 `engines` 下限是 `^22.22.2`，低于它会刷 `EBADENGINE`，所以升依赖前先确认基线够高。
+- JDK 主版本四处必须一致：`server/pom.xml` 的 `<java.version>` 与 `<maven.compiler.release>`（这两者也要彼此一致）、各 workflow 的 `java-version`、后端 Dockerfile 的**构建阶段**（`maven:<ver>-eclipse-temurin-<jdk>`）与**运行阶段**（`eclipse-temurin:<jdk>-...`）。`ci.yml` 不构建镜像，所以 #327 把构建升到 JDK 27、运行升到已 EOL 的 JDK 24 时 CI 照样全绿——`check:test-tooling` 同样拦这一条，逻辑比对到主版本（镜像 tag 的补丁号各自独立演进，钉死会每轮误报）。
+- 依赖升级 PR 的假绿有两个来源，都要先核再合：一是 `ci.yml` 不构建任何 Docker 镜像，Dockerfile 类 PR 的绿灯完全没验证新镜像；二是没有 `engine-strict`，跨 Node 决赛的 `EBADENGINE` 只是警告。`dependabot.yml` 已对 `node` / `maven` / `eclipse-temurin` 的 `semver-major` 加 `ignore`，大版本跳升改为人工成组发起。
 - 读失败日志：`gh run view <run-id> --log-failed` 在 run 未结束时只回 `still in progress`；改走 job 日志时要带 `--allow-escape-sequences` 再去 ANSI，否则 gh 直接拒绝输出：
   ```sh
   gh api --allow-escape-sequences repos/<owner>/<repo>/actions/jobs/<job-id>/logs \
