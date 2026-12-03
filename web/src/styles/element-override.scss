@@ -1,0 +1,122 @@
+/* Element Plus 精密协同风全局覆写（ADR 0078） */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  background-color: var(--ls-canvas);
+  color: var(--ls-text-primary);
+  font-family: var(--ls-font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 卡片：1px 微边框取代厚阴影 */
+.el-card {
+  --el-card-border-color: var(--ls-border);
+  --el-card-border-radius: var(--ls-radius-md);
+  --el-card-bg-color: var(--ls-surface);
+  border: 1px solid var(--ls-border) !important;
+  box-shadow: var(--ls-shadow-xs) !important;
+}
+
+.el-card__header {
+  border-bottom-color: var(--ls-border-subtle) !important;
+  font-weight: 600;
+}
+
+/* 表格：浅底表头、等宽数字、干净横线 */
+.el-table {
+  --el-table-border-color: var(--ls-border-subtle);
+  --el-table-header-bg-color: var(--ls-surface-subtle);
+  --el-table-header-text-color: var(--ls-text-secondary);
+  --el-table-row-hover-bg-color: var(--ls-surface-hover);
+  font-variant-numeric: tabular-nums;
+  border-radius: var(--ls-radius-md);
+}
+
+.el-table th.el-table__cell {
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.01em;
+}
+
+/* 按钮与表单控件 */
+.el-button {
+  font-weight: 500;
+  border-radius: var(--ls-radius-sm);
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.el-button--primary {
+  box-shadow: 0 1px 2px rgba(79, 70, 229, 0.2);
+}
+
+.el-input__wrapper,
+.el-textarea__inner,
+.el-select__wrapper {
+  border-radius: var(--ls-radius-sm);
+  box-shadow: 0 0 0 1px var(--ls-border) inset !important;
+  transition: box-shadow 0.14s ease;
+}
+
+.el-input__wrapper.is-focus,
+.el-textarea__inner:focus,
+.el-select__wrapper.is-focused {
+  box-shadow:
+    0 0 0 1px var(--ls-primary) inset,
+    0 0 0 3px var(--ls-primary-ring) !important;
+}
+
+/* 状态徽章 */
+.el-tag {
+  border-radius: var(--ls-radius-pill);
+  font-weight: 500;
+}
+
+/* 弹窗、抽屉与弹层 */
+.el-dialog {
+  border-radius: var(--ls-radius-lg) !important;
+  border: 1px solid var(--ls-border);
+  box-shadow: var(--ls-shadow-md) !important;
+}
+
+.el-dialog__header {
+  border-bottom: 1px solid var(--ls-border-subtle);
+  margin-right: 0;
+  padding-bottom: 14px;
+}
+
+.el-drawer {
+  border-left: 1px solid var(--ls-border);
+}
+
+.el-drawer__header {
+  margin-bottom: 0;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--ls-border-subtle);
+}
+
+.el-popover.el-popper,
+.el-dropdown__popper.el-popper {
+  border-radius: var(--ls-radius-md) !important;
+  border-color: var(--ls-border) !important;
+  box-shadow: var(--ls-shadow-md) !important;
+}
+
+/* NProgress 品牌进度条 */
+#nprogress .bar {
+  background: var(--ls-primary) !important;
+  height: 2px !important;
+}

@@ -480,7 +480,7 @@ test('普通离开可取消，缩到手机不强制离开', async ({ page }) => 
   await page.goto('/system/processSet/templateSet?id=97')
   await page.getByLabel('审批名称', { exact: true }).fill('尚未保存的编辑')
 
-  const work = page.locator('.top-nav-item', { hasText: '办事' })
+  const work = page.locator('.rail-nav-item', { hasText: '办事' })
   await work.click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.getByRole('button', { name: '继续编辑', exact: true }).click()

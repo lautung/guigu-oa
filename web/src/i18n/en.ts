@@ -60,6 +60,23 @@ const en = {
       noMatch: 'No matching page',
       hint: 'Type a page title or breadcrumb',
     },
+    commandPalette: {
+      trigger: 'Search or run a command',
+      aria: 'Command palette',
+      recentGroup: 'Recent',
+      actionGroup: 'Quick actions',
+      pageGroup: 'Pages',
+      footerHint: '↑↓ to select · Enter to open · Esc to close',
+      actions: {
+        startApproval: 'Start an approval',
+        openPending: 'Open pending items',
+        myAttendance: 'Clock in today',
+        toggleTheme: 'Toggle light / dark',
+        toggleLocale: 'Switch language',
+        openProfile: 'Profile',
+        lockScreen: 'Lock screen',
+      },
+    },
     notice: {
       aria: 'Notices',
       empty: 'No unread notices',

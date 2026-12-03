@@ -9,7 +9,7 @@ import { uiLoginExpectWork } from './helpers/ui'
 test('菜单搜索打开全部公告并落到真实页面', async ({ page }) => {
   await uiLoginExpectWork(page, 'user')
 
-  await page.locator('.menu-search-trigger').click()
+  await page.locator('.command-trigger').click()
   const input = page.locator('.menu-search-input')
   await expect(input).toBeVisible()
 

@@ -1,0 +1,180 @@
+:root {
+  color-scheme: light;
+
+  /* 灵枢办公 Crisp Slate & Indigo 设计令牌（ADR 0078） */
+  --ls-font-sans:
+    'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --ls-font-mono:
+    'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* 表面与画布 */
+  --ls-canvas: #f8fafc;
+  --ls-surface: #ffffff;
+  --ls-surface-subtle: #f1f5f9;
+  --ls-surface-hover: #f8fafc;
+  --ls-header-bg: rgba(255, 255, 255, 0.88);
+  --ls-backdrop: rgba(15, 23, 42, 0.42);
+
+  /* 边线与阴影 */
+  --ls-border: #e2e8f0;
+  --ls-border-subtle: #eef2f7;
+  --ls-border-strong: #cbd5e1;
+  --ls-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --ls-shadow-sm: 0 2px 8px -2px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --ls-shadow-md: 0 10px 28px -8px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+  --ls-shadow-spotlight: 0 24px 60px -12px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(15, 23, 42, 0.06);
+
+  /* 文本层级 */
+  --ls-text-primary: #0f172a;
+  --ls-text-secondary: #475569;
+  --ls-text-muted: #64748b;
+  --ls-text-subtle: #94a3b8;
+
+  /* 品牌主色（Indigo / Cobalt） */
+  --ls-primary: #4f46e5;
+  --ls-primary-hover: #4338ca;
+  --ls-primary-active: #3730a3;
+  --ls-primary-tint: #eef2ff;
+  --ls-primary-border: #c7d2fe;
+  --ls-primary-ring: rgba(79, 70, 229, 0.16);
+
+  /* 左侧深石板一级导航轨 */
+  --ls-rail-bg: #0f172a;
+  --ls-rail-border: rgba(255, 255, 255, 0.08);
+  --ls-rail-text: #cbd5e1;
+  --ls-rail-muted: #94a3b8;
+  --ls-rail-hover-bg: rgba(255, 255, 255, 0.08);
+  --ls-rail-active-bg: #4f46e5;
+  --ls-rail-active-text: #ffffff;
+
+  /* 语义色 */
+  --ls-success: #10b981;
+  --ls-success-tint: #ecfdf5;
+  --ls-warning: #f59e0b;
+  --ls-warning-tint: #fffbeb;
+  --ls-danger: #ef4444;
+  --ls-danger-tint: #fef2f2;
+  --ls-info: #0ea5e9;
+  --ls-info-tint: #f0f9ff;
+
+  /* 几何圆角与尺寸 */
+  --ls-radius-sm: 6px;
+  --ls-radius-md: 8px;
+  --ls-radius-lg: 12px;
+  --ls-radius-pill: 9999px;
+
+  --ls-rail-width: 68px;
+  --ls-sidebar-width: 216px;
+  --ls-sidebar-collapsed-width: 56px;
+  --ls-header-height: 48px;
+
+  /* 映射 Element Plus 亮色主题变量 */
+  --el-font-family: var(--ls-font-sans);
+  --el-color-primary: #4f46e5;
+  --el-color-primary-light-3: #7c75ec;
+  --el-color-primary-light-5: #a5a1f2;
+  --el-color-primary-light-7: #c7c4f7;
+  --el-color-primary-light-8: #dcdafa;
+  --el-color-primary-light-9: #eef2ff;
+  --el-color-primary-dark-2: #4338ca;
+
+  --el-color-success: #10b981;
+  --el-color-warning: #f59e0b;
+  --el-color-danger: #ef4444;
+  --el-color-info: #64748b;
+
+  --el-bg-color: var(--ls-surface);
+  --el-bg-color-page: var(--ls-canvas);
+  --el-bg-color-overlay: var(--ls-surface);
+  --el-fill-color-blank: var(--ls-surface);
+  --el-fill-color-light: var(--ls-surface-subtle);
+  --el-fill-color-lighter: #f8fafc;
+  --el-fill-color: #e2e8f0;
+
+  --el-text-color-primary: var(--ls-text-primary);
+  --el-text-color-regular: var(--ls-text-secondary);
+  --el-text-color-secondary: var(--ls-text-muted);
+  --el-text-color-placeholder: var(--ls-text-subtle);
+
+  --el-border-color: var(--ls-border);
+  --el-border-color-light: var(--ls-border);
+  --el-border-color-lighter: var(--ls-border-subtle);
+  --el-border-color-extra-light: #f1f5f9;
+
+  --el-border-radius-base: 6px;
+  --el-border-radius-small: 4px;
+  --el-border-radius-round: 9999px;
+  --el-box-shadow-light: var(--ls-shadow-sm);
+  --el-box-shadow: var(--ls-shadow-md);
+}
+
+html.dark {
+  color-scheme: dark;
+
+  --ls-canvas: #0b1120;
+  --ls-surface: #111827;
+  --ls-surface-subtle: #1e293b;
+  --ls-surface-hover: #1a2436;
+  --ls-header-bg: rgba(17, 24, 39, 0.88);
+  --ls-backdrop: rgba(2, 6, 23, 0.65);
+
+  --ls-border: rgba(255, 255, 255, 0.08);
+  --ls-border-subtle: rgba(255, 255, 255, 0.05);
+  --ls-border-strong: rgba(255, 255, 255, 0.16);
+  --ls-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --ls-shadow-sm: 0 2px 10px -2px rgba(0, 0, 0, 0.35);
+  --ls-shadow-md: 0 12px 32px -8px rgba(0, 0, 0, 0.5);
+  --ls-shadow-spotlight: 0 24px 64px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.12);
+
+  --ls-text-primary: #f8fafc;
+  --ls-text-secondary: #cbd5e1;
+  --ls-text-muted: #94a3b8;
+  --ls-text-subtle: #64748b;
+
+  --ls-primary: #6366f1;
+  --ls-primary-hover: #818cf8;
+  --ls-primary-active: #4f46e5;
+  --ls-primary-tint: rgba(99, 102, 241, 0.16);
+  --ls-primary-border: rgba(99, 102, 241, 0.36);
+  --ls-primary-ring: rgba(99, 102, 241, 0.24);
+
+  --ls-rail-bg: #060913;
+  --ls-rail-border: rgba(255, 255, 255, 0.07);
+  --ls-rail-text: #cbd5e1;
+  --ls-rail-muted: #64748b;
+  --ls-rail-hover-bg: rgba(255, 255, 255, 0.07);
+  --ls-rail-active-bg: #6366f1;
+  --ls-rail-active-text: #ffffff;
+
+  --ls-success-tint: rgba(16, 185, 129, 0.15);
+  --ls-warning-tint: rgba(245, 158, 11, 0.15);
+  --ls-danger-tint: rgba(239, 68, 68, 0.15);
+  --ls-info-tint: rgba(14, 165, 233, 0.15);
+
+  --el-color-primary: #6366f1;
+  --el-color-primary-light-3: #818cf8;
+  --el-color-primary-light-5: #a5b4fc;
+  --el-color-primary-light-7: #4338ca;
+  --el-color-primary-light-8: #3730a3;
+  --el-color-primary-light-9: rgba(99, 102, 241, 0.16);
+  --el-color-primary-dark-2: #4f46e5;
+
+  --el-bg-color: var(--ls-surface);
+  --el-bg-color-page: var(--ls-canvas);
+  --el-bg-color-overlay: #161f31;
+  --el-fill-color-blank: var(--ls-surface);
+  --el-fill-color-light: var(--ls-surface-subtle);
+  --el-fill-color-lighter: #161f31;
+  --el-fill-color: #273449;
+
+  --el-text-color-primary: var(--ls-text-primary);
+  --el-text-color-regular: var(--ls-text-secondary);
+  --el-text-color-secondary: var(--ls-text-muted);
+  --el-text-color-placeholder: var(--ls-text-subtle);
+
+  --el-border-color: var(--ls-border);
+  --el-border-color-light: var(--ls-border);
+  --el-border-color-lighter: var(--ls-border-subtle);
+  --el-border-color-extra-light: rgba(255, 255, 255, 0.04);
+}

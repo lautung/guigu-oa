@@ -62,13 +62,13 @@ async function loginUntilSystemModule(
 ): Promise<void> {
   for (let attempt = 0; ; attempt++) {
     await uiLoginExpectWork(page, username)
-    const system = page.locator('.top-nav-item', { hasText: '系统管理' })
+    const system = page.locator('.rail-nav-item', { hasText: '系统管理' })
     const matched = enabled ? await system.isEnabled() : await system.isDisabled()
     if (matched || attempt >= 5) break
     await uiLogout(page)
     await page.waitForTimeout(1_000)
   }
-  const system = page.locator('.top-nav-item', { hasText: '系统管理' })
+  const system = page.locator('.rail-nav-item', { hasText: '系统管理' })
   if (enabled) await expect(system).toBeEnabled()
   else await expect(system).toBeDisabled()
 }

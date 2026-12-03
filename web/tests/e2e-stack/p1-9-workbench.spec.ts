@@ -10,7 +10,9 @@ test('登录落到工作台：KPI 可用并进入待处理', async ({ page }) =>
 
   await expect(page).toHaveURL(/\/workbench$/)
   await expect(page.getByRole('heading', { name: '工作台', exact: true })).toBeVisible()
-  await expect(page.locator('.shell-tab').first()).toContainText('工作台')
+  // ADR 0078：取消固定标签条；工作台是单页模块，二级栏自动隐身。
+  await expect(page.locator('.shell-tabs')).toHaveCount(0)
+  await expect(page.locator('.shell-breadcrumb')).toContainText('工作台')
 
   const kpis = page.locator('.kpi-card')
   await expect(kpis).toHaveCount(4)

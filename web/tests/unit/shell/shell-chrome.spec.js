@@ -5,8 +5,9 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import AppShell from '@/shell/AppShell.vue'
 import AppSidebar from '@/shell/AppSidebar.vue'
 import AppTopBar from '@/shell/AppTopBar.vue'
+import AppRail from '@/shell/AppRail.vue'
+import { useShellStore } from '@/shell/shell-state'
 import NoticeBell from '@/shell/NoticeBell.vue'
-import ShellTabs from '@/shell/ShellTabs.vue'
 import {
   elementStubs,
   fakeRecognition,
@@ -88,13 +89,13 @@ describe('AppShell', () => {
     setViewport(1280)
   })
 
-  it('renders one shell with top modules, sidebar, tabs and breadcrumb', async () => {
+  it('renders one shell with the app rail, sidebar and breadcrumb', async () => {
     const { pinia } = setupSession({ name: 'Alice' })
     const router = shellRouter()
     await router.isReady()
     const wrapper = mount(AppShell, shellOptions(pinia, router))
 
-    expect(wrapper.findAll('.top-nav-item').map((item) => item.text())).toEqual([
+    expect(wrapper.findAll('.rail-nav-item').map((item) => item.text())).toEqual([
       '工作台',
       '办事',
       '业务',
@@ -103,13 +104,8 @@ describe('AppShell', () => {
       '系统工具',
     ])
     expect(wrapper.find('.app-sidebar').text()).toContain('待处理')
-    expect(wrapper.findAll('.shell-tab').map((tab) => tab.text())).toContain('待处理')
-    expect(
-      wrapper
-        .findAll('.shell-tab')
-        .find((tab) => tab.classes().includes('active'))
-        .text(),
-    ).toBe('待处理')
+    // ADR 0078：不再有固定多标签条。
+    expect(wrapper.find('.shell-tabs').exists()).toBe(false)
     expect(wrapper.findAll('.el-breadcrumb-item-stub').map((item) => item.text())).toEqual([
       '首页',
       '办事',
@@ -117,7 +113,7 @@ describe('AppShell', () => {
     ])
   })
 
-  it('keeps tabs across modules and returns to the most recent tab of a module', async () => {
+  it('keeps a recent-view stack and returns to the module last visited page', async () => {
     const { pinia } = setupSession({ name: 'Alice', menus: SYSTEM_MENUS })
     const router = shellRouter()
     await router.isReady()
@@ -125,7 +121,7 @@ describe('AppShell', () => {
 
     await router.push('/system/sysUser')
     await flushPromises()
-    expect(wrapper.findAll('.top-nav-item').map((item) => item.text())).toEqual([
+    expect(wrapper.findAll('.rail-nav-item').map((item) => item.text())).toEqual([
       '工作台',
       '办事',
       '业务',
@@ -133,26 +129,16 @@ describe('AppShell', () => {
       '系统监控',
       '系统工具',
     ])
-    expect(wrapper.findAll('.shell-tab').map((tab) => tab.text())).toEqual([
-      '工作台',
-      '待处理',
-      '用户管理',
-    ])
 
-    const work = wrapper.findAll('.top-nav-item').find((item) => item.text() === '办事')
+    const work = wrapper.findAll('.rail-nav-item').find((item) => item.text() === '办事')
     await work.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/work/pending')
 
-    const system = wrapper.findAll('.top-nav-item').find((item) => item.text() === '系统管理')
+    const system = wrapper.findAll('.rail-nav-item').find((item) => item.text() === '系统管理')
     await system.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/system/sysUser')
-    expect(wrapper.findAll('.shell-tab').map((tab) => tab.text())).toEqual([
-      '工作台',
-      '待处理',
-      '用户管理',
-    ])
   })
 
   it('renders the breadcrumb from the menu chain and falls details back to their list', async () => {
@@ -196,27 +182,6 @@ describe('AppShell', () => {
     expect(wrapper.find('.shell-breadcrumb').text()).toContain('日志管理')
   })
 
-  it('closes the active tab to its neighbour and closes all back to workbench', async () => {
-    const { pinia } = setupSession({ name: 'Alice' })
-    const router = shellRouter()
-    await router.isReady()
-    const wrapper = mount(AppShell, shellOptions(pinia, router))
-    await router.push('/work/processed')
-    await flushPromises()
-
-    const pendingTab = wrapper.findAll('.shell-tab').find((tab) => tab.text().includes('待处理'))
-    await pendingTab.find('.tab-close').trigger('click')
-    await flushPromises()
-    expect(router.currentRoute.value.path).toBe('/work/processed')
-    expect(wrapper.findAll('.shell-tab').map((tab) => tab.text())).toEqual(['工作台', '已处理'])
-
-    const tabs = wrapper.findComponent(ShellTabs)
-    tabs.vm.onCommand('all')
-    await flushPromises()
-    expect(router.currentRoute.value.path).toBe('/workbench')
-    expect(wrapper.findAll('.shell-tab').map((tab) => tab.text())).toEqual(['工作台'])
-  })
-
   it('applies stored theme and density through the config provider', async () => {
     localStorage.setItem('lingshu_oa_shell_theme', 'dark')
     localStorage.setItem('lingshu_oa_shell_density', 'large')
@@ -235,7 +200,7 @@ describe('AppShell', () => {
     await router.isReady()
     const wrapper = mount(AppShell, shellOptions(pinia, router))
 
-    const monitor = wrapper.findAll('.top-nav-item').find((item) => item.text() === '系统监控')
+    const monitor = wrapper.findAll('.rail-nav-item').find((item) => item.text() === '系统监控')
     await monitor.trigger('click')
     await flushPromises()
 
@@ -249,12 +214,18 @@ describe('AppShell', () => {
     await router.isReady()
     const wrapper = mount(AppShell, shellOptions(pinia, router))
 
-    const monitor = wrapper.findAll('.top-nav-item').find((item) => item.text() === '系统监控')
+    const monitor = wrapper.findAll('.rail-nav-item').find((item) => item.text() === '系统监控')
     await monitor.trigger('click')
     await flushPromises()
 
     expect(router.currentRoute.value.path).toBe('/monitor/online')
-    expect(wrapper.findAll('.shell-tab').map((tab) => tab.text())).toContain('在线用户')
+    // 隐身只针对工作台（ADR 0078 的单页模块）。系统监控虽然当前只授一页，
+    // 侧栏仍要显示——否则用户看不出这个模块还有别的页。
+    expect(wrapper.find('.app-sidebar').text()).toContain('在线用户')
+    expect(useShellStore().recentViews[0]).toEqual({
+      path: '/monitor/online',
+      title: '在线用户',
+    })
   })
 
   it('turns the sidebar into a drawer under 900px and shows the desktop hint on config pages', async () => {
@@ -287,43 +258,6 @@ describe('AppShell', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.path).toBe('/system/sysUser')
-  })
-})
-
-describe('ShellTabs', () => {
-  const tabs = [
-    { path: '/workbench', title: '工作台' },
-    { path: '/work/pending', title: '待处理' },
-  ]
-
-  it('marks the active tab, activates on click and closes on the close icon', async () => {
-    const wrapper = mount(ShellTabs, {
-      props: { tabs, activePath: '/work/pending' },
-      global: { stubs: elementStubs },
-    })
-
-    const active = wrapper.findAll('.shell-tab').find((tab) => tab.classes().includes('active'))
-    expect(active.text()).toBe('待处理')
-    expect(wrapper.findAll('.shell-tab')[0].find('.tab-close').exists()).toBe(false)
-
-    await wrapper.findAll('.shell-tab')[0].trigger('click')
-    expect(wrapper.emitted('activate')[0]).toEqual(['/workbench'])
-
-    await wrapper.findAll('.shell-tab')[1].find('.tab-close').trigger('click')
-    expect(wrapper.emitted('close')[0]).toEqual(['/work/pending'])
-  })
-
-  it('closes through the middle mouse button and emits dropdown commands', async () => {
-    const wrapper = mount(ShellTabs, {
-      props: { tabs, activePath: '/work/pending' },
-      global: { stubs: elementStubs },
-    })
-
-    await wrapper.findAll('.shell-tab')[1].trigger('mousedown', { button: 1 })
-    expect(wrapper.emitted('close')[0]).toEqual(['/work/pending'])
-
-    wrapper.vm.onCommand('others')
-    expect(wrapper.emitted('command')[0]).toEqual(['others'])
   })
 })
 
@@ -427,46 +361,26 @@ describe('AppTopBar', () => {
     http = undefined
   })
 
-  it('renders modules, active pill, desktop hint and user name', async () => {
+  it('renders brand, command palette trigger, desktop hint and user name', async () => {
     http = installHttp(() => ok(null))
     const recognition = fakeRecognition({ exit: vi.fn() })
     const session = setupSession({ name: 'Alice', recognition })
     const router = shellRouter()
     const wrapper = mount(AppTopBar, {
-      props: {
-        modules: [
-          {
-            key: 'workbench',
-            title: '工作台',
-            icon: 'HomeFilled',
-            items: [],
-            groups: [],
-            firstPath: '/workbench',
-          },
-          {
-            key: 'work',
-            title: '办事',
-            icon: 'Tickets',
-            items: [],
-            groups: [],
-            firstPath: '/work/start',
-          },
-        ],
-        activeModule: 'work',
-        narrow: true,
-        desktopHint: true,
-      },
+      props: { narrow: false, desktopHint: true },
       global: {
         ...mountOptions(session.pinia, router).global,
         stubs: { ...elementStubs, NoticeBell: true },
       },
     })
 
-    expect(wrapper.find('.top-nav-item.active').text()).toBe('办事')
+    // ADR 0078：一级模块移到 AppRail，顶栏只留品牌 + ⌘K 检索 + 工具区。
+    expect(wrapper.find('.top-nav').exists()).toBe(false)
+    expect(wrapper.find('.brand-text').text()).toBe('灵枢办公')
+    expect(wrapper.find('.command-trigger').exists()).toBe(true)
     expect(wrapper.find('.desktop-hint').text()).toBe('建议桌面')
     expect(wrapper.find('.username').text()).toBe('Alice')
     expect(wrapper.find('.user-trigger').exists()).toBe(true)
-    expect(wrapper.find('.menu-search-trigger').exists()).toBe(true)
     expect(wrapper.find('.fullscreen-btn').exists()).toBe(false)
     expect(wrapper.find('.logout-btn').text()).toBe('退出登录')
 
@@ -475,69 +389,98 @@ describe('AppTopBar', () => {
     expect(recognition.exit).toHaveBeenCalled()
   })
 
-  it('disables a module without a landing page', async () => {
+  it('emits toggle-menu from the hamburger on narrow screens', async () => {
     const { pinia } = setupSession({ name: 'Alice' })
     const router = shellRouter()
     const wrapper = mount(AppTopBar, {
-      props: {
-        modules: [
-          {
-            key: 'system',
-            title: '系统管理',
-            icon: 'Setting',
-            items: [],
-            groups: [],
-            firstPath: '',
-            emptyHint: '暂无可用页面',
-          },
-        ],
-        activeModule: 'work',
-        narrow: false,
-        desktopHint: false,
-      },
+      props: { narrow: true, desktopHint: false, currentTitle: '待处理' },
       global: {
         ...mountOptions(pinia, router).global,
         stubs: { ...elementStubs, NoticeBell: true },
       },
     })
 
-    const item = wrapper.find('.top-nav-item')
-    expect(item.attributes('disabled')).toBeDefined()
-    expect(item.attributes('aria-disabled')).toBe('true')
-    await item.trigger('click')
-    expect(wrapper.emitted('switch-module')).toBeUndefined()
-  })
-
-  it('emits switch-module and toggle-menu', async () => {
-    const { pinia } = setupSession({ name: 'Alice' })
-    const router = shellRouter()
-    const wrapper = mount(AppTopBar, {
-      props: {
-        modules: [
-          {
-            key: 'work',
-            title: '办事',
-            icon: 'Tickets',
-            items: [],
-            groups: [],
-            firstPath: '/work/start',
-          },
-        ],
-        activeModule: 'work',
-        narrow: true,
-        desktopHint: false,
-      },
-      global: {
-        ...mountOptions(pinia, router).global,
-        stubs: { ...elementStubs, NoticeBell: true },
-      },
-    })
-
-    await wrapper.find('.top-nav-item').trigger('click')
-    expect(wrapper.emitted('switch-module')[0]).toEqual(['work'])
+    expect(wrapper.find('.narrow-title').text()).toBe('待处理')
 
     await wrapper.find('.menu-toggle').trigger('click')
     expect(wrapper.emitted('toggle-menu')).toHaveLength(1)
+  })
+})
+
+describe('AppRail', () => {
+  const modules = [
+    {
+      key: 'workbench',
+      title: '工作台',
+      icon: 'HomeFilled',
+      items: [],
+      groups: [],
+      firstPath: '/workbench',
+      emptyHint: '',
+    },
+    {
+      key: 'work',
+      title: '办事',
+      icon: 'Tickets',
+      items: [],
+      groups: [],
+      firstPath: '/work/start',
+      emptyHint: '',
+    },
+    {
+      key: 'system',
+      title: '系统管理',
+      icon: 'Setting',
+      items: [],
+      groups: [],
+      firstPath: '',
+      emptyHint: '暂无可用页面',
+    },
+  ]
+
+  it('marks the active module and switches on click', async () => {
+    const { pinia } = setupSession({ name: 'Alice' })
+    const router = shellRouter()
+    const wrapper = mount(AppRail, {
+      props: { modules, activeModule: 'work' },
+      global: mountOptions(pinia, router).global,
+    })
+
+    const active = wrapper
+      .findAll('.rail-nav-item')
+      .find((item) => item.classes().includes('active'))
+    expect(active.text()).toBe('办事')
+
+    const workbench = wrapper.findAll('.rail-nav-item').find((item) => item.text() === '工作台')
+    await workbench.trigger('click')
+    expect(wrapper.emitted('switch-module')[0]).toEqual(['workbench'])
+  })
+
+  it('disables a module without a landing page', async () => {
+    const { pinia } = setupSession({ name: 'Alice' })
+    const router = shellRouter()
+    const wrapper = mount(AppRail, {
+      props: { modules, activeModule: 'work' },
+      global: mountOptions(pinia, router).global,
+    })
+
+    const system = wrapper.findAll('.rail-nav-item').find((item) => item.text() === '系统管理')
+    expect(system.attributes('disabled')).toBeDefined()
+    expect(system.attributes('aria-disabled')).toBe('true')
+    await system.trigger('click')
+    const events = wrapper.emitted('switch-module') || []
+    expect(events.flat()).not.toContain('system')
+  })
+
+  it('exposes theme toggle and lock entries in the footer', async () => {
+    const { pinia } = setupSession({ name: 'Alice' })
+    const router = shellRouter()
+    const wrapper = mount(AppRail, {
+      props: { modules, activeModule: 'work' },
+      global: mountOptions(pinia, router).global,
+    })
+
+    expect(wrapper.findAll('.rail-util-btn')).toHaveLength(2)
   })
 })
 

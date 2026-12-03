@@ -2,43 +2,51 @@
   <el-config-provider :size="shell.density">
     <div
       class="app-shell"
-      :class="{ 'is-narrow': narrow }"
+      :class="{ 'is-narrow': narrow, 'is-single-page': hideSidebar }"
       :inert="lockScreen.locked ? 'true' : undefined"
     >
-      <app-top-bar
+      <app-rail
+        v-if="!narrow"
+        class="shell-rail"
         :modules="navModules"
         :active-module="shell.activeModule"
-        :narrow="narrow"
-        :desktop-hint="showDesktopHint"
         @switch-module="switchModule"
-        @toggle-menu="shell.toggleDrawer"
       />
 
-      <div class="shell-body">
-        <div v-if="narrow && shell.drawerOpen" class="shell-backdrop" @click="shell.closeDrawer" />
-        <app-sidebar
-          :module="activeModuleView"
-          :active-path="route.path"
-          :collapsed="shell.collapsed"
+      <div class="shell-frame">
+        <app-top-bar
           :narrow="narrow"
-          :drawer-open="shell.drawerOpen"
-          @toggle-collapse="shell.toggleCollapsed"
-          @navigate="shell.closeDrawer"
+          :desktop-hint="showDesktopHint"
+          :current-title="currentTitle"
+          @toggle-menu="shell.toggleDrawer"
         />
 
-        <div class="shell-main">
-          <shell-tabs
-            v-if="!narrow"
-            :tabs="shell.tabs"
-            :active-path="shell.activePath"
-            @activate="activateTab"
-            @close="closeTab"
-            @command="handleTabCommand"
+        <div class="shell-body">
+          <div
+            v-if="narrow && shell.drawerOpen"
+            class="shell-backdrop"
+            @click="shell.closeDrawer"
           />
-          <shell-breadcrumb :items="breadcrumb" />
-          <main v-if="!lockScreen.locked" class="shell-content">
-            <router-view />
-          </main>
+          <app-sidebar
+            v-if="!hideSidebar || (narrow && shell.drawerOpen)"
+            :module="activeModuleView"
+            :active-path="route.path"
+            :collapsed="shell.collapsed && !narrow"
+            :narrow="narrow"
+            :drawer-open="shell.drawerOpen"
+            :modules="navModules"
+            :active-module="shell.activeModule"
+            @toggle-collapse="shell.toggleCollapsed"
+            @switch-module="switchModule"
+            @navigate="shell.closeDrawer"
+          />
+
+          <div class="shell-main">
+            <shell-breadcrumb :items="breadcrumb" />
+            <main v-if="!lockScreen.locked" class="shell-content">
+              <router-view />
+            </main>
+          </div>
         </div>
       </div>
     </div>
@@ -50,19 +58,15 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/store/modules/user'
+import AppRail from './AppRail.vue'
 import AppTopBar from './AppTopBar.vue'
 import AppSidebar from './AppSidebar.vue'
 import LockScreen from './LockScreen.vue'
-import ShellTabs from './ShellTabs.vue'
 import ShellBreadcrumb from './ShellBreadcrumb.vue'
 import { buildBreadcrumb } from './breadcrumb'
 import { useLockScreenStore } from './lock-screen'
-import {
-  activeModuleKey,
-  buildShellNav,
-  lastTabPathForModule,
-  type ShellModuleKey,
-} from './shell-nav'
+import { lastViewForModule } from './recent-views'
+import { activeModuleKey, buildShellNav, type ShellModuleKey } from './shell-nav'
 import { useShellStore } from './shell-state'
 
 const NARROW_BREAKPOINT = 900
@@ -83,7 +87,20 @@ const activeModuleView = computed(
     navModules.value[0] ||
     null,
 )
+/**
+ * 单页模块智能隐身（ADR 0078）：只有工作台是「单页模块」，隐藏 216px 二级栏让
+ * Bento 拿到最大横向画布。
+ *
+ * 不能按「叶子数量 ≤ 1」判定：这会两头出错——工作台模块的叶子其实有两项
+ * （工作台 + 全部公告），永远不隐身；而某些模块只是当前用户恰好只被授了一页
+ * （如系统监控只有「在线用户」），侧栏被隐藏反而让人看不出还有别的页。
+ * 判定按模块身份，与授权多少无关。
+ */
+const hideSidebar = computed(() => shell.activeModule === 'workbench')
 const showDesktopHint = computed(() => narrow.value && shell.activeModule === 'system')
+const currentTitle = computed(() =>
+  typeof route.meta.title === 'string' ? route.meta.title : route.path,
+)
 const breadcrumb = computed(() =>
   buildBreadcrumb({
     path: route.path,
@@ -114,27 +131,8 @@ function switchModule(key: ShellModuleKey): void {
   shell.closeDrawer()
   if (shell.activeModule === key) return
 
-  pushIfChanged(lastTabPathForModule(shell.tabs, key) || module.firstPath)
-}
-
-function activateTab(path: string): void {
-  pushIfChanged(path)
-}
-
-function closeTab(path: string): void {
-  pushIfChanged(shell.closeTab(path))
-}
-
-function handleTabCommand(command: string): void {
-  if (command === 'current') {
-    pushIfChanged(shell.closeCurrentTab())
-    return
-  }
-  if (command === 'others') {
-    pushIfChanged(shell.closeOtherTabs())
-    return
-  }
-  if (command === 'all') pushIfChanged(shell.closeAllTabs())
+  // 优先回到该模块最近一次访问的页面（ADR 0078 的最近访问栈）。
+  pushIfChanged(lastViewForModule(shell.recentViews, key) || module.firstPath)
 }
 
 watch(
@@ -171,10 +169,21 @@ onBeforeUnmount(() => window.removeEventListener('resize', handleResize))
   height: 100vh;
   height: 100dvh;
   display: flex;
-  flex-direction: column;
   overflow: hidden;
-  background: var(--el-bg-color-page);
-  color: var(--el-text-color-primary);
+  background: var(--ls-canvas);
+  color: var(--ls-text-primary);
+}
+
+.shell-rail {
+  height: 100%;
+}
+
+.shell-frame {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .shell-body {
@@ -204,7 +213,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', handleResize))
   position: fixed;
   inset: 52px 0 0;
   z-index: 110;
-  background: var(--el-overlay-color-lighter);
+  background: var(--ls-backdrop);
 }
 
 @media (max-width: 899px) {

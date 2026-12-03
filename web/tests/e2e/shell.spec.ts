@@ -63,19 +63,14 @@ async function openShell(page: Page): Promise<void> {
 }
 
 function topModule(page: Page, title: string) {
-  return page.locator('.top-nav-item', { hasText: title })
+  return page.locator('.rail-nav-item', { hasText: title })
 }
 
-function tab(page: Page, title: string) {
-  return page.locator('.shell-tab', { hasText: title })
-}
-
-test('顶部一级切换、标签打开/关闭与面包屑', async ({ page }) => {
-  test.skip((page.viewportSize()?.width || 0) < 900, '窄屏隐藏标签条')
+test('双轨外壳：一级切换、面包屑与最近访问', async ({ page }) => {
+  test.skip((page.viewportSize()?.width || 0) < 900, '窄屏用抽屉，不展开二级栏')
   await openShell(page)
 
-  const tabs = page.locator('.shell-tab')
-  await expect(page.locator('.top-nav-item')).toHaveText([
+  await expect(page.locator('.rail-nav-item')).toHaveText([
     '工作台',
     '办事',
     '业务',
@@ -83,65 +78,49 @@ test('顶部一级切换、标签打开/关闭与面包屑', async ({ page }) =>
     '系统监控',
     '系统工具',
   ])
-  await expect(tabs).toHaveText(['工作台', '待处理'])
+  // ADR 0078：取消固定多标签条。
+  await expect(page.locator('.shell-tabs')).toHaveCount(0)
   await expect(page.locator('.shell-breadcrumb')).toContainText('首页')
   await expect(page.locator('.shell-breadcrumb')).toContainText('办事')
   await expect(page.locator('.shell-breadcrumb')).toContainText('待处理')
 
   await topModule(page, '系统管理').click()
   await expect(page).toHaveURL(/\/system\/sysUser$/)
-  await expect(tabs).toHaveText(['工作台', '待处理', '用户管理'])
   await expect(page.locator('.shell-breadcrumb')).toContainText('系统管理')
 
   await page.locator('.app-sidebar').getByRole('link', { name: '操作日志', exact: true }).click()
   await expect(page).toHaveURL(/\/system\/log\/operLog$/)
-  await expect(tabs).toHaveText(['工作台', '待处理', '用户管理', '操作日志'])
   await expect(page.locator('.shell-breadcrumb')).toContainText('日志管理')
   await expect(page.locator('.shell-breadcrumb')).toContainText('操作日志')
 
-  await tab(page, '待处理').click()
+  // 切回办事应回到该模块最近访问的页面。
+  await topModule(page, '办事').click()
   await expect(page).toHaveURL(/\/work\/pending$/)
-  await expect(tab(page, '待处理')).toHaveClass(/active/)
 
-  await tab(page, '用户管理').locator('.tab-close').click()
-  await expect(tabs).toHaveText(['工作台', '待处理', '操作日志'])
-
-  await tab(page, '操作日志').click()
-  await page.locator('.tab-more').click()
-  await page.locator('.el-dropdown-menu__item', { hasText: '关闭当前' }).click()
-  await expect(page).toHaveURL(/\/work\/pending$/)
-  await expect(tabs).toHaveText(['工作台', '待处理'])
-
+  // 再切回系统管理，回到它上次的操作日志。
   await topModule(page, '系统管理').click()
-  await expect(page).toHaveURL(/\/system\/sysUser$/)
-  await page.locator('.tab-more').click()
-  await page.locator('.el-dropdown-menu__item', { hasText: '关闭其他' }).click()
-  await expect(tabs).toHaveText(['工作台', '用户管理'])
-
-  await page.locator('.tab-more').click()
-  await page.locator('.el-dropdown-menu__item', { hasText: '关闭全部' }).click()
-  await expect(page).toHaveURL(/\/workbench$/)
-  await expect(tabs).toHaveText(['工作台'])
-  await expect(page.getByRole('heading', { name: '工作台', exact: true })).toBeVisible()
+  await expect(page).toHaveURL(/\/system\/log\/operLog$/)
 })
 
-test('标签跨模块保留，切回一级回到该模块最近的标签', async ({ page }) => {
-  test.skip((page.viewportSize()?.width || 0) < 900, '窄屏隐藏标签条')
+test('切回一级回到该模块最近访问的页面', async ({ page }) => {
+  test.skip((page.viewportSize()?.width || 0) < 900, '窄屏用抽屉，不展开二级栏')
   await openShell(page)
 
   await topModule(page, '工作台').click()
   await expect(page).toHaveURL(/\/workbench$/)
-  await expect(tab(page, '工作台')).toHaveClass(/active/)
 
   await topModule(page, '办事').click()
   await expect(page).toHaveURL(/\/work\/pending$/)
 
-  await topModule(page, '系统管理').click()
-  await expect(page).toHaveURL(/\/system\/sysUser$/)
+  await page.locator('.app-sidebar').getByRole('link', { name: '已处理', exact: true }).click()
+  await expect(page).toHaveURL(/\/work\/processed$/)
 
+  await topModule(page, '工作台').click()
+  await expect(page).toHaveURL(/\/workbench$/)
+
+  // 回到办事时应恢复到上次的「已处理」，而不是模块首页。
   await topModule(page, '办事').click()
-  await expect(page).toHaveURL(/\/work\/pending$/)
-  await expect(page.locator('.shell-tab')).toHaveText(['工作台', '待处理', '用户管理'])
+  await expect(page).toHaveURL(/\/work\/processed$/)
 })
 
 test('窄屏隐藏标签条，侧栏改抽屉，配置页提示建议桌面', async ({ page }) => {
@@ -154,8 +133,12 @@ test('窄屏隐藏标签条，侧栏改抽屉，配置页提示建议桌面', as
   await page.locator('.app-sidebar').getByRole('link', { name: '待处理', exact: true }).click()
   await expect(page.locator('.app-sidebar')).not.toHaveClass(/open/)
 
-  await topModule(page, '系统管理').click()
+  // ADR 0078 §1：窄屏主轨隐藏，一级模块在抽屉左列（.side-rail-item）。
+  // 点模块会关闭抽屉（switchModule 内 closeDrawer），要点叶子需重新打开。
+  await page.locator('.menu-toggle').click()
+  await page.locator('.side-rail-item[title="系统管理"]').click()
   await expect(page).toHaveURL(/\/system\/sysUser$/)
+  await expect(page.locator('.app-sidebar')).not.toHaveClass(/open/)
   await expect(page.locator('.desktop-hint')).toHaveText('建议桌面')
 
   await page.locator('.menu-toggle').click()
@@ -175,7 +158,8 @@ test('业务、系统监控与系统工具无授予时都置灰（#239/#246/#278
     await expect(module).toHaveClass(/disabled/)
     await expect(module).toBeDisabled()
   }
-  await expect(page.locator('.shell-tab')).toHaveText(['工作台', '待处理'])
+  // ADR 0078：没有固定标签条，落点断言改用面包屑。
+  await expect(page.locator('.shell-breadcrumb')).toContainText('待处理')
 })
 
 test('授予接口文档后系统工具落在 /tool/api-doc（#246）', async ({ page }) => {
@@ -194,7 +178,7 @@ test('授予接口文档后系统工具落在 /tool/api-doc（#246）', async ({
   await expect(page.getByRole('heading', { name: '接口文档', exact: true })).toBeVisible()
   await expect(page.getByText('当前环境未启用接口文档，仅开发环境提供')).toBeVisible()
   await expect(page.getByRole('button', { name: '打开 Swagger UI' })).toHaveCount(0)
-  await expect(page.locator('.shell-tab')).toHaveText(['工作台', '接口文档'])
+  await expect(page.locator('.shell-breadcrumb')).toContainText('接口文档')
 })
 
 test('授予在线用户后系统监控落在 /monitor/online（#239）', async ({ page }) => {
@@ -274,7 +258,19 @@ test('没有配置授予时系统管理置灰，仍是五项之一', async ({ pa
   await page.goto('/work/pending')
   await expect(page.getByRole('heading', { name: '待处理', exact: true })).toBeVisible()
 
-  await expect(page.locator('.top-nav-item')).toHaveText([
+  const narrow = (page.viewportSize()?.width || 0) < 900
+  if (narrow) {
+    // 窄屏：一级模块在抽屉左列，先开抽屉再断言置灰。
+    await page.locator('.menu-toggle').click()
+    const railItems = page.locator('.side-rail-item')
+    await expect(railItems).toHaveCount(6)
+    await expect(page.locator('.side-rail-item[title="系统管理"]')).toBeDisabled()
+    await expect(page.locator('.side-rail-item[title="系统监控"]')).toBeDisabled()
+    await expect(page.locator('.side-rail-item[title="系统工具"]')).toBeDisabled()
+    return
+  }
+
+  await expect(page.locator('.rail-nav-item')).toHaveText([
     '工作台',
     '办事',
     '业务',
@@ -291,11 +287,11 @@ test('没有配置授予时系统管理置灰，仍是五项之一', async ({ pa
   await expect(monitor).toBeDisabled()
 })
 
-test('菜单搜索按标题打开页面，无结果给空态', async ({ page }) => {
+test('⌘K 命令面板按标题打开页面，无结果给空态', async ({ page }) => {
   test.skip((page.viewportSize()?.width || 0) < 900, '窄屏不展开搜索弹层')
   await openShell(page)
 
-  await page.locator('.menu-search-trigger').click()
+  await page.locator('.command-trigger').click()
   const input = page.locator('.menu-search-input')
   await expect(input).toBeVisible()
 
@@ -310,7 +306,7 @@ test('菜单搜索按标题打开页面，无结果给空态', async ({ page }) 
   await expect(page.getByRole('heading', { name: '操作日志', exact: true })).toBeVisible()
   await expect(page.locator('.shell-breadcrumb')).toContainText('日志管理')
 
-  await page.locator('.menu-search-trigger').click()
+  await page.locator('.command-trigger').click()
   await page.locator('.menu-search-input').fill('不存在的页面')
   await expect(page.locator('.menu-search-empty')).toHaveText('没有匹配的页面')
 })

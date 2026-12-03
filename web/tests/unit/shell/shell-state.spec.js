@@ -19,7 +19,9 @@ describe('外壳状态', () => {
 
     expect(shell.theme).toBe('light')
     expect(shell.density).toBe('small')
-    expect(shell.tabs).toEqual([{ path: '/workbench', title: '工作台' }])
+    // ADR 0078：最近访问栈取代固定多标签，初始只有工作台。
+    expect(shell.recentViews).toEqual([{ path: '/workbench', title: '工作台' }])
+    expect(shell.commandOpen).toBe(false)
     expect(shell.collapsed).toBe(false)
     expect(shell.drawerOpen).toBe(false)
   })
@@ -42,6 +44,18 @@ describe('外壳状态', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(false)
   })
 
+  it('toggles the theme between light and dark', () => {
+    const shell = freshStore()
+
+    shell.toggleTheme()
+    expect(shell.theme).toBe('dark')
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
+
+    shell.toggleTheme()
+    expect(shell.theme).toBe('light')
+    expect(document.documentElement.classList.contains('dark')).toBe(false)
+  })
+
   it('ignores malformed stored preferences', () => {
     localStorage.setItem(SHELL_THEME_KEY, 'neon')
     localStorage.setItem(SHELL_DENSITY_KEY, 'huge')
@@ -52,13 +66,13 @@ describe('外壳状态', () => {
     expect(shell.density).toBe('small')
   })
 
-  it('syncs the active module and opens a tab for each route', () => {
+  it('syncs the active module and records recent views', () => {
     const shell = freshStore()
 
     shell.syncRoute({ path: '/work/pending', fullPath: '/work/pending', title: '待处理' })
     expect(shell.activeModule).toBe('work')
     expect(shell.activePath).toBe('/work/pending')
-    expect(shell.tabs.map((tab) => tab.path)).toEqual(['/workbench', '/work/pending'])
+    expect(shell.recentViews.map((view) => view.path)).toEqual(['/work/pending', '/workbench'])
 
     shell.syncRoute({
       path: '/system/sysUser',
@@ -66,40 +80,36 @@ describe('外壳状态', () => {
       title: '用户管理',
     })
     expect(shell.activeModule).toBe('system')
-    expect(shell.tabs.at(-1)).toEqual({ path: '/system/sysUser?page=2', title: '用户管理' })
+    expect(shell.recentViews[0]).toEqual({ path: '/system/sysUser?page=2', title: '用户管理' })
 
     shell.syncRoute({ path: '/workbench', fullPath: '/workbench', title: '工作台' })
-    expect(shell.tabs.map((tab) => tab.path)).toEqual([
+    // 工作台固定归并到第一条，不重复占位（ADR 0078）。
+    expect(shell.recentViews.map((view) => view.path)).toEqual([
       '/workbench',
-      '/work/pending',
       '/system/sysUser?page=2',
+      '/work/pending',
     ])
     expect(shell.activeModule).toBe('workbench')
   })
 
-  it('does not persist tabs across a new store', () => {
+  it('does not persist recent views across a new store', () => {
     const shell = freshStore()
     shell.syncRoute({ path: '/work/pending', fullPath: '/work/pending', title: '待处理' })
 
     const reloaded = freshStore()
 
-    expect(reloaded.tabs).toEqual([{ path: '/workbench', title: '工作台' }])
+    expect(reloaded.recentViews).toEqual([{ path: '/workbench', title: '工作台' }])
     expect(localStorage.getItem('lingshu_oa_shell_tabs')).toBeNull()
   })
 
-  it('closes tabs and returns the path to navigate to', () => {
+  it('opens and closes the command palette', () => {
     const shell = freshStore()
-    shell.syncRoute({ path: '/work/pending', fullPath: '/work/pending', title: '待处理' })
-    shell.syncRoute({ path: '/work/processed', fullPath: '/work/processed', title: '已处理' })
 
-    expect(shell.closeTab('/work/pending')).toBe('/work/processed')
-    expect(shell.tabs.map((tab) => tab.path)).toEqual(['/workbench', '/work/processed'])
+    shell.openCommand()
+    expect(shell.commandOpen).toBe(true)
 
-    expect(shell.closeOtherTabs()).toBe('/work/processed')
-    expect(shell.tabs.map((tab) => tab.path)).toEqual(['/workbench', '/work/processed'])
-
-    expect(shell.closeAllTabs()).toBe('/workbench')
-    expect(shell.tabs).toEqual([{ path: '/workbench', title: '工作台' }])
+    shell.closeCommand()
+    expect(shell.commandOpen).toBe(false)
   })
 
   it('toggles the sidebar and drawer', () => {

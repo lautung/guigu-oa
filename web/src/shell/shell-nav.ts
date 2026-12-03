@@ -312,16 +312,6 @@ export function moduleTitleOf(key: ShellModuleKey): string {
   return SHELL_MODULE_DEFINITIONS.find((definition) => definition.key === key)?.title || ''
 }
 
-export function lastTabPathForModule(
-  tabs: readonly { path: string }[],
-  key: ShellModuleKey,
-): string | null {
-  for (let index = tabs.length - 1; index >= 0; index -= 1) {
-    if (activeModuleKey(tabs[index].path) === key) return tabs[index].path
-  }
-  return null
-}
-
 /** 侧栏激活项：自身、详情子路径，以及回到列表/可见父级的隐藏页。 */
 export function isShellLeafActive(currentPath: string, leafPath: string): boolean {
   const current = normalizePath(currentPath)
