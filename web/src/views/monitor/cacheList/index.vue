@@ -1,65 +1,86 @@
 <template>
-  <div class="config-page">
-    <div class="page-header">
-      <h2 class="page-title">缓存列表</h2>
-      <el-button
-        v-hasPermi="permissions.clean"
-        class="clear-cache-button"
-        type="danger"
-        plain
-        @click="clearAll"
-        >清理权限缓存</el-button
-      >
-    </div>
+  <div class="ls-page">
+    <PageHeader title="缓存列表" subtitle="按白名单前缀游标扫描 Redis 键空间、TTL 并支持精准删除">
+      <template #actions>
+        <el-button
+          v-hasPermi="permissions.clean"
+          class="clear-cache-button"
+          type="danger"
+          plain
+          @click="clearAll"
+          >清理权限缓存</el-button
+        >
+      </template>
+    </PageHeader>
 
-    <div class="filter-bar">
-      <span class="filter-label">键前缀</span>
-      <!-- 受控绑定：change 时 prefix 还是旧值，切换判定与重置都在 switchPrefix 里做。 -->
-      <el-select :model-value="prefix" class="prefix-select" @change="switchPrefix">
-        <el-option v-for="option in prefixOptions" :key="option" :label="option" :value="option" />
-      </el-select>
+    <div class="ls-filter-card">
+      <div class="filter-bar">
+        <span class="filter-label">键前缀</span>
+        <!-- 受控绑定：change 时 prefix 还是旧值，切换判定与重置都在 switchPrefix 里做。 -->
+        <el-select :model-value="prefix" class="prefix-select" @change="switchPrefix">
+          <el-option
+            v-for="option in prefixOptions"
+            :key="option"
+            :label="option"
+            :value="option"
+          />
+        </el-select>
+      </div>
     </div>
 
     <ListLoadError :status="status" :error="error" @retry="refresh" />
 
-    <div class="table-scroll">
-      <el-table
-        v-loading="status === 'loading'"
-        :data="rows"
-        :empty-text="emptyText"
-        row-key="key"
-        stripe
-        border
-      >
-        <el-table-column prop="key" label="键名" min-width="320" show-overflow-tooltip />
-        <el-table-column prop="ttlLabel" label="TTL" width="140" align="right" />
-        <el-table-column label="操作" width="90" align="center">
-          <template #default="scope">
-            <el-button
-              v-if="scope.row.deletable"
-              v-hasPermi="permissions.clean"
-              link
-              type="danger"
-              @click="removeRow(scope.row)"
-              >删除</el-button
-            >
-          </template>
-        </el-table-column>
-      </el-table>
-    </div>
+    <DataCard no-padding>
+      <div class="table-scroll ls-table-scroll">
+        <el-table
+          v-loading="status === 'loading'"
+          :data="rows"
+          :empty-text="emptyText"
+          row-key="key"
+          stripe
+        >
+          <el-table-column prop="key" label="键名" min-width="320" show-overflow-tooltip>
+            <template #default="scope">
+              <span class="ls-mono">{{ scope.row.key }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="ttlLabel" label="TTL" width="140" align="right">
+            <template #default="scope">
+              <span class="ls-tnum">{{ scope.row.ttlLabel }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="90" align="center">
+            <template #default="scope">
+              <el-button
+                v-if="scope.row.deletable"
+                v-hasPermi="permissions.clean"
+                link
+                type="danger"
+                @click="removeRow(scope.row)"
+                >删除</el-button
+              >
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
 
-    <div v-if="hasMore" class="load-more-bar">
-      <el-button class="load-more-button" :loading="status === 'loading'" @click="loadMore"
-        >加载更多</el-button
-      >
-    </div>
+      <template v-if="hasMore" #footer>
+        <div class="load-more-bar">
+          <el-button class="load-more-button" :loading="status === 'loading'" @click="loadMore"
+            >加载更多</el-button
+          >
+        </div>
+      </template>
+    </DataCard>
   </div>
 </template>
 
 <script lang="ts">
 import { computed, defineComponent, onBeforeUnmount, onMounted, shallowRef } from 'vue'
 
+import DataCard from '@/components/DataCard.vue'
 import ListLoadError from '@/components/ListLoadError.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import { deleteCacheKey, clearPermissionCache } from '@/api/monitor'
 import {
   CACHE_PREFIX_OPTIONS,
@@ -79,7 +100,7 @@ import type { CacheKeyPage } from '@/types/domain'
 
 export default defineComponent({
   name: 'MonitorCacheListPage',
-  components: { ListLoadError },
+  components: { DataCard, ListLoadError, PageHeader },
   setup() {
     const userStore = useUserStore()
     const recognition = userStore.recognition
@@ -200,57 +221,29 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-.config-page {
-  background: #fff;
-  border-radius: 8px;
-  padding: 24px;
-}
-
-.page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 20px;
-  color: #303133;
-}
-
 .filter-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 10px;
 }
 
 .filter-label {
   font-size: 13px;
-  color: var(--el-text-color-secondary);
+  font-weight: 500;
+  color: var(--ls-text-secondary);
 }
 
 .prefix-select {
-  width: 220px;
-}
-
-.table-scroll {
-  width: 100%;
-  overflow-x: auto;
+  width: 240px;
 }
 
 .load-more-bar {
   display: flex;
   justify-content: center;
-  margin-top: 12px;
 }
 
 @media (max-width: 768px) {
-  .config-page {
-    padding: 16px;
-  }
-
   .prefix-select {
     width: 100%;
   }

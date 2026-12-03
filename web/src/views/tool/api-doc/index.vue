@@ -1,35 +1,35 @@
 <template>
-  <div class="config-page tool-page">
-    <div class="page-header">
-      <h2 class="page-title">接口文档</h2>
-    </div>
+  <div class="ls-page tool-page">
+    <PageHeader title="接口文档" subtitle="开放文档探测与 Swagger UI 调试入口" />
 
-    <el-empty
-      v-if="availability === 'unavailable'"
-      class="api-doc-unavailable"
-      description="当前环境未启用接口文档，仅开发环境提供"
-    />
+    <DataCard v-if="availability === 'unavailable'" class="api-doc-card">
+      <el-empty class="api-doc-unavailable" description="当前环境未启用接口文档，仅开发环境提供" />
+    </DataCard>
 
-    <section v-else-if="availability === 'available'" class="api-doc-panel">
+    <DataCard
+      v-else-if="availability === 'available'"
+      class="api-doc-panel"
+      title="OpenAPI / Swagger UI"
+    >
       <p class="api-doc-summary">当前环境已启用接口文档，Swagger UI 会在新窗口中打开。</p>
       <el-button type="primary" class="open-swagger-button" @click="openSwaggerUi">
         打开 Swagger UI
       </el-button>
-      <dl class="api-doc-endpoints">
-        <div class="api-doc-endpoint">
-          <dt>OpenAPI 描述</dt>
-          <dd>
-            <code>{{ API_DOCS_PATH }}</code>
+      <dl class="api-doc-endpoints ls-kv-grid">
+        <div class="api-doc-endpoint ls-kv-item">
+          <dt class="ls-kv-label">OpenAPI 描述</dt>
+          <dd class="ls-kv-value">
+            <code class="ls-mono">{{ API_DOCS_PATH }}</code>
           </dd>
         </div>
-        <div class="api-doc-endpoint">
-          <dt>Swagger UI</dt>
-          <dd>
-            <code>{{ SWAGGER_UI_PATH }}</code>
+        <div class="api-doc-endpoint ls-kv-item">
+          <dt class="ls-kv-label">Swagger UI</dt>
+          <dd class="ls-kv-value">
+            <code class="ls-mono">{{ SWAGGER_UI_PATH }}</code>
           </dd>
         </div>
       </dl>
-    </section>
+    </DataCard>
 
     <div v-else v-loading="true" class="api-doc-probing" />
   </div>
@@ -38,6 +38,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 
+import DataCard from '@/components/DataCard.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import {
   API_DOCS_PATH,
   SWAGGER_UI_PATH,
@@ -67,53 +69,14 @@ onMounted(async () => {
   min-width: 0;
 }
 
-.page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 20px;
-  color: #303133;
-}
-
-.api-doc-panel {
-  padding: 20px;
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 8px;
-  background: var(--el-bg-color);
-}
-
 .api-doc-summary {
   margin: 0 0 16px;
   font-size: 14px;
-  color: var(--el-text-color-regular);
+  color: var(--ls-text-secondary);
 }
 
 .api-doc-endpoints {
   margin: 20px 0 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.api-doc-endpoint {
-  display: flex;
-  gap: 12px;
-  font-size: 13px;
-
-  dt {
-    min-width: 96px;
-    color: var(--el-text-color-secondary);
-  }
-
-  dd {
-    margin: 0;
-    color: var(--el-text-color-primary);
-  }
 }
 
 .api-doc-probing {

@@ -1,62 +1,103 @@
 <template>
-  <div class="config-page monitor-page">
-    <div class="page-header">
-      <h2 class="page-title">数据监控</h2>
-      <span v-if="thresholdLabel" class="threshold-label">{{ thresholdLabel }}</span>
-      <el-button class="refresh-button" :loading="status === 'loading'" @click="load"
-        >刷新</el-button
-      >
-    </div>
+  <div class="ls-page monitor-page">
+    <PageHeader
+      class="page-header"
+      title="数据监控"
+      subtitle="监控 Hikari 连接池水位变化、采样历史与慢 SQL 执行明细"
+    >
+      <template #badge>
+        <el-tag v-if="thresholdLabel" type="info" effect="plain" class="threshold-label ls-tnum">
+          {{ thresholdLabel }}
+        </el-tag>
+      </template>
+      <template #actions>
+        <el-button class="refresh-button" :loading="status === 'loading'" @click="load"
+          >刷新</el-button
+        >
+      </template>
+    </PageHeader>
 
     <ListLoadError v-if="status === 'failed'" status="failed" :error="error" @retry="load" />
 
     <div v-if="view" class="monitor-data-body">
-      <section class="metric-card">
-        <h3 class="metric-title">Hikari</h3>
+      <DataCard class="metric-card">
+        <template #header>
+          <h3 class="metric-title">Hikari</h3>
+        </template>
         <template v-if="view.hikari.available">
           <dl class="metric-lines">
             <div v-for="line in view.hikari.lines" :key="line.label" class="metric-line">
               <dt>{{ line.label }}</dt>
-              <dd>{{ line.value }}</dd>
+              <dd class="ls-tnum">{{ line.value }}</dd>
             </div>
           </dl>
         </template>
         <p v-else class="metric-unavailable">不可用</p>
-      </section>
+      </DataCard>
 
-      <section class="metric-card sql-statistics-card">
-        <h3 class="metric-title">SQL 统计</h3>
-        <p v-if="view.sqlStatistics.available && view.sqlStatistics.note" class="metric-note">
-          {{ view.sqlStatistics.note }}
-        </p>
+      <DataCard class="metric-card sql-statistics-card">
+        <template #header>
+          <div class="metric-card__header">
+            <h3 class="metric-title">SQL 统计</h3>
+            <span
+              v-if="view.sqlStatistics.available && view.sqlStatistics.note"
+              class="metric-note"
+            >
+              {{ view.sqlStatistics.note }}
+            </span>
+          </div>
+        </template>
         <p v-if="!view.sqlStatistics.available" class="metric-unavailable">不可用</p>
         <el-empty v-else-if="!view.sqlStatistics.enabled" description="采集未开启" />
-        <el-table
-          v-else
-          :data="view.sqlStatistics.rows"
-          row-key="key"
-          stripe
-          border
-          empty-text="窗口内暂无慢 SQL"
-        >
-          <el-table-column
-            prop="statementId"
-            label="语句 id"
-            min-width="260"
-            show-overflow-tooltip
-          />
-          <el-table-column prop="countText" label="次数" width="90" align="right" />
-          <el-table-column prop="avgText" label="平均耗时" width="120" align="right" />
-          <el-table-column prop="maxText" label="最大耗时" width="120" align="right" />
-          <el-table-column prop="lastTime" label="最近一条" min-width="170" />
-        </el-table>
-      </section>
+        <div v-else class="ls-table-scroll">
+          <el-table
+            :data="view.sqlStatistics.rows"
+            row-key="key"
+            stripe
+            empty-text="窗口内暂无慢 SQL"
+          >
+            <el-table-column
+              prop="statementId"
+              label="语句 id"
+              min-width="260"
+              show-overflow-tooltip
+            />
+            <el-table-column prop="countText" label="次数" width="90" align="right">
+              <template #default="scope">
+                <span class="ls-tnum">{{ scope.row.countText }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="avgText" label="平均耗时" width="120" align="right">
+              <template #default="scope">
+                <span class="ls-tnum">{{ scope.row.avgText }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="maxText" label="最大耗时" width="120" align="right">
+              <template #default="scope">
+                <span class="ls-tnum">{{ scope.row.maxText }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="lastTime" label="最近一条" min-width="170">
+              <template #default="scope">
+                <span class="ls-tnum">{{ scope.row.lastTime }}</span>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </DataCard>
 
-      <section class="metric-card pool-history-card">
-        <h3 class="metric-title">连接池历史</h3>
-        <p v-if="view.poolHistory.available && view.poolHistory.intervalLabel" class="metric-note">
-          {{ view.poolHistory.intervalLabel }}
-        </p>
+      <DataCard class="metric-card pool-history-card">
+        <template #header>
+          <div class="metric-card__header">
+            <h3 class="metric-title">连接池历史</h3>
+            <span
+              v-if="view.poolHistory.available && view.poolHistory.intervalLabel"
+              class="metric-note ls-tnum"
+            >
+              {{ view.poolHistory.intervalLabel }}
+            </span>
+          </div>
+        </template>
         <p v-if="!view.poolHistory.available" class="metric-unavailable">不可用</p>
         <el-empty v-else-if="view.poolHistory.points.length === 0" description="暂无采样" />
         <template v-else>
@@ -94,38 +135,59 @@
             <span class="legend-idle">空闲</span>
             <span class="legend-waiting">等待</span>
           </div>
-          <p class="pool-history-latest">
+          <p class="pool-history-latest ls-tnum">
             最新：活跃 {{ view.poolHistory.latest?.activeText }} · 空闲
             {{ view.poolHistory.latest?.idleText }} · 总数
             {{ view.poolHistory.latest?.totalText }} · 等待
             {{ view.poolHistory.latest?.threadsAwaitingText }}
           </p>
         </template>
-      </section>
+      </DataCard>
 
-      <section class="metric-card slow-sql-card">
-        <h3 class="metric-title">慢 SQL</h3>
+      <DataCard class="metric-card slow-sql-card">
+        <template #header>
+          <h3 class="metric-title">慢 SQL</h3>
+        </template>
         <template v-if="view.slowSqlEnabled">
-          <el-table :data="view.rows" row-key="key" stripe border>
-            <el-table-column type="expand">
-              <template #default="expanded">
-                <pre class="slow-sql-full">{{ expanded.row.sql }}</pre>
-              </template>
-            </el-table-column>
-            <el-table-column prop="time" label="时间" min-width="170" />
-            <el-table-column
-              prop="statementId"
-              label="语句 id"
-              min-width="220"
-              show-overflow-tooltip
-            />
-            <el-table-column prop="elapsed" label="耗时" width="100" align="right" />
-            <el-table-column prop="rowsText" label="行数" width="90" align="right" />
-            <el-table-column prop="sqlPreview" label="SQL" min-width="320" show-overflow-tooltip />
-          </el-table>
+          <div class="ls-table-scroll">
+            <el-table :data="view.rows" row-key="key" stripe>
+              <el-table-column type="expand">
+                <template #default="expanded">
+                  <pre class="slow-sql-full">{{ expanded.row.sql }}</pre>
+                </template>
+              </el-table-column>
+              <el-table-column prop="time" label="时间" min-width="170">
+                <template #default="scope">
+                  <span class="ls-tnum">{{ scope.row.time }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column
+                prop="statementId"
+                label="语句 id"
+                min-width="220"
+                show-overflow-tooltip
+              />
+              <el-table-column prop="elapsed" label="耗时" width="100" align="right">
+                <template #default="scope">
+                  <span class="ls-tnum">{{ scope.row.elapsed }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column prop="rowsText" label="行数" width="90" align="right">
+                <template #default="scope">
+                  <span class="ls-tnum">{{ scope.row.rowsText }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column
+                prop="sqlPreview"
+                label="SQL"
+                min-width="320"
+                show-overflow-tooltip
+              />
+            </el-table>
+          </div>
         </template>
         <el-empty v-else description="采集未开启" />
-      </section>
+      </DataCard>
     </div>
   </div>
 </template>
@@ -133,7 +195,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 
+import DataCard from '@/components/DataCard.vue'
 import ListLoadError from '@/components/ListLoadError.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import { dataMetricsRequest, presentMonitorData, type MonitorDataView } from '@/config/monitor-data'
 import { openRequestScope } from '@/request/request-scope'
 import { createSnapshotRead } from '@/request/snapshot-read'
@@ -172,56 +236,36 @@ onBeforeUnmount(() => snapshotRead.release())
   min-width: 0;
 }
 
-.page-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 20px;
-  color: #303133;
-}
-
-.threshold-label {
-  flex: 1;
-  font-size: 13px;
-  color: var(--el-text-color-secondary);
-}
-
 .monitor-data-body {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
 
-.metric-card {
-  margin: 0;
-  padding: 16px;
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 8px;
-  background: var(--el-bg-color);
+.metric-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
 }
 
 .metric-title {
-  margin: 0 0 12px;
+  margin: 0;
   font-size: 15px;
-  color: var(--el-text-color-primary);
+  font-weight: 600;
+  color: var(--ls-text-primary);
 }
 
 .metric-note {
-  margin: 0 0 12px;
   font-size: 12px;
-  color: var(--el-text-color-secondary);
+  color: var(--ls-text-muted);
 }
 
 .metric-lines {
   margin: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 8px 24px;
+  gap: 10px 24px;
 }
 
 .metric-line {
@@ -231,12 +275,13 @@ onBeforeUnmount(() => snapshotRead.release())
   font-size: 13px;
 
   dt {
-    color: var(--el-text-color-secondary);
+    color: var(--ls-text-secondary);
   }
 
   dd {
     margin: 0;
-    color: var(--el-text-color-primary);
+    color: var(--ls-text-primary);
+    font-weight: 500;
     text-align: right;
     word-break: break-all;
   }
@@ -245,19 +290,14 @@ onBeforeUnmount(() => snapshotRead.release())
 .metric-unavailable {
   margin: 0;
   font-size: 13px;
-  color: var(--el-text-color-secondary);
-}
-
-.sql-statistics-card,
-.slow-sql-card {
-  overflow-x: auto;
+  color: var(--ls-text-muted);
 }
 
 .pool-history-chart {
   display: block;
   width: 100%;
   height: 140px;
-  border-bottom: 1px solid var(--el-border-color-lighter);
+  border-bottom: 1px solid var(--ls-border);
 }
 
 .pool-line {
