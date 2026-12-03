@@ -1,13 +1,12 @@
 <template>
-  <div class="config-page">
-    <div class="page-header">
-      <h2 class="page-title">补卡处理</h2>
-      <p class="page-hint">为指定成员补记上班/下班时间，可只补一个槽位；原打卡记录保留</p>
-    </div>
+  <div class="ls-page config-page">
+    <PageHeader
+      title="补卡处理"
+      subtitle="为指定成员补记上班/下班时间，可只补一个槽位；原打卡记录保留"
+    />
 
-    <section class="repair-card">
-      <h3 class="section-title">指定成员与日期</h3>
-      <el-form :inline="true" class="repair-form" @submit.prevent="loadDay">
+    <DataCard title="指定成员与日期" class="repair-card">
+      <el-form :inline="true" class="ls-filter-form repair-form" @submit.prevent="loadDay">
         <el-form-item label="成员">
           <el-select
             v-model="selectedUserId"
@@ -35,109 +34,119 @@
             type="primary"
             :disabled="!selectedUserId || !repairDate || loadingDay"
             @click="loadDay"
-            >查询当日</el-button
           >
+            查询当日
+          </el-button>
         </el-form-item>
       </el-form>
 
-      <div v-if="dayView" class="day-summary">
-        <span class="day-date">{{ dayView.date }} {{ dayView.weekdayLabel }}</span>
-        <el-tag size="small" type="info">{{ dayView.dayTypeLabel }}</el-tag>
-        <el-tag size="small" :type="attendanceDayStatusTagType(dayView.status, dayView.pending)">
-          {{ dayView.statusLabel }}
-        </el-tag>
-        <span class="day-current">
-          当前上班 {{ dayView.clockInText || '—' }} / 下班 {{ dayView.clockOutText || '—' }}
-        </span>
+      <div v-if="dayView" class="day-repair-box">
+        <div class="day-summary ls-tnum">
+          <span class="day-date">{{ dayView.date }} {{ dayView.weekdayLabel }}</span>
+          <el-tag size="small" type="info">{{ dayView.dayTypeLabel }}</el-tag>
+          <el-tag size="small" :type="attendanceDayStatusTagType(dayView.status, dayView.pending)">
+            {{ dayView.statusLabel }}
+          </el-tag>
+          <span class="day-current">
+            当前上班 {{ dayView.clockInText || '—' }} / 下班 {{ dayView.clockOutText || '—' }}
+          </span>
+        </div>
+
+        <el-form :inline="true" class="ls-filter-form time-form" @submit.prevent="save">
+          <el-form-item label="上班时间">
+            <el-time-picker
+              v-model="clockIn"
+              value-format="HH:mm:ss"
+              format="HH:mm"
+              placeholder="不补则留空"
+              clearable
+            />
+          </el-form-item>
+          <el-form-item label="下班时间">
+            <el-time-picker
+              v-model="clockOut"
+              value-format="HH:mm:ss"
+              format="HH:mm"
+              placeholder="不补则留空"
+              clearable
+            />
+          </el-form-item>
+          <el-form-item>
+            <el-button
+              v-hasPermi="permissions.repair"
+              type="primary"
+              class="repair-save"
+              :loading="saving"
+              :disabled="!clockIn && !clockOut"
+              @click="save"
+            >
+              保存补卡
+            </el-button>
+          </el-form-item>
+        </el-form>
+      </div>
+    </DataCard>
+
+    <DataCard title="近期打卡流水" class="repair-list" no-padding>
+      <div class="card-filter-bar">
+        <el-form :inline="true" class="ls-filter-form filter-form" @submit.prevent="search">
+          <el-form-item label="姓名">
+            <el-input v-model="name" placeholder="姓名或用户名" clearable />
+          </el-form-item>
+          <el-form-item label="日期">
+            <el-date-picker
+              v-model="dateRange"
+              type="daterange"
+              value-format="YYYY-MM-DD"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
+            />
+          </el-form-item>
+          <el-form-item class="ls-filter-actions">
+            <el-button type="primary" @click="search">搜索</el-button>
+            <el-button @click="reset">重置</el-button>
+          </el-form-item>
+        </el-form>
       </div>
 
-      <el-form v-if="dayView" :inline="true" class="time-form" @submit.prevent="save">
-        <el-form-item label="上班时间">
-          <el-time-picker
-            v-model="clockIn"
-            value-format="HH:mm:ss"
-            format="HH:mm"
-            placeholder="不补则留空"
-            clearable
-          />
-        </el-form-item>
-        <el-form-item label="下班时间">
-          <el-time-picker
-            v-model="clockOut"
-            value-format="HH:mm:ss"
-            format="HH:mm"
-            placeholder="不补则留空"
-            clearable
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button
-            v-hasPermi="permissions.repair"
-            type="primary"
-            class="repair-save"
-            :loading="saving"
-            :disabled="!clockIn && !clockOut"
-            @click="save"
-            >保存补卡</el-button
-          >
-        </el-form-item>
-      </el-form>
-    </section>
+      <div class="repair-error-wrap">
+        <ListLoadError :status="list.view.status" :error="list.view.error" @retry="list.retry" />
+      </div>
 
-    <section class="repair-list">
-      <h3 class="section-title">近期打卡流水</h3>
-      <el-form :inline="true" class="filter-form" @submit.prevent="search">
-        <el-form-item label="姓名">
-          <el-input v-model="name" placeholder="姓名或用户名" clearable />
-        </el-form-item>
-        <el-form-item label="日期">
-          <el-date-picker
-            v-model="dateRange"
-            type="daterange"
-            value-format="YYYY-MM-DD"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" @click="search">搜索</el-button>
-          <el-button @click="reset">重置</el-button>
-        </el-form-item>
-      </el-form>
+      <div class="ls-table-scroll">
+        <el-table
+          v-loading="list.view.status === 'loading'"
+          :data="rows"
+          :empty-text="emptyText"
+          stripe
+        >
+          <el-table-column prop="name" label="姓名" width="110" />
+          <el-table-column prop="username" label="用户名" width="140" />
+          <el-table-column prop="deptName" label="部门" min-width="130" show-overflow-tooltip />
+          <el-table-column prop="punchDate" label="打卡日期" width="120" align="center" />
+          <el-table-column label="卡类型" width="100" align="center">
+            <template #default="scope">{{ scope.row.slotLabel }}</template>
+          </el-table-column>
+          <el-table-column prop="punchTime" label="打卡时间" width="170" />
+          <el-table-column label="来源" width="100" align="center">
+            <template #default="scope">{{ scope.row.sourceLabel }}</template>
+          </el-table-column>
+          <el-table-column label="补卡人" width="110" align="center">
+            <template #default="scope">{{ scope.row.operatorName || '—' }}</template>
+          </el-table-column>
+        </el-table>
+      </div>
 
-      <ListLoadError :status="list.view.status" :error="list.view.error" @retry="list.retry" />
-
-      <el-table
-        v-loading="list.view.status === 'loading'"
-        :data="rows"
-        :empty-text="emptyText"
-        stripe
-        border
-      >
-        <el-table-column prop="name" label="姓名" width="110" />
-        <el-table-column prop="username" label="用户名" width="140" />
-        <el-table-column prop="deptName" label="部门" min-width="130" show-overflow-tooltip />
-        <el-table-column prop="punchDate" label="打卡日期" width="120" align="center" />
-        <el-table-column label="卡类型" width="100" align="center">
-          <template #default="scope">{{ scope.row.slotLabel }}</template>
-        </el-table-column>
-        <el-table-column prop="punchTime" label="打卡时间" width="170" />
-        <el-table-column label="来源" width="100" align="center">
-          <template #default="scope">{{ scope.row.sourceLabel }}</template>
-        </el-table-column>
-        <el-table-column label="补卡人" width="110" align="center">
-          <template #default="scope">{{ scope.row.operatorName || '—' }}</template>
-        </el-table-column>
-      </el-table>
-
-      <ListPagination
-        :page="list.view.page"
-        :size="list.view.size"
-        :total="list.view.total"
-        @page-change="list.handlePageChange"
-        @size-change="list.handleSizeChange"
-      />
-    </section>
+      <template #footer>
+        <ListPagination
+          :page="list.view.page"
+          :size="list.view.size"
+          :total="list.view.total"
+          @page-change="list.handlePageChange"
+          @size-change="list.handleSizeChange"
+        />
+      </template>
+    </DataCard>
   </div>
 </template>
 
@@ -146,8 +155,10 @@ import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 
 import { fetchRepairDay, fetchRepairUsers, saveAttendanceRepair } from '@/api/attendance'
+import DataCard from '@/components/DataCard.vue'
 import ListLoadError from '@/components/ListLoadError.vue'
 import ListPagination from '@/components/ListPagination.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import {
   ATTENDANCE_PERMISSIONS,
   attendanceDayStatusTagType,
@@ -178,7 +189,7 @@ import type {
  */
 export default defineComponent({
   name: 'AttendanceRepairPage',
-  components: { ListLoadError, ListPagination },
+  components: { DataCard, ListLoadError, ListPagination, PageHeader },
   setup() {
     const userStore = useUserStore()
     const recognition = userStore.recognition
@@ -311,43 +322,12 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-.config-page {
-  background: #fff;
-  border-radius: 8px;
-  padding: 24px;
-}
-
-.page-header {
-  margin-bottom: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 20px;
-  color: #303133;
-}
-
-.page-hint {
-  margin: 6px 0 0;
-  color: #909399;
-  font-size: 13px;
-}
-
-.repair-card {
-  padding: 16px;
-  margin-bottom: 24px;
-  background: #f5f7fa;
-  border-radius: 8px;
-}
-
-.section-title {
-  margin: 0 0 12px;
-  font-size: 15px;
-  color: #303133;
-}
-
-.repair-form {
-  margin-bottom: 0;
+.day-repair-box {
+  margin-top: 14px;
+  padding: 14px 16px;
+  background: var(--ls-surface-subtle);
+  border: 1px solid var(--ls-border-subtle);
+  border-radius: var(--ls-radius-sm);
 }
 
 .day-summary {
@@ -355,33 +335,30 @@ export default defineComponent({
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  padding: 10px 0 4px;
-  color: #606266;
+  margin-bottom: 12px;
+  color: var(--ls-text-secondary);
 }
 
 .day-date {
   font-weight: 600;
-  color: #303133;
+  color: var(--ls-text-primary);
 }
 
 .day-current {
   font-size: 13px;
-  color: #909399;
+  color: var(--ls-text-muted);
 }
 
-.time-form {
-  margin-top: 8px;
+.card-filter-bar {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ls-border-subtle);
 }
 
-.filter-form {
-  margin-bottom: 12px;
+.repair-error-wrap:not(:empty) {
+  padding: 12px 16px 0;
 }
 
-@media (max-width: 600px) {
-  .config-page {
-    padding: 16px;
-  }
-
+@media (max-width: 720px) {
   .repair-form :deep(.el-form-item),
   .time-form :deep(.el-form-item) {
     width: 100%;

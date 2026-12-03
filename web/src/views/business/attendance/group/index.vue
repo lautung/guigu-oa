@@ -1,144 +1,204 @@
 <template>
-  <div class="config-page">
-    <div class="page-header">
-      <h2 class="page-title">考勤组与班次</h2>
-    </div>
+  <div class="ls-page config-page">
+    <PageHeader
+      title="考勤组与班次"
+      subtitle="配置日常上下班班次、考勤组工作日与成员归属及全局节假日修正"
+    />
 
     <!-- 班次区块 -->
-    <div class="block">
-      <div class="block-header">
-        <h3 class="block-title">班次</h3>
-        <el-button v-hasPermi="permissions.add" type="primary" size="small" @click="openShiftCreate"
-          >新建班次</el-button
+    <DataCard title="班次" class="block" no-padding>
+      <template #header-extra>
+        <el-button
+          v-hasPermi="permissions.add"
+          type="primary"
+          size="small"
+          @click="openShiftCreate"
         >
+          新建班次
+        </el-button>
+      </template>
+
+      <div class="ls-table-scroll">
+        <el-table v-loading="shiftList.view.status === 'loading'" :data="shiftRows" stripe>
+          <el-table-column prop="name" label="班次名称" min-width="130" />
+          <el-table-column label="上班时刻" width="110" align="center">
+            <template #default="scope">{{ scope.row.startTime || '—' }}</template>
+          </el-table-column>
+          <el-table-column label="下班时刻" width="110" align="center">
+            <template #default="scope">{{ scope.row.endTime || '—' }}</template>
+          </el-table-column>
+          <el-table-column label="午休" width="140" align="center">
+            <template #default="scope">
+              {{ lunchText(scope.row) }}
+            </template>
+          </el-table-column>
+          <el-table-column label="宽限(分钟)" width="110" align="center">
+            <template #default="scope">{{ scope.row.graceMinutes }}</template>
+          </el-table-column>
+          <el-table-column prop="remark" label="备注" min-width="140" show-overflow-tooltip />
+          <el-table-column label="操作" width="140" align="center">
+            <template #default="scope">
+              <el-button
+                v-hasPermi="permissions.edit"
+                link
+                type="primary"
+                @click="openShiftEdit(scope.row.id)"
+              >
+                编辑
+              </el-button>
+              <el-button
+                v-hasPermi="permissions.remove"
+                link
+                type="danger"
+                @click="removeShift(scope.row.id)"
+              >
+                删除
+              </el-button>
+            </template>
+          </el-table-column>
+        </el-table>
       </div>
-      <el-table v-loading="shiftList.view.status === 'loading'" :data="shiftRows" stripe border>
-        <el-table-column prop="name" label="班次名称" />
-        <el-table-column label="上班时刻" width="100" align="center">
-          <template #default="scope">{{ scope.row.startTime || '—' }}</template>
-        </el-table-column>
-        <el-table-column label="下班时刻" width="100" align="center">
-          <template #default="scope">{{ scope.row.endTime || '—' }}</template>
-        </el-table-column>
-        <el-table-column label="午休" width="140" align="center">
-          <template #default="scope">
-            {{ lunchText(scope.row) }}
-          </template>
-        </el-table-column>
-        <el-table-column label="宽限(分钟)" width="100" align="center">
-          <template #default="scope">{{ scope.row.graceMinutes }}</template>
-        </el-table-column>
-        <el-table-column prop="remark" label="备注" show-overflow-tooltip />
-        <el-table-column label="操作" width="140" align="center">
-          <template #default="scope">
-            <el-button v-hasPermi="permissions.edit" link @click="openShiftEdit(scope.row.id)"
-              >编辑</el-button
-            >
-            <el-button v-hasPermi="permissions.remove" link @click="removeShift(scope.row.id)"
-              >删除</el-button
-            >
-          </template>
-        </el-table-column>
-      </el-table>
-      <ListPagination
-        :page="shiftList.view.page"
-        :size="shiftList.view.size"
-        :total="shiftList.view.total"
-        @page-change="shiftList.handlePageChange"
-        @size-change="shiftList.handleSizeChange"
-      />
-    </div>
+
+      <template #footer>
+        <ListPagination
+          :page="shiftList.view.page"
+          :size="shiftList.view.size"
+          :total="shiftList.view.total"
+          @page-change="shiftList.handlePageChange"
+          @size-change="shiftList.handleSizeChange"
+        />
+      </template>
+    </DataCard>
 
     <!-- 考勤组区块 -->
-    <div class="block">
-      <div class="block-header">
-        <h3 class="block-title">考勤组</h3>
-        <el-button v-hasPermi="permissions.add" type="primary" size="small" @click="openGroupCreate"
-          >新建考勤组</el-button
+    <DataCard title="考勤组" class="block" no-padding>
+      <template #header-extra>
+        <el-button
+          v-hasPermi="permissions.add"
+          type="primary"
+          size="small"
+          @click="openGroupCreate"
         >
+          新建考勤组
+        </el-button>
+      </template>
+
+      <div class="card-filter-bar">
+        <el-form :inline="true" class="ls-filter-form filter-form" @submit.prevent="searchGroups">
+          <el-form-item label="考勤组名称">
+            <el-input v-model="groupKeyword" placeholder="考勤组名称" clearable />
+          </el-form-item>
+          <el-form-item class="ls-filter-actions">
+            <el-button type="primary" @click="searchGroups">搜索</el-button>
+            <el-button @click="resetGroupSearch">重置</el-button>
+          </el-form-item>
+        </el-form>
       </div>
-      <el-form :inline="true" class="filter-form" @submit.prevent="searchGroups">
-        <el-form-item label="考勤组名称">
-          <el-input v-model="groupKeyword" placeholder="考勤组名称" clearable />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" @click="searchGroups">搜索</el-button>
-          <el-button @click="resetGroupSearch">重置</el-button>
-        </el-form-item>
-      </el-form>
-      <el-table v-loading="groupList.view.status === 'loading'" :data="groupRows" stripe border>
-        <el-table-column prop="name" label="考勤组名称" />
-        <el-table-column label="绑定班次" width="140">
-          <template #default="scope">{{ scope.row.shiftName || '已删除班次' }}</template>
-        </el-table-column>
-        <el-table-column label="每周工作日">
-          <template #default="scope">{{ workdayLabels(scope.row.workdays) }}</template>
-        </el-table-column>
-        <el-table-column label="成员数" width="90" align="center">
-          <template #default="scope">{{ scope.row.memberCount }}</template>
-        </el-table-column>
-        <el-table-column prop="remark" label="备注" show-overflow-tooltip />
-        <el-table-column label="操作" width="140" align="center">
-          <template #default="scope">
-            <el-button v-hasPermi="permissions.edit" link @click="openGroupEdit(scope.row)"
-              >编辑</el-button
-            >
-            <el-button v-hasPermi="permissions.remove" link @click="removeGroup(scope.row.id)"
-              >删除</el-button
-            >
-          </template>
-        </el-table-column>
-      </el-table>
-      <ListPagination
-        :page="groupList.view.page"
-        :size="groupList.view.size"
-        :total="groupList.view.total"
-        @page-change="groupList.handlePageChange"
-        @size-change="groupList.handleSizeChange"
-      />
-    </div>
+
+      <div class="ls-table-scroll">
+        <el-table v-loading="groupList.view.status === 'loading'" :data="groupRows" stripe>
+          <el-table-column prop="name" label="考勤组名称" min-width="140" />
+          <el-table-column label="绑定班次" width="140">
+            <template #default="scope">{{ scope.row.shiftName || '已删除班次' }}</template>
+          </el-table-column>
+          <el-table-column label="每周工作日" min-width="180">
+            <template #default="scope">{{ workdayLabels(scope.row.workdays) }}</template>
+          </el-table-column>
+          <el-table-column label="成员数" width="90" align="center">
+            <template #default="scope">{{ scope.row.memberCount }}</template>
+          </el-table-column>
+          <el-table-column prop="remark" label="备注" min-width="120" show-overflow-tooltip />
+          <el-table-column label="操作" width="140" align="center">
+            <template #default="scope">
+              <el-button
+                v-hasPermi="permissions.edit"
+                link
+                type="primary"
+                @click="openGroupEdit(scope.row)"
+              >
+                编辑
+              </el-button>
+              <el-button
+                v-hasPermi="permissions.remove"
+                link
+                type="danger"
+                @click="removeGroup(scope.row.id)"
+              >
+                删除
+              </el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+
+      <template #footer>
+        <ListPagination
+          :page="groupList.view.page"
+          :size="groupList.view.size"
+          :total="groupList.view.total"
+          @page-change="groupList.handlePageChange"
+          @size-change="groupList.handleSizeChange"
+        />
+      </template>
+    </DataCard>
 
     <!-- 节假日区块 -->
-    <div class="block">
-      <div class="block-header">
-        <h3 class="block-title">节假日</h3>
+    <DataCard title="节假日" class="block" no-padding>
+      <template #header-extra>
         <el-button
           v-hasPermi="permissions.add"
           type="primary"
           size="small"
           @click="openHolidayCreate"
-          >新建节假日</el-button
         >
+          新建节假日
+        </el-button>
+      </template>
+
+      <div class="ls-table-scroll">
+        <el-table v-loading="holidayList.view.status === 'loading'" :data="holidayRows" stripe>
+          <el-table-column prop="holidayDate" label="日期" width="140" align="center" />
+          <el-table-column prop="name" label="名称" min-width="160" />
+          <el-table-column label="类型" width="120" align="center">
+            <template #default="scope">
+              <el-tag :type="scope.row.dayType === 1 ? 'info' : 'warning'">
+                {{ holidayDayTypeLabel(scope.row.dayType) }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="140" align="center">
+            <template #default="scope">
+              <el-button
+                v-hasPermi="permissions.edit"
+                link
+                type="primary"
+                @click="openHolidayEdit(scope.row.id)"
+              >
+                编辑
+              </el-button>
+              <el-button
+                v-hasPermi="permissions.remove"
+                link
+                type="danger"
+                @click="removeHoliday(scope.row.id)"
+              >
+                删除
+              </el-button>
+            </template>
+          </el-table-column>
+        </el-table>
       </div>
-      <el-table v-loading="holidayList.view.status === 'loading'" :data="holidayRows" stripe border>
-        <el-table-column prop="holidayDate" label="日期" width="130" align="center" />
-        <el-table-column prop="name" label="名称" />
-        <el-table-column label="类型" width="110" align="center">
-          <template #default="scope">
-            <el-tag :type="scope.row.dayType === 1 ? 'info' : 'warning'">
-              {{ holidayDayTypeLabel(scope.row.dayType) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="140" align="center">
-          <template #default="scope">
-            <el-button v-hasPermi="permissions.edit" link @click="openHolidayEdit(scope.row.id)"
-              >编辑</el-button
-            >
-            <el-button v-hasPermi="permissions.remove" link @click="removeHoliday(scope.row.id)"
-              >删除</el-button
-            >
-          </template>
-        </el-table-column>
-      </el-table>
-      <ListPagination
-        :page="holidayList.view.page"
-        :size="holidayList.view.size"
-        :total="holidayList.view.total"
-        @page-change="holidayList.handlePageChange"
-        @size-change="holidayList.handleSizeChange"
-      />
-    </div>
+
+      <template #footer>
+        <ListPagination
+          :page="holidayList.view.page"
+          :size="holidayList.view.size"
+          :total="holidayList.view.total"
+          @page-change="holidayList.handlePageChange"
+          @size-change="holidayList.handleSizeChange"
+        />
+      </template>
+    </DataCard>
 
     <!-- 班次表单 -->
     <el-dialog
@@ -291,6 +351,7 @@
 
 <script lang="ts">
 import { defineComponent, onBeforeUnmount } from 'vue'
+import { ElMessage, type FormInstance } from 'element-plus'
 
 import {
   removeGroup,
@@ -300,8 +361,9 @@ import {
   saveOrUpdateHoliday,
   saveOrUpdateShift,
 } from '@/api/attendance'
+import DataCard from '@/components/DataCard.vue'
 import ListPagination from '@/components/ListPagination.vue'
-import { ElMessage } from 'element-plus'
+import PageHeader from '@/components/PageHeader.vue'
 import {
   ATTENDANCE_PERMISSIONS,
   HOLIDAY_DAY_TYPE_OPTIONS,
@@ -336,8 +398,8 @@ import { openRequestScope } from '@/request/request-scope'
 import { useUserStore } from '@/store/modules/user'
 import type {
   AttendanceGroupForm,
-  AttendanceGroupRecord,
   AttendanceGroupListItem,
+  AttendanceGroupRecord,
   AttendanceHolidayForm,
   AttendanceHolidayListItem,
   AttendanceHolidayRecord,
@@ -348,7 +410,6 @@ import type {
   EntityId,
   UserOption,
 } from '@/types/domain'
-import type { FormInstance } from 'element-plus'
 
 /**
  * 考勤组与班次（#278，ADR 0073）：班次、考勤组（含成员直接选人）与全局节假日
@@ -357,7 +418,7 @@ import type { FormInstance } from 'element-plus'
  */
 export default defineComponent({
   name: 'AttendanceGroupPage',
-  components: { ListPagination },
+  components: { DataCard, ListPagination, PageHeader },
   setup() {
     const userStore = useUserStore()
     const recognition = userStore.recognition
@@ -599,45 +660,20 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-.config-page {
-  background: #fff;
-  border-radius: 8px;
-  padding: 24px;
-}
-
-.page-header {
-  margin-bottom: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 20px;
-  color: #303133;
-}
-
-.block {
-  margin-bottom: 24px;
-}
-
-.block-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.block-title {
-  margin: 0;
-  font-size: 16px;
-  color: #303133;
-}
-
-.filter-form {
-  margin-bottom: 12px;
+.card-filter-bar {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ls-border-subtle);
+  background: var(--ls-surface);
 }
 
 .time-sep {
   margin: 0 8px;
-  color: #909399;
+  color: var(--ls-text-muted);
+}
+
+@media (max-width: 720px) {
+  :deep(.el-dialog) {
+    width: 92vw !important;
+  }
 }
 </style>

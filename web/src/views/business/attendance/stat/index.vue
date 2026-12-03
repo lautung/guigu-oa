@@ -1,111 +1,121 @@
 <template>
-  <div class="config-page stat-page">
-    <div class="page-header">
-      <div>
-        <h2 class="page-title">月度统计</h2>
-        <p class="page-hint">
-          应出勤按工作日公式逐日计（含补班、剔除休假日）；实出勤 = 应出勤 − 请假 − 缺卡
-        </p>
-      </div>
-      <el-date-picker
-        v-model="monthText"
-        type="month"
-        value-format="YYYY-MM"
-        placeholder="选择月份"
-        :clearable="false"
-        class="month-picker"
-        @change="loadMonth"
-      />
-    </div>
+  <div class="ls-page config-page stat-page">
+    <PageHeader
+      title="月度统计"
+      subtitle="应出勤按工作日公式逐日计（含补班、剔除休假日）；实出勤 = 应出勤 − 请假 − 缺卡"
+    >
+      <template #actions>
+        <el-date-picker
+          v-model="monthText"
+          type="month"
+          value-format="YYYY-MM"
+          placeholder="选择月份"
+          :clearable="false"
+          class="month-picker"
+          @change="loadMonth"
+        />
+      </template>
+    </PageHeader>
 
     <ListLoadError :status="view.status" :error="view.error" @retry="list.retry" />
 
-    <el-table
-      v-loading="view.status === 'loading'"
-      :data="rows"
-      :empty-text="emptyText"
-      stripe
-      border
-      class="stat-table"
+    <DataCard no-padding>
+      <div class="ls-table-scroll">
+        <el-table
+          v-loading="view.status === 'loading'"
+          :data="rows"
+          :empty-text="emptyText"
+          stripe
+          class="stat-table"
+        >
+          <el-table-column prop="name" label="姓名" width="110" fixed />
+          <el-table-column prop="username" label="用户名" width="150" />
+          <el-table-column prop="deptName" label="部门" min-width="130" show-overflow-tooltip />
+          <el-table-column prop="requiredDays" label="应出勤" width="90" align="center" />
+          <el-table-column prop="actualDays" label="实出勤" width="90" align="center" />
+          <el-table-column prop="lateCount" label="迟到次数" width="100" align="center" />
+          <el-table-column prop="earlyCount" label="早退次数" width="100" align="center" />
+          <el-table-column prop="missingDays" label="缺卡天数" width="100" align="center" />
+          <el-table-column
+            v-for="typeName in leaveTypeColumns"
+            :key="typeName"
+            :label="`${typeName}（天）`"
+            width="110"
+            align="center"
+          >
+            <template #default="scope">{{ leaveDaysOf(scope.row, typeName) || '—' }}</template>
+          </el-table-column>
+          <el-table-column prop="overtimeHoursText" label="加班时长" width="100" align="center" />
+          <el-table-column label="操作" width="90" align="center" fixed="right">
+            <template #default="scope">
+              <el-button link type="primary" @click="openDaily(scope.row)">明细</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+
+      <template #footer>
+        <ListPagination
+          :page="view.page"
+          :size="view.size"
+          :total="view.total"
+          @page-change="list.handlePageChange"
+          @size-change="list.handleSizeChange"
+        />
+      </template>
+    </DataCard>
+
+    <el-drawer
+      v-model="drawerVisible"
+      :append-to-body="false"
+      size="min(520px, 94vw)"
+      destroy-on-close
+      @closed="closeDaily"
     >
-      <el-table-column prop="name" label="姓名" width="110" fixed />
-      <el-table-column prop="username" label="用户名" width="150" />
-      <el-table-column prop="deptName" label="部门" min-width="130" show-overflow-tooltip />
-      <el-table-column prop="requiredDays" label="应出勤" width="90" align="center" />
-      <el-table-column prop="actualDays" label="实出勤" width="90" align="center" />
-      <el-table-column prop="lateCount" label="迟到次数" width="100" align="center" />
-      <el-table-column prop="earlyCount" label="早退次数" width="100" align="center" />
-      <el-table-column prop="missingDays" label="缺卡天数" width="100" align="center" />
-      <el-table-column
-        v-for="typeName in leaveTypeColumns"
-        :key="typeName"
-        :label="`${typeName}（天）`"
-        width="110"
-        align="center"
-      >
-        <template #default="scope">{{ leaveDaysOf(scope.row, typeName) || '—' }}</template>
-      </el-table-column>
-      <el-table-column prop="overtimeHoursText" label="加班时长" width="100" align="center" />
-      <el-table-column label="操作" width="90" align="center" fixed="right">
-        <template #default="scope">
-          <el-button link type="primary" @click="openDaily(scope.row)">明细</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
-
-    <ListPagination
-      :page="view.page"
-      :size="view.size"
-      :total="view.total"
-      @page-change="list.handlePageChange"
-      @size-change="list.handleSizeChange"
-    />
-
-    <section v-if="selectedUser" class="daily-panel">
-      <div class="daily-header">
-        <h3 class="daily-title">
+      <template #header>
+        <h3 v-if="selectedUser" class="daily-title">
           {{ selectedUser.name }}（{{ selectedUser.username }}）{{ dailyMonth }} 逐日明细
         </h3>
-        <el-button link @click="closeDaily">收起</el-button>
-      </div>
+      </template>
 
       <ListLoadError :status="dailyStatus" :error="dailyError" @retry="loadDaily" />
 
-      <template v-if="dailyStatus === 'ready' && dailyView">
-        <div class="day-list">
-          <div
-            v-for="day in dailyView.days"
-            :key="day.date"
-            class="day-row"
-            :class="{ 'is-off': !day.workday, 'is-pending': day.pending }"
+      <div v-if="dailyStatus === 'ready' && dailyView" class="day-list">
+        <div
+          v-for="day in dailyView.days"
+          :key="day.date"
+          class="day-row"
+          :class="{ 'is-off': !day.workday, 'is-pending': day.pending }"
+        >
+          <div class="day-date ls-tnum">
+            <span class="date-text">{{ day.date }}</span>
+            <span class="weekday-text">{{ day.weekdayLabel }}</span>
+          </div>
+          <el-tag class="day-type" size="small" type="info">{{ day.dayTypeLabel }}</el-tag>
+          <el-tag
+            class="day-status"
+            size="small"
+            :type="attendanceDayStatusTagType(day.status, day.pending)"
           >
-            <div class="day-date">
-              <span class="date-text">{{ day.date }}</span>
-              <span class="weekday-text">{{ day.weekdayLabel }}</span>
-            </div>
-            <el-tag class="day-type" size="small" type="info">{{ day.dayTypeLabel }}</el-tag>
-            <el-tag
-              class="day-status"
-              size="small"
-              :type="attendanceDayStatusTagType(day.status, day.pending)"
-              >{{ day.statusLabel }}</el-tag
-            >
-            <div class="day-times">
-              <span>上班 {{ day.clockInText || '—' }}</span>
-              <span>下班 {{ day.clockOutText || '—' }}</span>
-            </div>
+            {{ day.statusLabel }}
+          </el-tag>
+          <div class="day-times ls-tnum">
+            <span>上班 {{ day.clockInText || '—' }}</span>
+            <span>下班 {{ day.clockOutText || '—' }}</span>
           </div>
         </div>
-      </template>
-    </section>
+      </div>
+    </el-drawer>
   </div>
 </template>
 
 <script lang="ts">
 import { computed, defineComponent, onBeforeUnmount, ref } from 'vue'
 
+import DataCard from '@/components/DataCard.vue'
 import ListLoadError from '@/components/ListLoadError.vue'
 import ListPagination from '@/components/ListPagination.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import {
   attendanceDayStatusTagType,
   currentMonthText,
@@ -116,8 +126,8 @@ import {
 } from '@/config/attendance'
 import { createListPage } from '@/list/list-page'
 import { listPageEffects } from '@/list/list-page-browser'
-import { createSnapshotRead } from '@/request/snapshot-read'
 import { openRequestScope } from '@/request/request-scope'
+import { createSnapshotRead } from '@/request/snapshot-read'
 import { useUserStore } from '@/store/modules/user'
 import type {
   AttendanceMonthRecord,
@@ -134,7 +144,7 @@ import type {
  */
 export default defineComponent({
   name: 'AttendanceStatPage',
-  components: { ListLoadError, ListPagination },
+  components: { DataCard, ListLoadError, ListPagination, PageHeader },
   setup() {
     const userStore = useUserStore()
     const recognition = userStore.recognition
@@ -153,6 +163,12 @@ export default defineComponent({
     })
 
     const selectedUser = ref<AttendanceStatView | null>(null)
+    const drawerVisible = computed({
+      get: () => selectedUser.value !== null,
+      set: (open: boolean) => {
+        if (!open) closeDaily()
+      },
+    })
     const daily = createSnapshotRead<AttendanceMonthView>(
       openRequestScope(recognition, { notifyNormalErrors: false }),
     )
@@ -217,6 +233,7 @@ export default defineComponent({
       leaveTypeColumns,
       leaveDaysOf,
       selectedUser,
+      drawerVisible,
       dailyView,
       dailyMonth,
       dailyStatus: daily.status,
@@ -232,55 +249,15 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-.config-page {
-  background: #fff;
-  border-radius: 8px;
-  padding: 24px;
-}
-
-.page-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 20px;
-  color: #303133;
-}
-
-.page-hint {
-  margin: 6px 0 0;
-  color: #909399;
-  font-size: 13px;
-}
-
 .month-picker {
-  width: 180px;
-}
-
-.daily-panel {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid #ebeef5;
-}
-
-.daily-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
+  width: 160px;
 }
 
 .daily-title {
   margin: 0;
-  font-size: 16px;
-  color: #303133;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ls-text-primary);
 }
 
 .day-list {
@@ -291,15 +268,16 @@ export default defineComponent({
 
 .day-row {
   display: grid;
-  grid-template-columns: 170px 90px 110px 1fr;
+  grid-template-columns: 120px 80px 104px minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
   padding: 10px 12px;
-  border: 1px solid #ebeef5;
-  border-radius: 6px;
+  border: 1px solid var(--ls-border);
+  border-radius: var(--ls-radius-sm);
+  background: var(--ls-surface);
 
   &.is-off {
-    background: #fafafa;
+    background: var(--ls-surface-subtle);
   }
 
   &.is-pending {
@@ -309,43 +287,40 @@ export default defineComponent({
 
 .day-date {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .date-text {
-  color: #303133;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ls-text-primary);
 }
 
 .weekday-text {
-  color: #909399;
-  font-size: 13px;
+  color: var(--ls-text-muted);
+  font-size: 12px;
 }
 
 .day-times {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
-  color: #606266;
-  font-size: 13px;
+  gap: 4px 12px;
+  color: var(--ls-text-secondary);
+  font-size: 12px;
 }
 
-@media (max-width: 768px) {
-  .config-page {
-    padding: 16px;
-  }
-
-  .page-header {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
+@media (max-width: 720px) {
   .month-picker {
     width: 100%;
   }
 
   .day-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .day-times {
+    grid-column: 1 / -1;
   }
 }
 </style>

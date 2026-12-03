@@ -1,155 +1,164 @@
 <template>
-  <div class="config-page">
-    <div class="page-header">
-      <div>
-        <h2 class="page-title">假期类型与发放</h2>
-        <p class="page-hint">
-          类型被流水引用后只停用不删除；发放与调整 append-only，发错用负数行冲抵
-        </p>
-      </div>
-      <div class="header-actions">
-        <el-button
-          v-hasPermi="permissions.typeAdd"
-          type="primary"
-          size="small"
-          @click="openTypeCreate"
-          >新建类型</el-button
-        >
-        <el-button v-hasPermi="permissions.grant" type="success" size="small" @click="openGrant"
-          >发放/调整</el-button
-        >
-      </div>
-    </div>
+  <div class="ls-page config-page">
+    <PageHeader
+      title="假期类型与发放"
+      subtitle="类型被流水引用后只停用不删除；发放与调整 append-only，发错用负数行冲抵"
+    >
+      <template #actions>
+        <el-button v-hasPermi="permissions.typeAdd" type="primary" @click="openTypeCreate">
+          新建类型
+        </el-button>
+        <el-button v-hasPermi="permissions.grant" type="success" @click="openGrant">
+          发放/调整
+        </el-button>
+      </template>
+    </PageHeader>
 
     <!-- 假期类型区块 -->
-    <section class="block">
-      <div class="block-header">
-        <h3 class="block-title">假期类型</h3>
+    <DataCard title="假期类型" class="block" no-padding>
+      <div class="ls-table-scroll">
+        <el-table
+          v-loading="typeList.view.status === 'loading'"
+          :data="typeRows"
+          :empty-text="typeList.emptyText.value"
+          stripe
+        >
+          <el-table-column prop="name" label="类型名称" min-width="120" />
+          <el-table-column label="是否需要余额" width="130" align="center">
+            <template #default="scope">
+              <el-tag :type="scope.row.balanceRequired === 1 ? 'success' : 'info'" size="small">
+                {{ scope.row.balanceRequired === 1 ? '需要余额' : '不限量' }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="加班入账目标" width="130" align="center">
+            <template #default="scope">
+              <el-tag v-if="scope.row.overtimeCredit === 1" type="warning" size="small">
+                加班入账
+              </el-tag>
+              <span v-else>—</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="状态" width="90" align="center">
+            <template #default="scope">
+              <el-tag :type="scope.row.status === 1 ? 'success' : 'info'" size="small">
+                {{ leaveTypeStatusLabel(scope.row.status) }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="sortNo" label="排序" width="80" align="center" />
+          <el-table-column prop="remark" label="备注" min-width="140" show-overflow-tooltip />
+          <el-table-column label="操作" width="140" align="center">
+            <template #default="scope">
+              <el-button
+                v-hasPermi="permissions.typeEdit"
+                link
+                type="primary"
+                @click="openTypeEdit(scope.row)"
+              >
+                编辑
+              </el-button>
+              <el-button
+                v-hasPermi="permissions.typeRemove"
+                link
+                type="danger"
+                @click="removeType(scope.row.id)"
+              >
+                删除
+              </el-button>
+            </template>
+          </el-table-column>
+        </el-table>
       </div>
-      <el-table
-        v-loading="typeList.view.status === 'loading'"
-        :data="typeRows"
-        :empty-text="typeList.emptyText.value"
-        stripe
-        border
-      >
-        <el-table-column prop="name" label="类型名称" min-width="120" />
-        <el-table-column label="是否需要余额" width="120" align="center">
-          <template #default="scope">
-            <el-tag :type="scope.row.balanceRequired === 1 ? 'success' : 'info'" size="small">
-              {{ scope.row.balanceRequired === 1 ? '需要余额' : '不限量' }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="加班入账目标" width="120" align="center">
-          <template #default="scope">
-            <el-tag v-if="scope.row.overtimeCredit === 1" type="warning" size="small"
-              >加班入账</el-tag
-            >
-            <span v-else>—</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="状态" width="90" align="center">
-          <template #default="scope">
-            <el-tag :type="scope.row.status === 1 ? 'success' : 'info'" size="small">
-              {{ leaveTypeStatusLabel(scope.row.status) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="sortNo" label="排序" width="80" align="center" />
-        <el-table-column prop="remark" label="备注" show-overflow-tooltip />
-        <el-table-column label="操作" width="140" align="center">
-          <template #default="scope">
-            <el-button v-hasPermi="permissions.typeEdit" link @click="openTypeEdit(scope.row)"
-              >编辑</el-button
-            >
-            <el-button v-hasPermi="permissions.typeRemove" link @click="removeType(scope.row.id)"
-              >删除</el-button
-            >
-          </template>
-        </el-table-column>
-      </el-table>
-      <ListPagination
-        :page="typeList.view.page"
-        :size="typeList.view.size"
-        :total="typeList.view.total"
-        @page-change="typeList.handlePageChange"
-        @size-change="typeList.handleSizeChange"
-      />
-    </section>
+
+      <template #footer>
+        <ListPagination
+          :page="typeList.view.page"
+          :size="typeList.view.size"
+          :total="typeList.view.total"
+          @page-change="typeList.handlePageChange"
+          @size-change="typeList.handleSizeChange"
+        />
+      </template>
+    </DataCard>
 
     <!-- 发放流水区块 -->
-    <section class="block">
-      <div class="block-header">
-        <h3 class="block-title">发放流水</h3>
-      </div>
-      <el-form :inline="true" class="filter-form" @submit.prevent="searchLedger">
-        <el-form-item label="假期类型">
-          <el-select v-model="ledgerTypeId" placeholder="全部类型" clearable style="width: 160px">
-            <el-option
-              v-for="type in typeOptions"
-              :key="type.id"
-              :label="type.name"
-              :value="type.id"
+    <DataCard title="发放流水" class="block" no-padding>
+      <div class="card-filter-bar">
+        <el-form :inline="true" class="ls-filter-form filter-form" @submit.prevent="searchLedger">
+          <el-form-item label="假期类型">
+            <el-select v-model="ledgerTypeId" placeholder="全部类型" clearable style="width: 160px">
+              <el-option
+                v-for="type in typeOptions"
+                :key="type.id"
+                :label="type.name"
+                :value="type.id"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="发放日期">
+            <el-date-picker
+              v-model="ledgerDateRange"
+              type="daterange"
+              value-format="YYYY-MM-DD"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
             />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="发放日期">
-          <el-date-picker
-            v-model="ledgerDateRange"
-            type="daterange"
-            value-format="YYYY-MM-DD"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" @click="searchLedger">搜索</el-button>
-          <el-button @click="resetLedgerSearch">重置</el-button>
-        </el-form-item>
-      </el-form>
+          </el-form-item>
+          <el-form-item class="ls-filter-actions">
+            <el-button type="primary" @click="searchLedger">搜索</el-button>
+            <el-button @click="resetLedgerSearch">重置</el-button>
+          </el-form-item>
+        </el-form>
+      </div>
 
-      <ListLoadError
-        :status="ledgerList.view.status"
-        :error="ledgerList.view.error"
-        @retry="ledgerList.retry"
-      />
+      <div class="ledger-error-wrap">
+        <ListLoadError
+          :status="ledgerList.view.status"
+          :error="ledgerList.view.error"
+          @retry="ledgerList.retry"
+        />
+      </div>
 
-      <el-table
-        v-loading="ledgerList.view.status === 'loading'"
-        :data="ledgerRows"
-        :empty-text="ledgerList.emptyText.value"
-        stripe
-        border
-      >
-        <el-table-column prop="createTime" label="发放时间" width="170" />
-        <el-table-column prop="name" label="姓名" width="110" />
-        <el-table-column prop="username" label="用户名" width="140" />
-        <el-table-column prop="deptName" label="部门" min-width="120" show-overflow-tooltip />
-        <el-table-column prop="leaveTypeName" label="假期类型" width="120" />
-        <el-table-column label="条目" width="100" align="center">
-          <template #default="scope">{{ scope.row.entryTypeLabel }}</template>
-        </el-table-column>
-        <el-table-column label="变动小时" width="110" align="right">
-          <template #default="scope">
-            <span :class="{ 'is-negative': scope.row.negative }">
-              {{ scope.row.changeHoursText }}
-            </span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作人" width="110" align="center">
-          <template #default="scope">{{ scope.row.operatorName || '—' }}</template>
-        </el-table-column>
-        <el-table-column prop="remark" label="备注" show-overflow-tooltip />
-      </el-table>
-      <ListPagination
-        :page="ledgerList.view.page"
-        :size="ledgerList.view.size"
-        :total="ledgerList.view.total"
-        @page-change="ledgerList.handlePageChange"
-        @size-change="ledgerList.handleSizeChange"
-      />
-    </section>
+      <div class="ls-table-scroll">
+        <el-table
+          v-loading="ledgerList.view.status === 'loading'"
+          :data="ledgerRows"
+          :empty-text="ledgerList.emptyText.value"
+          stripe
+        >
+          <el-table-column prop="createTime" label="发放时间" width="170" />
+          <el-table-column prop="name" label="姓名" width="110" />
+          <el-table-column prop="username" label="用户名" width="140" />
+          <el-table-column prop="deptName" label="部门" min-width="120" show-overflow-tooltip />
+          <el-table-column prop="leaveTypeName" label="假期类型" width="120" />
+          <el-table-column label="条目" width="100" align="center">
+            <template #default="scope">{{ scope.row.entryTypeLabel }}</template>
+          </el-table-column>
+          <el-table-column label="变动小时" width="110" align="right">
+            <template #default="scope">
+              <span class="ls-tnum" :class="{ 'is-negative': scope.row.negative }">
+                {{ scope.row.changeHoursText }}
+              </span>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作人" width="110" align="center">
+            <template #default="scope">{{ scope.row.operatorName || '—' }}</template>
+          </el-table-column>
+          <el-table-column prop="remark" label="备注" min-width="140" show-overflow-tooltip />
+        </el-table>
+      </div>
+
+      <template #footer>
+        <ListPagination
+          :page="ledgerList.view.page"
+          :size="ledgerList.view.size"
+          :total="ledgerList.view.total"
+          @page-change="ledgerList.handlePageChange"
+          @size-change="ledgerList.handleSizeChange"
+        />
+      </template>
+    </DataCard>
 
     <!-- 类型表单 -->
     <el-dialog v-model="typeDialogVisible" :title="typeDialogTitle" width="520px" destroy-on-close>
@@ -246,6 +255,7 @@
 
 <script lang="ts">
 import { defineComponent, onBeforeUnmount } from 'vue'
+import { ElMessage, type FormInstance } from 'element-plus'
 
 import {
   fetchLeaveTypeOptions,
@@ -254,9 +264,10 @@ import {
   removeLeaveType,
   saveOrUpdateLeaveType,
 } from '@/api/attendance'
+import DataCard from '@/components/DataCard.vue'
 import ListLoadError from '@/components/ListLoadError.vue'
 import ListPagination from '@/components/ListPagination.vue'
-import { ElMessage } from 'element-plus'
+import PageHeader from '@/components/PageHeader.vue'
 import {
   ATTENDANCE_PERMISSIONS,
   emptyGrantForm,
@@ -286,7 +297,6 @@ import type {
   AttendanceRepairUserOption,
   EntityId,
 } from '@/types/domain'
-import type { FormInstance } from 'element-plus'
 
 /**
  * 假期类型与发放（#280，ADR 0073）：类型维护（只停用不删、加班入账目标全局唯一）
@@ -296,7 +306,7 @@ import type { FormInstance } from 'element-plus'
  */
 export default defineComponent({
   name: 'AttendanceLeavePage',
-  components: { ListLoadError, ListPagination },
+  components: { DataCard, ListLoadError, ListPagination, PageHeader },
   setup() {
     const userStore = useUserStore()
     const recognition = userStore.recognition
@@ -472,73 +482,29 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-.config-page {
-  background: #fff;
-  border-radius: 8px;
-  padding: 24px;
+.card-filter-bar {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ls-border-subtle);
 }
 
-.page-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 20px;
-  color: #303133;
-}
-
-.page-hint {
-  margin: 6px 0 0;
-  color: #909399;
-  font-size: 13px;
-}
-
-.header-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.block {
-  margin-bottom: 28px;
-}
-
-.block-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.block-title {
-  margin: 0;
-  font-size: 16px;
-  color: #303133;
-}
-
-.filter-form {
-  margin-bottom: 12px;
+.ledger-error-wrap:not(:empty) {
+  padding: 12px 16px 0;
 }
 
 .field-hint {
   margin-left: 10px;
-  color: #909399;
+  color: var(--ls-text-muted);
   font-size: 12px;
 }
 
 .is-negative {
-  color: #f56c6c;
+  color: var(--ls-danger);
   font-weight: 600;
 }
 
-@media (max-width: 600px) {
-  .config-page {
-    padding: 16px;
+@media (max-width: 720px) {
+  :deep(.el-dialog) {
+    width: 92vw !important;
   }
 }
 </style>
