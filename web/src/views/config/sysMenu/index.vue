@@ -1,47 +1,70 @@
 <template>
-  <div class="config-page">
-    <div class="page-header">
-      <h2 class="page-title">菜单管理</h2>
-      <el-button type="primary" icon="el-icon-plus" @click="openCreate()">新建</el-button>
-    </div>
+  <div class="ls-page">
+    <PageHeader title="菜单管理" subtitle="维护系统目录结构、前端路由组件映射与按钮权限标识">
+      <template #actions>
+        <el-button type="primary" @click="openCreate()">新建</el-button>
+      </template>
+    </PageHeader>
 
     <ListLoadError :status="treeStatus" :error="treeError" @retry="fetchTree" />
 
-    <el-table
-      v-loading="treeStatus === 'loading'"
-      :data="menuTree"
-      :empty-text="treeStatus === 'ready' ? '暂无数据' : ''"
-      row-key="id"
-      border
-      default-expand-all
-      :tree-props="{ children: 'children' }"
-    >
-      <el-table-column prop="name" label="菜单名称" />
-      <el-table-column label="类型" width="80">
-        <template #default="scope">{{ typeLabel(scope.row.type) }}</template>
-      </el-table-column>
-      <el-table-column prop="path" label="路由地址" />
-      <el-table-column prop="component" label="组件路径" />
-      <el-table-column prop="sortValue" label="排序" width="80" />
-      <el-table-column label="操作" width="220" align="center">
-        <template #default="scope">
-          <el-button
-            v-if="scope.row.type === 0 || scope.row.type === 1"
-            link
-            @click="openCreate(scope.row)"
-            >添加下级</el-button
-          >
-          <el-button link @click="openEdit(scope.row)">编辑</el-button>
-          <el-button
-            link
-            :disabled="scope.row.children && scope.row.children.length > 0"
-            @click="remove(scope.row.id)"
-          >
-            删除
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <DataCard no-padding>
+      <div class="ls-table-scroll">
+        <el-table
+          v-loading="treeStatus === 'loading'"
+          :data="menuTree"
+          :empty-text="treeStatus === 'ready' ? '暂无数据' : ''"
+          row-key="id"
+          default-expand-all
+          :tree-props="{ children: 'children' }"
+        >
+          <el-table-column prop="name" label="菜单名称" min-width="180" />
+          <el-table-column label="类型" width="90" align="center">
+            <template #default="scope">
+              <el-tag
+                size="small"
+                :type="scope.row.type === 0 ? 'primary' : scope.row.type === 1 ? 'success' : 'info'"
+              >
+                {{ typeLabel(scope.row.type) }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="path" label="路由地址" min-width="160">
+            <template #default="scope">
+              <span class="ls-mono">{{ scope.row.path || '—' }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="component" label="组件路径" min-width="180">
+            <template #default="scope">
+              <span class="ls-mono">{{ scope.row.component || '—' }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="sortValue" label="排序" width="80" align="center">
+            <template #default="scope">
+              <span class="ls-tnum">{{ scope.row.sortValue }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="220" align="center">
+            <template #default="scope">
+              <el-button
+                v-if="scope.row.type === 0 || scope.row.type === 1"
+                link
+                @click="openCreate(scope.row)"
+                >添加下级</el-button
+              >
+              <el-button link @click="openEdit(scope.row)">编辑</el-button>
+              <el-button
+                link
+                :disabled="scope.row.children && scope.row.children.length > 0"
+                @click="remove(scope.row.id)"
+              >
+                删除
+              </el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+    </DataCard>
 
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="520px" destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="dialogRules" label-width="90px">
@@ -94,7 +117,9 @@
 import { defineComponent } from 'vue'
 
 import { findNodes, removeById, saveOrUpdate } from '@/api/sysMenu'
+import DataCard from '@/components/DataCard.vue'
 import ListLoadError from '@/components/ListLoadError.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import { requiredRule, type RequiredRule } from '@/config/form-rules'
 import { emptyForm, formForCreate, presentConfigMenuTree, presentForm } from '@/config/sys-menu'
 import { listPageEffects } from '@/list/list-page-browser'
@@ -105,7 +130,7 @@ const effects = listPageEffects()
 
 export default defineComponent({
   name: 'SysMenuList',
-  components: { ListLoadError },
+  components: { DataCard, ListLoadError, PageHeader },
   data() {
     return {
       menuTree: [] as MenuNode[],
@@ -198,23 +223,4 @@ export default defineComponent({
 })
 </script>
 
-<style lang="scss" scoped>
-.config-page {
-  background: #fff;
-  border-radius: 8px;
-  padding: 24px;
-}
-
-.page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 20px;
-  color: #303133;
-}
-</style>
+<style lang="scss" scoped></style>
