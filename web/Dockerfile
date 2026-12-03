@@ -1,4 +1,4 @@
-FROM node:22.18-alpine AS build
+FROM node:26.13-alpine AS build
 
 # 可选镜像：受限网络下把 npm registry 换成可达的镜像源，留空则保持默认。
 ARG NPM_REGISTRY=""
