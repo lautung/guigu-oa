@@ -37,10 +37,10 @@
         <maven.compiler.release>21</maven.compiler.release>
         <!-- 操作日志按参数名给裸密码参数打码依赖编译期参数名；Boot parent 默认已开，这里显式钉住。 -->
         <maven.compiler.parameters>true</maven.compiler.parameters>
-        <mybatis-plus.version>3.5.18.1</mybatis-plus.version>
+        <mybatis-plus.version>3.5.19</mybatis-plus.version>
         <jjwt.version>0.13.0</jjwt.version>
         <springdoc.version>3.2.1</springdoc.version>
-        <aws-sdk.version>2.59.12</aws-sdk.version>
+        <aws-sdk.version>2.59.13</aws-sdk.version>
         <jacoco.version>0.8.16</jacoco.version>
         <archunit.version>1.5.1</archunit.version>
     </properties>
