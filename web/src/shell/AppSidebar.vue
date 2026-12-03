@@ -1,8 +1,25 @@
 <template>
   <aside
     class="app-sidebar"
-    :class="{ collapsed: collapsed && !narrow, open: narrow && drawerOpen }"
+    :class="{ collapsed: collapsed && !narrow, open: narrow && drawerOpen, 'has-rail': narrow }"
   >
+    <!-- 窄屏抽屉双栏联动（ADR 0078）：左列一级模块，右列当前模块的二级菜单。 -->
+    <nav v-if="narrow" class="side-rail" :aria-label="t('shell.modulesAria')">
+      <button
+        v-for="candidate in modules"
+        :key="candidate.key"
+        type="button"
+        class="side-rail-item"
+        :class="{ active: candidate.key === activeModule, disabled: !candidate.firstPath }"
+        :disabled="!candidate.firstPath"
+        :title="candidate.title"
+        :aria-label="candidate.title"
+        @click="$emit('switch-module', candidate.key)"
+      >
+        <el-icon><component :is="shellIcon(candidate.icon)" /></el-icon>
+      </button>
+    </nav>
+
     <div class="sidebar-scroll">
       <div v-if="module" class="side-label">{{ module.title }}</div>
 
@@ -67,7 +84,12 @@
 
 <script setup lang="ts">
 import { translate as t } from '@/i18n'
-import { isShellLeafActive, type ShellModule, type ShellNavGroup } from './shell-nav'
+import {
+  isShellLeafActive,
+  type ShellModule,
+  type ShellModuleKey,
+  type ShellNavGroup,
+} from './shell-nav'
 import { shellIcon } from './shell-icons'
 
 const props = defineProps<{
@@ -76,11 +98,15 @@ const props = defineProps<{
   collapsed: boolean
   narrow: boolean
   drawerOpen: boolean
+  /** 窄屏抽屉左列的一级模块（ADR 0078 双栏联动）；宽屏由 AppRail 承担，这里不传。 */
+  modules?: ShellModule[]
+  activeModule?: ShellModuleKey | null
 }>()
 
 defineEmits<{
   (event: 'toggle-collapse'): void
   (event: 'navigate'): void
+  (event: 'switch-module', key: ShellModuleKey): void
 }>()
 
 function isActive(path: string): boolean {
@@ -236,13 +262,64 @@ function groupActive(group: ShellNavGroup): boolean {
   transform: none;
 }
 
+/* 窄屏抽屉双栏联动（ADR 0078）：一级模块在左，二级菜单在右。 */
+.app-sidebar.has-rail {
+  flex-direction: row;
+}
+
+.side-rail {
+  width: 56px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px;
+  background: rgba(0, 0, 0, 0.24);
+  border-right: 1px solid var(--shell-sidebar-border);
+  overflow-y: auto;
+}
+
+.side-rail-item {
+  width: 44px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--shell-sidebar-text);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.side-rail-item:hover:not(.disabled) {
+  background: var(--shell-sidebar-hover-bg);
+  color: var(--shell-sidebar-strong);
+}
+
+.side-rail-item.active {
+  background: var(--el-color-primary);
+  color: var(--shell-sidebar-strong);
+}
+
+.side-rail-item.disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+
+.app-sidebar.has-rail .sidebar-scroll {
+  flex: 1;
+  min-width: 0;
+}
+
 @media (max-width: 899px) {
   .app-sidebar {
     position: fixed;
     top: 52px;
     bottom: 0;
     left: 0;
-    width: 240px;
+    width: 296px;
     z-index: 120;
     transform: translateX(-100%);
     transition: transform 0.18s ease;

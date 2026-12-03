@@ -48,7 +48,7 @@ describe('外壳 locale 切换', () => {
     await router.isReady()
     const wrapper = mount(AppShell, shellOptions(pinia, router))
 
-    expect(wrapper.findAll('.top-nav-item').map((item) => item.text())).toEqual([
+    expect(wrapper.findAll('.rail-nav-item').map((item) => item.text())).toEqual([
       'Workbench',
       'Work',
       'Business',
@@ -58,15 +58,13 @@ describe('外壳 locale 切换', () => {
     ])
     expect(wrapper.find('.shell-breadcrumb').text()).toContain('Home')
     expect(wrapper.find('.shell-breadcrumb').text()).toContain('Work')
-    expect(wrapper.findAll('.shell-tab').map((tab) => tab.text())).toEqual(['Workbench', '待处理'])
     expect(wrapper.find('.user-menu-profile').text()).toBe('Profile')
     expect(wrapper.find('.lock-btn').text()).toBe('Lock screen')
     expect(wrapper.find('.logout-btn').text()).toBe('Sign out')
     expect(wrapper.findAll('.appearance-label')[0].text()).toBe('Theme')
-    expect(wrapper.find('.menu-search-trigger').attributes('title')).toBe('Search menu')
-    expect(wrapper.find('.menu-search-input').attributes('placeholder')).toBe(
-      'Search pages, menus or breadcrumbs',
-    )
+    // ADR 0078：检索入口改为 ⌘K 命令面板触发器。
+    expect(wrapper.find('.command-trigger').attributes('title')).toBe('Search menu')
+    expect(wrapper.find('.command-trigger').text()).toContain('Search or run a command')
   })
 
   it('switches a mounted shell without remounting', async () => {
@@ -75,7 +73,7 @@ describe('外壳 locale 切换', () => {
     await router.isReady()
     const wrapper = mount(AppShell, shellOptions(pinia, router))
 
-    expect(wrapper.findAll('.top-nav-item').map((item) => item.text())).toEqual([
+    expect(wrapper.findAll('.rail-nav-item').map((item) => item.text())).toEqual([
       '工作台',
       '办事',
       '业务',
@@ -87,7 +85,7 @@ describe('外壳 locale 切换', () => {
     setLocale('en')
     await flushPromises()
 
-    expect(wrapper.findAll('.top-nav-item').map((item) => item.text())).toEqual([
+    expect(wrapper.findAll('.rail-nav-item').map((item) => item.text())).toEqual([
       'Workbench',
       'Work',
       'Business',

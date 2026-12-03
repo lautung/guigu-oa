@@ -11,33 +11,30 @@
       >
         <el-icon><component :is="shellIcon('Menu')" /></el-icon>
       </button>
-      <div class="brand">
-        <span class="brand-logo">云</span>
-        <span class="brand-text">{{ t('shell.brand') }}</span>
-      </div>
-      <nav class="top-nav" :aria-label="t('shell.modulesAria')">
-        <button
-          v-for="module in modules"
-          :key="module.key"
-          type="button"
-          class="top-nav-item"
-          :class="{ active: module.key === activeModule, disabled: !module.firstPath }"
-          :disabled="!module.firstPath"
-          :aria-disabled="!module.firstPath"
-          @click="$emit('switch-module', module.key)"
-        >
-          <el-icon><component :is="shellIcon(module.icon)" /></el-icon>
-          <span>{{ module.title }}</span>
-        </button>
-      </nav>
+      <brand-mark class="top-brand" size="sm" />
+      <span class="brand-text">{{ t('shell.brand') }}</span>
+      <span v-if="narrow && currentTitle" class="narrow-title">{{ currentTitle }}</span>
+    </div>
+
+    <div v-if="!narrow" class="top-bar-center">
+      <command-palette />
     </div>
 
     <div class="top-tools">
       <el-tag v-if="desktopHint" class="desktop-hint" size="small" type="warning">
         {{ t('shell.desktopHint') }}
       </el-tag>
+      <button
+        v-if="narrow"
+        type="button"
+        class="shell-icon-btn narrow-search"
+        :title="t('shell.commandPalette.trigger')"
+        :aria-label="t('shell.commandPalette.trigger')"
+        @click="shell.openCommand()"
+      >
+        <el-icon><component :is="shellIcon('Search')" /></el-icon>
+      </button>
       <fullscreen-button />
-      <menu-search />
       <notice-bell />
       <el-dropdown class="locale-switch" trigger="click" @command="switchLocale">
         <button
@@ -70,24 +67,25 @@
 import { computed } from 'vue'
 import NoticeBell from './NoticeBell.vue'
 import FullscreenButton from './FullscreenButton.vue'
-import MenuSearch from './MenuSearch.vue'
+import CommandPalette from './CommandPalette.vue'
 import UserMenu from './UserMenu.vue'
+import BrandMark from './BrandMark.vue'
 import { shellIcon } from './shell-icons'
+import { useShellStore } from './shell-state'
 import { LOCALE_OPTIONS, currentLocale, isLocale, setLocale, translate as t } from '@/i18n'
-import type { ShellModule, ShellModuleKey } from './shell-nav'
 
 defineProps<{
-  modules: ShellModule[]
-  activeModule: ShellModuleKey | null
   narrow: boolean
   desktopHint: boolean
+  /** 窄屏顶栏显示的当前页标题（ADR 0078 §1）。 */
+  currentTitle?: string
 }>()
 
 defineEmits<{
-  (event: 'switch-module', key: ShellModuleKey): void
   (event: 'toggle-menu'): void
 }>()
 
+const shell = useShellStore()
 const locale = computed(() => currentLocale())
 
 function switchLocale(value: unknown): void {
@@ -103,92 +101,49 @@ defineExpose({ switchLocale })
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  height: 52px;
+  height: 48px;
   flex-shrink: 0;
   padding: 0 14px;
-  background: var(--el-bg-color);
-  border-bottom: 1px solid var(--el-border-color-light);
+  background: var(--ls-surface);
+  border-bottom: 1px solid var(--ls-border);
 }
 
 .top-bar-left {
   min-width: 0;
-  flex: 1;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 9px;
 }
 
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 196px;
+.top-brand {
   flex-shrink: 0;
 }
 
-.brand-logo {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
-  background: var(--el-color-primary);
-  color: var(--el-color-white);
-  font-weight: 700;
-  font-size: 14px;
-}
-
 .brand-text {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
-.top-nav {
+.narrow-title {
+  min-width: 0;
+  margin-left: 4px;
+  padding-left: 10px;
+  border-left: 1px solid var(--ls-border);
+  font-size: 13px;
+  color: var(--ls-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.top-bar-center {
   flex: 1;
   min-width: 0;
   display: flex;
-  gap: 2px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.top-nav::-webkit-scrollbar {
-  display: none;
-}
-
-.top-nav-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 13px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--el-text-color-regular);
-  font-size: 14px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.top-nav-item:hover {
-  background: var(--el-fill-color-light);
-}
-
-.top-nav-item.active {
-  background: var(--el-color-primary-light-9);
-  color: var(--el-color-primary);
-  font-weight: 600;
-}
-
-.top-nav-item.disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.top-nav-item.disabled:hover {
-  background: transparent;
+  justify-content: center;
 }
 
 .top-tools {
@@ -207,14 +162,14 @@ defineExpose({ switchLocale })
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--el-text-color-regular);
+  color: var(--ls-text-muted);
   cursor: pointer;
 }
 
 .shell-icon-btn:hover,
 .shell-icon-btn:focus-visible {
-  background: var(--el-fill-color-light);
-  color: var(--el-text-color-primary);
+  background: var(--ls-surface-subtle);
+  color: var(--ls-text-primary);
   outline: none;
 }
 
@@ -227,15 +182,15 @@ defineExpose({ switchLocale })
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--el-text-color-regular);
+  color: var(--ls-text-muted);
   font-size: 13px;
   cursor: pointer;
 }
 
 .locale-btn:hover,
 .locale-btn:focus-visible {
-  background: var(--el-fill-color-light);
-  color: var(--el-text-color-primary);
+  background: var(--ls-surface-subtle);
+  color: var(--ls-text-primary);
   outline: none;
 }
 
@@ -244,19 +199,13 @@ defineExpose({ switchLocale })
   line-height: 1;
 }
 
-@media (max-width: 1180px) {
-  .brand {
-    width: auto;
+@media (max-width: 899px) {
+  .top-bar {
+    gap: 8px;
   }
 
   .brand-text {
     display: none;
-  }
-}
-
-@media (max-width: 899px) {
-  .top-bar {
-    gap: 8px;
   }
 }
 </style>

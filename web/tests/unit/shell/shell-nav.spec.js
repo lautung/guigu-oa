@@ -4,7 +4,6 @@ import {
   activeModuleKey,
   buildShellNav,
   isShellLeafActive,
-  lastTabPathForModule,
   moduleTitleOf,
 } from '@/shell/shell-nav'
 
@@ -263,19 +262,6 @@ describe('shell 一级导航', () => {
     expect(activeModuleKey('/tool')).toBe('tool')
     expect(activeModuleKey('/unknown')).toBeNull()
     expect(activeModuleKey('/work/processed?page=2')).toBe('work')
-  })
-
-  it('finds the most recent tab for a module', () => {
-    const tabs = [
-      { path: '/workbench' },
-      { path: '/work/pending' },
-      { path: '/system/sysUser' },
-      { path: '/work/processed' },
-    ]
-
-    expect(lastTabPathForModule(tabs, 'work')).toBe('/work/processed')
-    expect(lastTabPathForModule(tabs, 'system')).toBe('/system/sysUser')
-    expect(lastTabPathForModule(tabs, 'tool')).toBeNull()
   })
 
   it('activates a list item for its detail and hidden child routes', () => {

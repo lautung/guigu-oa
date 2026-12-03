@@ -1,10 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
-import { createMemoryHistory, createRouter } from 'vue-router'
+import { describe, expect, it } from 'vitest'
 
-import MenuSearch from '@/shell/MenuSearch.vue'
 import { buildMenuSearch, searchMenus } from '@/shell/menu-search'
-import { mountOptions, setupSession } from '../support/harness'
 
 const SYSTEM_MENUS = [
   { path: '/system', title: '系统管理', type: 0, sort: 1 },
@@ -112,76 +108,5 @@ describe('菜单搜索匹配', () => {
     expect(searchMenus(SEARCH_ENTRIES, '')).toEqual([])
     expect(searchMenus(SEARCH_ENTRIES, '   ')).toEqual([])
     expect(searchMenus(SEARCH_ENTRIES, '不存在')).toEqual([])
-  })
-})
-
-describe('MenuSearch', () => {
-  function searchRouter() {
-    return createRouter({
-      history: createMemoryHistory(),
-      routes: [
-        { path: '/', component: { template: '<div />' } },
-        { path: '/system/sysUser', component: { template: '<div />' } },
-        { path: '/system/sysRole', component: { template: '<div />' } },
-        { path: '/system/log/operLog', component: { template: '<div />' } },
-        { path: '/system/processSet/processTemplate', component: { template: '<div />' } },
-        { path: '/work/start', component: { template: '<div />' } },
-      ],
-    })
-  }
-
-  afterEach(() => {
-    localStorage.clear()
-  })
-
-  it('filters as you type, shows the trail and opens the clicked page', async () => {
-    const { pinia } = setupSession({ name: 'Alice', menus: SYSTEM_MENUS })
-    const router = searchRouter()
-    const wrapper = mount(MenuSearch, mountOptions(pinia, router))
-
-    await wrapper.find('.menu-search-input').setValue('操作')
-    const items = wrapper.findAll('.menu-search-item')
-    expect(items).toHaveLength(1)
-    expect(items[0].text()).toContain('操作日志')
-    expect(items[0].text()).toContain('系统管理 / 日志管理')
-
-    await items[0].trigger('click')
-    await flushPromises()
-    expect(router.currentRoute.value.path).toBe('/system/log/operLog')
-  })
-
-  it('moves the active result with arrow keys and opens it on enter', async () => {
-    const { pinia } = setupSession({ name: 'Alice', menus: SYSTEM_MENUS })
-    const router = searchRouter()
-    const wrapper = mount(MenuSearch, mountOptions(pinia, router))
-    const input = wrapper.find('.menu-search-input')
-
-    await input.setValue('系统')
-    expect(wrapper.findAll('.menu-search-item')[0].classes()).toContain('active')
-
-    await input.trigger('keydown', { key: 'ArrowDown' })
-    expect(wrapper.findAll('.menu-search-item')[1].classes()).toContain('active')
-
-    await input.trigger('keydown', { key: 'Enter' })
-    await flushPromises()
-    expect(router.currentRoute.value.path).toBe('/system/sysRole')
-  })
-
-  it('opens the first result on enter and shows empty states', async () => {
-    const { pinia } = setupSession({ name: 'Alice', menus: SYSTEM_MENUS })
-    const router = searchRouter()
-    const wrapper = mount(MenuSearch, mountOptions(pinia, router))
-    const input = wrapper.find('.menu-search-input')
-
-    expect(wrapper.find('.menu-search-hint').exists()).toBe(true)
-
-    await input.setValue('操作')
-    await input.trigger('keydown', { key: 'Enter' })
-    await flushPromises()
-    expect(router.currentRoute.value.path).toBe('/system/log/operLog')
-
-    await input.setValue('不存在的页面')
-    expect(wrapper.findAll('.menu-search-item')).toHaveLength(0)
-    expect(wrapper.find('.menu-search-empty').text()).toBe('没有匹配的页面')
   })
 })

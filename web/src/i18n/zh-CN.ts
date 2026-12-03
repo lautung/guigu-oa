@@ -60,6 +60,23 @@ const zhCN = {
       noMatch: '没有匹配的页面',
       hint: '输入页面标题或面包屑',
     },
+    commandPalette: {
+      trigger: '搜索或执行命令',
+      aria: '命令面板',
+      recentGroup: '最近访问',
+      actionGroup: '快捷指令',
+      pageGroup: '页面',
+      footerHint: '↑↓ 选择 · Enter 打开 · Esc 关闭',
+      actions: {
+        startApproval: '发起审批',
+        openPending: '打开待处理',
+        myAttendance: '今日打卡',
+        toggleTheme: '切换亮/暗色',
+        toggleLocale: '切换语言',
+        openProfile: '个人中心',
+        lockScreen: '锁屏',
+      },
+    },
     notice: {
       aria: '公告',
       empty: '暂无未读公告',

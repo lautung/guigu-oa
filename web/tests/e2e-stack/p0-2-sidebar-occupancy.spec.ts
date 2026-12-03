@@ -34,7 +34,7 @@ test('user 顶部仍固定六项，系统管理置灰', async ({ page }) => {
     '系统监控',
     '系统工具',
   ])
-  const system = page.locator('.top-nav-item', { hasText: '系统管理' })
+  const system = page.locator('.rail-nav-item', { hasText: '系统管理' })
   await expect(system).toHaveClass(/disabled/)
   await expect(system).toBeDisabled()
   await expect(page.locator('.app-sidebar').getByText('用户管理')).toHaveCount(0)
