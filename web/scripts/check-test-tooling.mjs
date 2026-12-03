@@ -79,6 +79,97 @@ if (mismatched.length > 0) {
   process.exit(1)
 }
 
+// Node 版本三处声明必须一致：engines、workflow 的 node-version、web/Dockerfile 的
+// node 基础镜像。#326 只改 Dockerfile 到 node:26 时 CI 全绿（没有 engine-strict，
+// npm 只发 EBADENGINE 警告），构建运行时与声明的引擎范围就此分叉——同类问题
+// #315 的 Playwright 容器 tag 已经有门禁，Node 版本此前没有。
+const enginesNode = pkg.engines?.node
+const ENGINE_SHAPE = /^\^?(\d+)\.(\d+)\.(\d+)$/
+const engineMatch = ENGINE_SHAPE.exec(enginesNode ?? '')
+
+if (!engineMatch) {
+  console.error(
+    `package.json engines.node 必须是精确三段版本（如 ^22.18.0），实际为 ${enginesNode}`,
+  )
+  process.exit(1)
+}
+
+const engineVersion = `${engineMatch[1]}.${engineMatch[2]}.${engineMatch[3]}`
+
+// node-version 在 workflow 里可能写成裸值或带引号，两种都接受；比较的是完整三段，
+// 因为 actions/setup-node 按它装精确版本。
+//
+// 按「用了 setup-node 的 workflow」逐个校验，而不是全仓库统计引用数：setup-node 一旦
+// 存在就必须钉版本，漏写会静默退回 runner 默认 Node，且统计口径下别处的引用会掩盖它。
+const SETUP_NODE = /uses:\s*actions\/setup-node@/
+const WORKFLOW_NODE_VERSION = /node-version:\s*['"]?([0-9][0-9.]*)['"]?/g
+const workflowNodeMismatches = []
+const workflowsUsingSetupNode = []
+
+for (const name of workflowFiles) {
+  const text = readFileSync(join(workflowsDir, name), 'utf8')
+  const declaresSetupNode = SETUP_NODE.test(text)
+  const versions = [...text.matchAll(WORKFLOW_NODE_VERSION)].map((match) => match[1])
+
+  if (declaresSetupNode && versions.length === 0) {
+    workflowNodeMismatches.push({ file: name, version: '（缺失）' })
+    continue
+  }
+  if (declaresSetupNode) workflowsUsingSetupNode.push(name)
+
+  for (const version of versions) {
+    if (version !== engineVersion) {
+      workflowNodeMismatches.push({ file: name, version })
+    }
+  }
+}
+
+// 零覆盖说明本检查已看不懂流水线（setup-node 被换成别的 action，或 node-version 改走
+// node-version-file）。与 Playwright 那条同一纪律：零引用当漂移，不当通过。
+if (workflowsUsingSetupNode.length === 0) {
+  console.error(
+    '没有任何 workflow 同时使用 actions/setup-node 与 node-version：要么已不用 setup-node，' +
+      '要么改用了 node-version-file 等本检查看不懂的形态，请同步更新本检查',
+  )
+  process.exit(1)
+}
+
+if (workflowNodeMismatches.length > 0) {
+  const detail = workflowNodeMismatches
+    .map((ref) => `.github/workflows/${ref.file} → ${ref.version}`)
+    .join('\n')
+  console.error(
+    `package.json engines.node (${engineVersion}) 与 workflow 的 node-version 不一致：\n${detail}`,
+  )
+  process.exit(1)
+}
+
+// Dockerfile 只用 major.minor（官方镜像不发布带 patch 的 tag），所以比对前两段。
+const dockerfilePath = join(root, 'Dockerfile')
+const DOCKER_NODE_IMAGE = /^FROM\s+node:(\d+)\.(\d+)(?:\.\d+)?-/gm
+const dockerMatches = [...readFileSync(dockerfilePath, 'utf8').matchAll(DOCKER_NODE_IMAGE)]
+
+if (dockerMatches.length === 0) {
+  console.error(
+    `web/Dockerfile 没有 FROM node:<major>.<minor>- 基础镜像：流水线已不再用 Node 构建镜像，请同步更新本检查`,
+  )
+  process.exit(1)
+}
+
+const dockerMismatches = dockerMatches.filter(
+  (match) => `${match[1]}.${match[2]}` !== `${engineMatch[1]}.${engineMatch[2]}`,
+)
+
+if (dockerMismatches.length > 0) {
+  const detail = dockerMismatches
+    .map((match) => `web/Dockerfile → node:${match[1]}.${match[2]}`)
+    .join('\n')
+  console.error(
+    `package.json engines.node (${engineVersion}) 与 web/Dockerfile 的 Node 镜像不一致（比对 major.minor）：\n${detail}`,
+  )
+  process.exit(1)
+}
+
 // ADR 0070：verify 与 verify:ci 只允许末位单测不同（本地不带覆盖率，CI 带），
 // 前置步骤必须逐字相同；否则以后只往一条链加检查，CI 与提交前门禁就会漂移。
 const verifyStatic = pkg.scripts?.['verify:static']
@@ -140,5 +231,6 @@ if (violations.length > 0) {
 
 console.log(
   `test tooling ok (vitest ${vitest}, @playwright/test ${playwrightPkg}, ` +
-    `playwright 容器 ${containerReferences.length} 处引用一致)`,
+    `playwright 容器 ${containerReferences.length} 处引用一致, ` +
+    `node ${engineVersion} 与 workflow / Dockerfile 一致)`,
 )

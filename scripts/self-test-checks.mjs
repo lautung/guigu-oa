@@ -117,6 +117,56 @@ const cases = [
     redMessage: '版本改为范围区间后仍然通过',
     expectPattern: /精确版本/,
   },
+  {
+    // #326 事故形态：只改 Dockerfile 基础镜像，CI 全绿（没有 engine-strict）。
+    name: 'Node 版本一致性 · Dockerfile 基础镜像',
+    script: 'web/scripts/check-test-tooling.mjs',
+    file: 'web/Dockerfile',
+    mutate: (text) =>
+      /^FROM\s+node:\d+\.\d+/.test(text)
+        ? text.replace(/^(FROM\s+node:)\d+\.\d+/, '$126.13')
+        : null,
+    redMessage: 'Dockerfile 镜像版本改掉后仍然通过',
+    expectPattern: /web\/Dockerfile/,
+  },
+  {
+    // workflow 的 node-version 是 setup-node 真正装的版本，与 engines 分叉后
+    // 本地/CI 会跑在不同 Node 上。
+    name: 'Node 版本一致性 · workflow node-version',
+    script: 'web/scripts/check-test-tooling.mjs',
+    file: '.github/workflows/ci.yml',
+    mutate: (text) => {
+      const next = text.replace(/node-version:\s*['"]?[0-9][0-9.]*['"]?/, 'node-version: 24.0.0')
+      return next === text ? null : next
+    },
+    redMessage: 'workflow node-version 改掉后仍然通过',
+    expectPattern: /node-version 不一致/,
+  },
+  {
+    // engines 是声明的运行时范围，被别人改窄/改宽同样要拦。
+    name: 'Node 版本一致性 · package.json engines',
+    script: 'web/scripts/check-test-tooling.mjs',
+    file: 'web/package.json',
+    mutate: (text) => {
+      const next = text.replace(/("node":\s*)"\^?[0-9][0-9.]*"/, '$1"^24.0.0"')
+      return next === text ? null : next
+    },
+    redMessage: 'engines.node 改掉后仍然通过',
+    expectPattern: /node-version 不一致/,
+  },
+  {
+    // 防呆：某个用 setup-node 的 workflow 漏写 node-version 时必须报漂移，
+    // 而不是被别处的引用掩盖、静默通过。删掉 regression.yml 里全部 3 处即可。
+    name: 'Node 版本一致性 · node-version 全部缺失',
+    script: 'web/scripts/check-test-tooling.mjs',
+    file: '.github/workflows/regression.yml',
+    mutate: (text) => {
+      const next = text.replace(/^\s*node-version:\s*['"]?[0-9][0-9.]*['"]?\n/gm, '')
+      return next === text ? null : next
+    },
+    redMessage: 'node-version 被删光后仍然通过（防呆失效）',
+    expectPattern: /（缺失）/,
+  },
 ]
 
 const failures = []

@@ -20,6 +20,12 @@ updates:
         applies-to: "version-updates"
         patterns: ["*"]
         update-types: ["major"]
+    ignore:
+      # typescript-eslint 8.x 的 peer 上限是 typescript <6.1.0，TS 7 装不上
+      # （npm ci 直接 ERESOLVE）。上游解析器跟进前，每周必开一个必红的 PR。
+      # 解析器支持 TS7 后删掉这条。
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   # 后端 Maven：扁平后的 server/ 多模块父工程
   - package-ecosystem: "maven"
@@ -32,6 +38,15 @@ updates:
       prefix: "chore(deps)"
       include: "scope"
     groups:
+      # Boot 的 minor 按 semver 是 minor，却会带 Spring Framework 的 API 删除
+      # （4.2.0 → Framework 7.1 删掉 HandlerMappingIntrospector，#331）。
+      # 单独成组、不限定 update-types，让它脱离 minor/patch 批量的「噪音」假设，
+      # 升级时自带一份独立的 review 注意力。
+      # 匹配目标是 `groupId:artifactId`（与 ignore 的 dependency-name 同一约定）。
+      # 组按声明顺序匹配，必须排在 maven-minor-patch 之前才截得到。
+      spring-boot:
+        applies-to: "version-updates"
+        patterns: ["org.springframework.boot:*"]
       maven-minor-patch:
         applies-to: "version-updates"
         patterns: ["*"]

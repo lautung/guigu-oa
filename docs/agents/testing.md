@@ -78,6 +78,8 @@
 - 每份 H2 schema 只裁到该组用例需要的表，**不是全库**：`auth-contract-schema.sql` 只有 `sys_user` / `sys_menu`（没有角色与授予行，配置 gate 恒拒绝），所以逐字段校验用例放那里成立（校验先于 gate），正向路径要用 `FlywayMigrationContractTest`（真迁移 + 种子授予）。新增合同测试前先看它挂的 schema 有没有你要的表。脚本由 `@Sql` 在每个测试方法前重放，状态靠末尾的 `DELETE FROM` 重置，负例（插一条软删行之类）可以直接写。
 - 加索引后必须用实发 SQL 验证执行计划：「索引建了 ≠ 优化器会用」——MySQL 8.4 在 join 上下文按 ref 成本取舍（差 0.45 即反转，`ANALYZE TABLE` 与显式 DESC 索引都救不回），优化器不认排序收益时 mapper 条件 hint 是合法兜底（#185）。实发 SQL 抓取与 EXPLAIN 配方见 `perf/README.md`「SQL 取证纪律」。
 - 单类/多类：`mvn -pl lingshu-oa-server -am test -Dtest=A,B -Dsurefire.failIfNoSpecifiedTests=false`；漏掉最后一个参数会因上游模块没有匹配用例而整轮失败。
+- 只跑单模块（不带 `-am`）会因兄弟模块 SNAPSHOT 没进本地仓库而失败（`Could not find artifact ...lingshu-oa-common:1.0-SNAPSHOT`）。这时 `mvn -pl lingshu-oa-common,lingshu-oa-framework install -DskipTests` 先装上游；**但 `install` 会把当前分支的构建写进 `~/.m2`**，验证完升级票（如 #331 的 Boot 4.2）后要清掉 `~/.m2/repository/com/lautung/lingshu/`，否则 main 上脱离 reactor 的构建会拿到别的依赖版本的 jar。单纯要看编译/跑单测优先用 `-am`，避免污染。
+- 合同测试里排除「框架自带实现」时按**包前缀**过滤（如 `name.startsWith("org.springframework.")`），不要 `instanceof` 钉具体类：Spring 7.1 删掉 `HandlerMappingIntrospector` 时，钉类名的排除会编译红——运气好；若哪天写成运行时反射/`isAssignableFrom`，就会静默失效、断言退化成恒绿（#331 实例，`CorsContractTest`）。
 - 收紧入参规则（新增 `@Valid`/约束）时，grep `tests/api` 与 `tests/e2e-stack` 的负例载荷：仍返回 201 不代表走到了命名分支，必要时用 `expectCodeAndMessage` 钉住稳定消息片段。
 - 服务端合同测试同样受这条约束，且由 `npm run check:contracts`（`scripts/check-contract-assertions.mjs`）强制：断言 201 的用例必须同链钉 `$.message`；同一检查还禁止控制器把 MyBatis 实体当 `@RequestBody`、禁止 `*SaveRequest` 声明 `id`。205 不要求钉消息——它的文案由两个 producer 统一为「没有操作权限」，码加上 `status().isOk()` 已能指认分支。
 
@@ -100,6 +102,15 @@
 - PR job 内容：backend 跑一次 `mvn -B -ntp verify`（测试 + 聚合覆盖率 + boot jar 全在一条生命周期里）；frontend 在官方 Playwright 容器（`mcr.microsoft.com/playwright:v1.64.0-noble`）里跑 `verify:ci` + Chromium 两档 mock e2e + `build:prod`，不再单独装浏览器。镜像不在 PR 构建，push main 由 Regression 构建（ADR 0070、0077）。
 - 覆盖率与单测同一轮：`verify:ci` 末位是 `test:unit:coverage`，CI 的 summary 与 artifact 读这一轮的 `coverage/coverage-summary.json`，不再单独跑 `npm run coverage`。
 - `@playwright/test` 必须是精确版本，且与所有 workflow 里 `mcr.microsoft.com/playwright:v<X>-` 的 `<X>` 完全一致；`check:test-tooling` 遍历 `.github/workflows/*` 校验，零引用也算漂移（#315）。升级时三处 workflow 的 tag 要一起改。
+- Node 版本三处必须一致：`web/package.json` 的 `engines.node`、各 workflow 的 `node-version`、`web/Dockerfile` 的 `FROM node:<major>.<minor>`（Dockerfile 只比到 minor，官方镜像不发带 patch 的 tag）。没有 `engine-strict` 时 npm 只发 `EBADENGINE` 警告，所以「只改一处」会静默分叉并在 #326 那样照样全绿；`check:test-tooling` 拦这一条，自测注入点在 `scripts/self-test-checks.mjs`。
+- 读失败日志：`gh run view <run-id> --log-failed` 在 run 未结束时只回 `still in progress`；改走 job 日志时要带 `--allow-escape-sequences` 再去 ANSI，否则 gh 直接拒绝输出：
+  ```sh
+  gh api --allow-escape-sequences repos/<owner>/<repo>/actions/jobs/<job-id>/logs \
+    | sed 's/\x1b\[[0-9;]*m//g' | grep -E '\[ERROR\]|Tests run:.*(Failures|Errors): [1-9]'
+  ```
+  job-id 从 `gh pr checks <n>` 的链接里取。
+- 判绿看 `gh pr checks` 的 `Backend tests and package` / `Frontend quality, smoke tests, and build` 两行，别用「有无 fail」计数：CodeQL 在 PR 上常年是 `skipping`/`neutral`，按计数判会误判。
+- Maven Central 偶发 `429 Too Many Requests`，症状是 job 几十秒就挂、连 parent POM 都没读到。这是上游限流不是代码问题：`gh run rerun <run-id> --failed` 重跑即可。
 
 ## 主栈回归
 
