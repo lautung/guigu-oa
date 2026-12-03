@@ -79,6 +79,192 @@ if (mismatched.length > 0) {
   process.exit(1)
 }
 
+// Node 版本三处声明必须一致：engines、workflow 的 node-version、web/Dockerfile 的
+// node 基础镜像。#326 只改 Dockerfile 到 node:26 时 CI 全绿（没有 engine-strict，
+// npm 只发 EBADENGINE 警告），构建运行时与声明的引擎范围就此分叉——同类问题
+// #315 的 Playwright 容器 tag 已经有门禁，Node 版本此前没有。
+const enginesNode = pkg.engines?.node
+const ENGINE_SHAPE = /^\^?(\d+)\.(\d+)\.(\d+)$/
+const engineMatch = ENGINE_SHAPE.exec(enginesNode ?? '')
+
+if (!engineMatch) {
+  console.error(
+    `package.json engines.node 必须是精确三段版本（如 ^22.18.0），实际为 ${enginesNode}`,
+  )
+  process.exit(1)
+}
+
+const engineVersion = `${engineMatch[1]}.${engineMatch[2]}.${engineMatch[3]}`
+
+// node-version 在 workflow 里可能写成裸值或带引号，两种都接受；比较的是完整三段，
+// 因为 actions/setup-node 按它装精确版本。
+//
+// 按「用了 setup-node 的 workflow」逐个校验，而不是全仓库统计引用数：setup-node 一旦
+// 存在就必须钉版本，漏写会静默退回 runner 默认 Node，且统计口径下别处的引用会掩盖它。
+const SETUP_NODE = /uses:\s*actions\/setup-node@/
+const WORKFLOW_NODE_VERSION = /node-version:\s*['"]?([0-9][0-9.]*)['"]?/g
+const workflowNodeMismatches = []
+const workflowsUsingSetupNode = []
+
+for (const name of workflowFiles) {
+  const text = readFileSync(join(workflowsDir, name), 'utf8')
+  const declaresSetupNode = SETUP_NODE.test(text)
+  const versions = [...text.matchAll(WORKFLOW_NODE_VERSION)].map((match) => match[1])
+
+  if (declaresSetupNode && versions.length === 0) {
+    workflowNodeMismatches.push({ file: name, version: '（缺失）' })
+    continue
+  }
+  if (declaresSetupNode) workflowsUsingSetupNode.push(name)
+
+  for (const version of versions) {
+    if (version !== engineVersion) {
+      workflowNodeMismatches.push({ file: name, version })
+    }
+  }
+}
+
+// 零覆盖说明本检查已看不懂流水线（setup-node 被换成别的 action，或 node-version 改走
+// node-version-file）。与 Playwright 那条同一纪律：零引用当漂移，不当通过。
+if (workflowsUsingSetupNode.length === 0) {
+  console.error(
+    '没有任何 workflow 同时使用 actions/setup-node 与 node-version：要么已不用 setup-node，' +
+      '要么改用了 node-version-file 等本检查看不懂的形态，请同步更新本检查',
+  )
+  process.exit(1)
+}
+
+if (workflowNodeMismatches.length > 0) {
+  const detail = workflowNodeMismatches
+    .map((ref) => `.github/workflows/${ref.file} → ${ref.version}`)
+    .join('\n')
+  console.error(
+    `package.json engines.node (${engineVersion}) 与 workflow 的 node-version 不一致：\n${detail}`,
+  )
+  process.exit(1)
+}
+
+// Dockerfile 只用 major.minor（官方镜像不发布带 patch 的 tag），所以比对前两段。
+const dockerfilePath = join(root, 'Dockerfile')
+const DOCKER_NODE_IMAGE = /^FROM\s+node:(\d+)\.(\d+)(?:\.\d+)?-/gm
+const dockerMatches = [...readFileSync(dockerfilePath, 'utf8').matchAll(DOCKER_NODE_IMAGE)]
+
+if (dockerMatches.length === 0) {
+  console.error(
+    `web/Dockerfile 没有 FROM node:<major>.<minor>- 基础镜像：流水线已不再用 Node 构建镜像，请同步更新本检查`,
+  )
+  process.exit(1)
+}
+
+const dockerMismatches = dockerMatches.filter(
+  (match) => `${match[1]}.${match[2]}` !== `${engineMatch[1]}.${engineMatch[2]}`,
+)
+
+if (dockerMismatches.length > 0) {
+  const detail = dockerMismatches
+    .map((match) => `web/Dockerfile → node:${match[1]}.${match[2]}`)
+    .join('\n')
+  console.error(
+    `package.json engines.node (${engineVersion}) 与 web/Dockerfile 的 Node 镜像不一致（比对 major.minor）：\n${detail}`,
+  )
+  process.exit(1)
+}
+
+// JDK 主版本四方一致：server/pom.xml 的编译目标、各 workflow 的 java-version、
+// 后端 Dockerfile 的构建阶段与运行阶段镜像。#327 把构建升到 JDK 27、运行升到已 EOL 的
+// JDK 24，CI 却仍测 JDK 21——ci.yml 不构建镜像，三方错配可以完全绿着合并。
+//
+// 比对到主版本而不是完整版本：Maven 镜像 tag 与 temurin tag 的补丁号各自独立演进
+// （3.9.9-eclipse-temurin-21 对 21-jre），钉死补丁号只会每轮误报。
+const serverRoot = resolve(root, '..', 'server')
+const pomJavaVersion = /<java\.version>\s*(\d+)\s*<\/java\.version>/.exec(
+  readFileSync(join(serverRoot, 'pom.xml'), 'utf8'),
+)
+const pomCompilerRelease = /<maven\.compiler\.release>\s*(\d+)\s*<\/maven\.compiler\.release>/.exec(
+  readFileSync(join(serverRoot, 'pom.xml'), 'utf8'),
+)
+
+if (!pomJavaVersion || !pomCompilerRelease) {
+  console.error('server/pom.xml 缺少 <java.version> 或 <maven.compiler.release>，JDK 门禁无法比对')
+  process.exit(1)
+}
+
+if (pomJavaVersion[1] !== pomCompilerRelease[1]) {
+  console.error(
+    `server/pom.xml 的 java.version (${pomJavaVersion[1]}) 与 maven.compiler.release (${pomCompilerRelease[1]}) 不一致`,
+  )
+  process.exit(1)
+}
+
+const jdkMajor = pomJavaVersion[1]
+
+// java-version 同样可能写成裸值或带引号；setup-java 存在就必须钉版本（与 setup-node 同一纪律）。
+const SETUP_JAVA = /uses:\s*actions\/setup-java@/
+const WORKFLOW_JAVA_VERSION = /java-version:\s*['"]?(\d+)(?:\.\d+)*['"]?/g
+const javaMismatches = []
+const workflowsUsingSetupJava = []
+
+for (const name of workflowFiles) {
+  const text = readFileSync(join(workflowsDir, name), 'utf8')
+  const declaresSetupJava = SETUP_JAVA.test(text)
+  const versions = [...text.matchAll(WORKFLOW_JAVA_VERSION)].map((match) => match[1])
+
+  if (declaresSetupJava && versions.length === 0) {
+    javaMismatches.push({ file: name, version: '（缺失）' })
+    continue
+  }
+  if (declaresSetupJava) workflowsUsingSetupJava.push(name)
+
+  for (const version of versions) {
+    if (version !== jdkMajor) javaMismatches.push({ file: name, version })
+  }
+}
+
+if (workflowsUsingSetupJava.length === 0) {
+  console.error(
+    '没有任何 workflow 同时使用 actions/setup-java 与 java-version：要么已不用 setup-java，' +
+      '要么改用了别的形态，请同步更新本检查',
+  )
+  process.exit(1)
+}
+
+if (javaMismatches.length > 0) {
+  const detail = javaMismatches
+    .map((ref) => `.github/workflows/${ref.file} → ${ref.version}`)
+    .join('\n')
+  console.error(`server/pom.xml 的 JDK ${jdkMajor} 与 workflow 的 java-version 不一致：\n${detail}`)
+  process.exit(1)
+}
+
+// Dockerfile 两阶段都取 tag 里的 JDK 主版本：构建阶段是 maven:<ver>-eclipse-temurin-<jdk>，
+// 运行阶段是 eclipse-temurin:<jdk>-jre。两处都必须存在——只钉构建会漏掉「运行在别的 JDK」。
+const serverDockerfile = readFileSync(join(serverRoot, 'lingshu-oa-server', 'Dockerfile'), 'utf8')
+const BUILD_JDK = /^FROM\s+maven:\S*?eclipse-temurin-(\d+)/gm
+const RUNTIME_JDK = /^FROM\s+eclipse-temurin:(\d+)/gm
+const buildJdks = [...serverDockerfile.matchAll(BUILD_JDK)].map((match) => match[1])
+const runtimeJdks = [...serverDockerfile.matchAll(RUNTIME_JDK)].map((match) => match[1])
+
+if (buildJdks.length === 0 || runtimeJdks.length === 0) {
+  console.error(
+    'server/lingshu-oa-server/Dockerfile 的构建阶段须为 FROM maven:<ver>-eclipse-temurin-<jdk>、' +
+      '运行阶段须为 FROM eclipse-temurin:<jdk>-...：流水线形态已变，请同步更新本检查',
+  )
+  process.exit(1)
+}
+
+const dockerJavaMismatches = [
+  ...buildJdks.map((version) => ({ stage: '构建', version })),
+  ...runtimeJdks.map((version) => ({ stage: '运行', version })),
+].filter((ref) => ref.version !== jdkMajor)
+
+if (dockerJavaMismatches.length > 0) {
+  const detail = dockerJavaMismatches
+    .map((ref) => `server/lingshu-oa-server/Dockerfile 的${ref.stage}阶段 → JDK ${ref.version}`)
+    .join('\n')
+  console.error(`server/pom.xml 的 JDK ${jdkMajor} 与后端 Dockerfile 镜像不一致：\n${detail}`)
+  process.exit(1)
+}
+
 // ADR 0070：verify 与 verify:ci 只允许末位单测不同（本地不带覆盖率，CI 带），
 // 前置步骤必须逐字相同；否则以后只往一条链加检查，CI 与提交前门禁就会漂移。
 const verifyStatic = pkg.scripts?.['verify:static']
@@ -140,5 +326,7 @@ if (violations.length > 0) {
 
 console.log(
   `test tooling ok (vitest ${vitest}, @playwright/test ${playwrightPkg}, ` +
-    `playwright 容器 ${containerReferences.length} 处引用一致)`,
+    `playwright 容器 ${containerReferences.length} 处引用一致, ` +
+    `node ${engineVersion} 与 workflow / Dockerfile 一致, ` +
+    `jdk ${jdkMajor} 与 workflow / Dockerfile 两阶段一致)`,
 )

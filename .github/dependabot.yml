@@ -20,6 +20,12 @@ updates:
         applies-to: "version-updates"
         patterns: ["*"]
         update-types: ["major"]
+    ignore:
+      # typescript-eslint 8.x 的 peer 上限是 typescript <6.1.0，TS 7 装不上
+      # （npm ci 直接 ERESOLVE）。上游解析器跟进前，每周必开一个必红的 PR。
+      # 解析器支持 TS7 后删掉这条。
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   # 后端 Maven：扁平后的 server/ 多模块父工程
   - package-ecosystem: "maven"
@@ -32,6 +38,15 @@ updates:
       prefix: "chore(deps)"
       include: "scope"
     groups:
+      # Boot 的 minor 按 semver 是 minor，却会带 Spring Framework 的 API 删除
+      # （4.2.0 → Framework 7.1 删掉 HandlerMappingIntrospector，#331）。
+      # 单独成组、不限定 update-types，让它脱离 minor/patch 批量的「噪音」假设，
+      # 升级时自带一份独立的 review 注意力。
+      # 匹配目标是 `groupId:artifactId`（与 ignore 的 dependency-name 同一约定）。
+      # 组按声明顺序匹配，必须排在 maven-minor-patch 之前才截得到。
+      spring-boot:
+        applies-to: "version-updates"
+        patterns: ["org.springframework.boot:*"]
       maven-minor-patch:
         applies-to: "version-updates"
         patterns: ["*"]
@@ -86,6 +101,15 @@ updates:
       docker-server:
         applies-to: "version-updates"
         patterns: ["*"]
+    ignore:
+      # #327：构建/运行镜像的主版本必须跟 pom 与 workflow 的 JDK 21 LTS 对齐。
+      # Dependabot 把 JDK 27 / JDK 24 当普通镜像升级开出来，而 CI 不构建 Dockerfile，
+      # 假绿合并后就是「CI 测 21、容器编 27、生产跑已 EOL 的 24」。Maven 镜像的 tag
+      # 里也带 JDK 主版本，所以整组按 major 忽略；要换 JDK 由人成组发起。
+      - dependency-name: "maven"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eclipse-temurin"
+        update-types: ["version-update:semver-major"]
 
   # 容器镜像：前端 Dockerfile（node / nginx）
   - package-ecosystem: "docker"
@@ -101,3 +125,11 @@ updates:
       docker-web:
         applies-to: "version-updates"
         patterns: ["*"]
+    ignore:
+      # #326：node 主版本必须跟 web/package.json 的 engines.node 与各 workflow 的
+      # node-version 对齐（check:test-tooling 校验三处一致）。没有 engine-strict 时
+      # npm 只发 EBADENGINE 警告，跨主版本不会让任何门禁变红，而 ci.yml 也不构建
+      # Dockerfile——#326 把镜像跳到 node:26 时 CI 照样全绿。日常只跟随 Node 22 LTS
+      # 补丁（engines 写 ^22.23.5），换大版本由人成组发起。
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
