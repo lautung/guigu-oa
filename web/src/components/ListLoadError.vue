@@ -39,5 +39,6 @@ export default defineComponent({
 <style lang="scss" scoped>
 .list-load-error {
   margin-bottom: 12px;
+  border-radius: var(--ls-radius-md);
 }
 </style>

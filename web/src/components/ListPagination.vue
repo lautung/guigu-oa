@@ -30,7 +30,16 @@ const PAGE_SIZES = [5, 10, 20, 30, 40, 50, 100]
 
 <style lang="scss" scoped>
 .pagination-wrap {
-  margin-top: 16px;
-  text-align: center;
+  margin-top: 14px;
+  display: flex;
+  justify-content: flex-end;
+  overflow-x: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+  .pagination-wrap {
+    justify-content: center;
+  }
 }
 </style>

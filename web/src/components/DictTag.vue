@@ -43,6 +43,6 @@ const fallback = computed(() => {
 
 <style lang="scss" scoped>
 .dict-tag-fallback {
-  color: #606266;
+  color: var(--ls-text-secondary);
 }
 </style>
