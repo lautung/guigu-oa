@@ -167,6 +167,56 @@ const cases = [
     redMessage: 'node-version 被删光后仍然通过（防呆失效）',
     expectPattern: /（缺失）/,
   },
+  {
+    // #327 事故形态：CI 测 JDK 21，容器构建/运行却换到别的 JDK。
+    name: 'JDK 版本一致性 · Dockerfile 构建阶段',
+    script: 'web/scripts/check-test-tooling.mjs',
+    file: 'server/lingshu-oa-server/Dockerfile',
+    mutate: (text) => {
+      const next = text.replace(/^(FROM\s+maven:\S*?eclipse-temurin-)\d+/m, '$127')
+      return next === text ? null : next
+    },
+    redMessage: 'Dockerfile 构建阶段 JDK 改掉后仍然通过',
+    expectPattern: /构建阶段/,
+  },
+  {
+    // 只钉构建阶段会漏掉「编译用 21、运行在别的 JDK」这一半，运行阶段单独验证。
+    name: 'JDK 版本一致性 · Dockerfile 运行阶段',
+    script: 'web/scripts/check-test-tooling.mjs',
+    file: 'server/lingshu-oa-server/Dockerfile',
+    mutate: (text) => {
+      const next = text.replace(/^FROM\s+eclipse-temurin:\d+/m, 'FROM eclipse-temurin:24')
+      return next === text ? null : next
+    },
+    redMessage: 'Dockerfile 运行阶段 JDK 改掉后仍然通过',
+    expectPattern: /运行阶段/,
+  },
+  {
+    name: 'JDK 版本一致性 · workflow java-version',
+    script: 'web/scripts/check-test-tooling.mjs',
+    file: '.github/workflows/ci.yml',
+    mutate: (text) => {
+      const next = text.replace(/java-version:\s*['"]?\d+['"]?/, 'java-version: "27"')
+      return next === text ? null : next
+    },
+    redMessage: 'workflow java-version 改掉后仍然通过',
+    expectPattern: /java-version 不一致/,
+  },
+  {
+    // 两个属性分居 pom 不同位置，单独改一个也要拦住（否则编译目标与声明脱钩）。
+    name: 'JDK 版本一致性 · pom compiler.release 与 java.version 分叉',
+    script: 'web/scripts/check-test-tooling.mjs',
+    file: 'server/pom.xml',
+    mutate: (text) => {
+      const next = text.replace(
+        /(<maven\.compiler\.release>)\d+(<\/maven\.compiler\.release>)/,
+        '$127$2',
+      )
+      return next === text ? null : next
+    },
+    redMessage: 'compiler.release 与 java.version 分叉后仍然通过',
+    expectPattern: /maven\.compiler\.release/,
+  },
 ]
 
 const failures = []
