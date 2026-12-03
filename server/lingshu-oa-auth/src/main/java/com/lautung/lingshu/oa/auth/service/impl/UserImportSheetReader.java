@@ -3,6 +3,7 @@ package com.lautung.lingshu.oa.auth.service.impl;
 import com.lautung.lingshu.oa.auth.service.SysUserExcelService;
 import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
 import org.apache.poi.openxml4j.opc.OPCPackage;
+import org.apache.poi.ss.usermodel.Comment;
 import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.ss.util.CellReference;
 import org.apache.poi.util.XMLHelper;
@@ -11,7 +12,6 @@ import org.apache.poi.xssf.eventusermodel.XSSFSheetXMLHandler;
 import org.apache.poi.xssf.eventusermodel.XSSFSheetXMLHandler.SheetContentsHandler;
 import org.apache.poi.xssf.model.SharedStrings;
 import org.apache.poi.xssf.model.Styles;
-import org.apache.poi.xssf.usermodel.XSSFComment;
 import org.xml.sax.InputSource;
 import org.xml.sax.XMLReader;
 
@@ -111,7 +111,7 @@ final class UserImportSheetReader {
         }
 
         @Override
-        public void cell(String cellReference, String formattedValue, XSSFComment comment) {
+        public void cell(String cellReference, String formattedValue, Comment comment) {
             int column = columnOf(cellReference);
             nextColumn = column + 1;
             requireDimension(column);
