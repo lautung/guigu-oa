@@ -19,7 +19,6 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
-import org.springframework.web.servlet.handler.HandlerMappingIntrospector;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import java.util.List;
@@ -87,12 +86,13 @@ class CorsContractTest {
                 .toList();
         assertTrue(controllers.isEmpty(), "控制器不得自行放行跨源：" + controllers);
 
-        // 框架自带的 HandlerMappingIntrospector 只反映 @CrossOrigin，上面的断言已覆盖；
-        // 这里挡住应用自己注册的跨源来源。
+        // 框架自身会注入反映 @CrossOrigin 的 CorsConfigurationSource（Spring 7.0 是
+        // HandlerMappingIntrospector，7.1 起由 MVC 内部实现接管），这部分由上面的断言覆盖；
+        // 这里挡住应用自己注册的跨源来源，按包名排除以免再次随框架类搬迁失效。
         List<String> corsSources = applicationContext.getBeansOfType(CorsConfigurationSource.class)
                 .values().stream()
-                .filter(source -> !(source instanceof HandlerMappingIntrospector))
                 .map(source -> source.getClass().getName())
+                .filter(name -> !name.startsWith("org.springframework."))
                 .toList();
         assertTrue(corsSources.isEmpty(), "服务端不应注册 CorsConfigurationSource：" + corsSources);
         CorsRegistry registry = new ObservableCorsRegistry();
