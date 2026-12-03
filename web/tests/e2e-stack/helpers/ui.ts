@@ -46,11 +46,11 @@ export async function openWorkList(page: Page, title: string): Promise<void> {
 }
 
 export function topModules(page: Page): Locator {
-  return page.locator('.top-nav-item')
+  return page.locator('.rail-nav-item')
 }
 
 export async function uiSwitchModule(page: Page, title: string): Promise<void> {
-  await page.locator('.top-nav-item', { hasText: title }).click()
+  await page.locator('.rail-nav-item', { hasText: title }).click()
 }
 
 export async function uiLogout(page: Page): Promise<void> {
