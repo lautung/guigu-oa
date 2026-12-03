@@ -443,6 +443,9 @@ function confirmAddSign() {
 }
 
 .detail-top-card {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;

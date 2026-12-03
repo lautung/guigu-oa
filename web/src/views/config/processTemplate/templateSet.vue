@@ -410,7 +410,7 @@ onBeforeUnmount(() => {
   margin-bottom: 12px;
   padding: 10px 14px;
   border-radius: var(--ls-radius-md, 10px);
-  background: var(--ls-warning-soft);
+  background: var(--ls-warning-tint);
   color: var(--ls-warning);
   font-size: 13px;
 }
@@ -438,7 +438,7 @@ onBeforeUnmount(() => {
 .zip-status,
 .zip-adopted {
   margin: 0;
-  color: var(--ls-accent);
+  color: var(--ls-primary);
   font-size: 13px;
 }
 

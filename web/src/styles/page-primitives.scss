@@ -191,6 +191,38 @@
   align-items: start;
 }
 
+.ls-metric-lines {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ls-metric-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+
+  dt {
+    color: var(--ls-text-secondary);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--ls-text-primary);
+    font-weight: 500;
+    text-align: right;
+    word-break: break-all;
+  }
+}
+
+.ls-metric-unavailable {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ls-text-muted);
+}
+
 @media (max-width: 1024px) {
   .ls-split-62-38 {
     grid-template-columns: minmax(0, 1fr);

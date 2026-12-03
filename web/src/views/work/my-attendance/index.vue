@@ -109,7 +109,7 @@
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, defineComponent, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { ElMessage } from 'element-plus'
 
 import { punchAttendance } from '@/api/attendance'
@@ -144,7 +144,7 @@ export default defineComponent({
     const scope = openRequestScope(recognition, { notifyNormalErrors: false })
     const opening = createSnapshotRead<ReturnType<typeof presentToday>>(scope)
     const punching = ref(false)
-    const clockText = ref(formatClock(new Date()))
+    const clockText = shallowRef(formatClock(new Date()))
     let clockTimer: ReturnType<typeof setInterval> | undefined
 
     async function load(): Promise<void> {

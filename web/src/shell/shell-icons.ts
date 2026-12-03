@@ -103,46 +103,8 @@ const ICONS: Record<string, IconSpec> = {
   Plus: {
     paths: ['M12 5v14M5 12h14'],
   },
-  Refresh: {
-    paths: [
-      'M20 11a8 8 0 0 0-14.5-4.5L3 9',
-      'M3 4v5h5',
-      'M4 13a8 8 0 0 0 14.5 4.5L21 15',
-      'M21 20v-5h-5',
-    ],
-  },
-  ArrowLeft: {
-    paths: ['M19 12H5M12 19l-7-7 7-7'],
-  },
-  ArrowRight: {
-    paths: ['M5 12h14M12 5l7 7-7 7'],
-  },
-  Check: {
-    paths: ['M5 13l4 4L19 7'],
-  },
-  Upload: {
-    paths: ['M12 16V4M7 9l5-5 5 5M4 20h16'],
-  },
-  Download: {
-    paths: ['M12 4v12M7 11l5 5 5-5M4 20h16'],
-  },
-  Delete: {
-    paths: ['M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'],
-  },
   Calendar: {
     paths: ['M4 6h16v14H4z', 'M8 3v4M16 3v4M4 10h16'],
-  },
-  DataLine: {
-    paths: ['M4 19h16', 'M5 15l4-4 4 3 6-7'],
-  },
-  Cpu: {
-    paths: ['M7 7h10v10H7z', 'M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4'],
-  },
-  Link: {
-    paths: [
-      'M10 13a5 5 0 0 0 7.07 0l2.12-2.12a5 5 0 0 0-7.07-7.07L10.9 5',
-      'M14 11a5 5 0 0 0-7.07 0L4.8 13.1a5 5 0 0 0 7.07 7.07L13.1 19',
-    ],
   },
 }
 

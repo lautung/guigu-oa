@@ -28,6 +28,7 @@ const LIST_ENDPOINTS: Record<WorkListKind, string> = {
 
 export interface WorkListDefinition {
   title: string
+  subtitle: string
   emptyDescription: string
   readOnly: boolean
   emphasis: string
@@ -37,6 +38,7 @@ export interface WorkListDefinition {
 const LIST_PAGES: Record<WorkListKind, WorkListDefinition> = {
   [WORK_LIST_KINDS.PENDING]: {
     title: '待处理',
+    subtitle: '当前轮到您处理的审批事项，包含直接指派、候选待认领及加签任务',
     emptyDescription: '暂无待处理审批',
     readOnly: false,
     emphasis: '审批动作',
@@ -44,6 +46,7 @@ const LIST_PAGES: Record<WorkListKind, WorkListDefinition> = {
   },
   [WORK_LIST_KINDS.PROCESSED]: {
     title: '已处理',
+    subtitle: '您已通过或拒绝处理过的审批记录',
     emptyDescription: '暂无已处理审批',
     readOnly: true,
     emphasis: '回看',
@@ -51,6 +54,7 @@ const LIST_PAGES: Record<WorkListKind, WorkListDefinition> = {
   },
   [WORK_LIST_KINDS.STARTED]: {
     title: '已发起',
+    subtitle: '由您发起的全部审批请求，可查看进度、催办或撤回',
     emptyDescription: '暂无已发起审批',
     readOnly: true,
     emphasis: '整体进度',
@@ -58,6 +62,7 @@ const LIST_PAGES: Record<WorkListKind, WorkListDefinition> = {
   },
   [WORK_LIST_KINDS.COPIED]: {
     title: '抄送我的',
+    subtitle: '抄送给您知情的审批记录，仅作只读查阅',
     emptyDescription: '暂无抄送审批',
     readOnly: true,
     emphasis: '知情',

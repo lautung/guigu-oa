@@ -1,3 +1,17 @@
+<script setup lang="ts">
+const {
+  title = '',
+  subtitle = '',
+  noPadding = false,
+  accent = true,
+} = defineProps<{
+  title?: string
+  subtitle?: string
+  noPadding?: boolean
+  accent?: boolean
+}>()
+</script>
+
 <template>
   <section class="ls-data-card">
     <header v-if="title || $slots.header || $slots['header-extra']" class="ls-data-card__head">
@@ -21,23 +35,6 @@
     </footer>
   </section>
 </template>
-
-<script setup lang="ts">
-withDefaults(
-  defineProps<{
-    title?: string
-    subtitle?: string
-    noPadding?: boolean
-    accent?: boolean
-  }>(),
-  {
-    title: '',
-    subtitle: '',
-    noPadding: false,
-    accent: true,
-  },
-)
-</script>
 
 <style lang="scss" scoped>
 .ls-data-card {

@@ -40,17 +40,17 @@
               </el-table-column>
             </el-table>
           </div>
-          <p v-else class="metric-unavailable">不可用</p>
+          <p v-else class="ls-metric-unavailable metric-unavailable">不可用</p>
         </template>
         <template v-else-if="card.section.available">
-          <dl class="metric-lines">
-            <div v-for="line in card.section.lines" :key="line.label" class="metric-line">
+          <dl class="ls-metric-lines">
+            <div v-for="line in card.section.lines" :key="line.label" class="ls-metric-line">
               <dt>{{ line.label }}</dt>
               <dd class="ls-tnum">{{ line.value }}</dd>
             </div>
           </dl>
         </template>
-        <p v-else class="metric-unavailable">不可用</p>
+        <p v-else class="ls-metric-unavailable metric-unavailable">不可用</p>
       </DataCard>
     </div>
   </div>
@@ -134,38 +134,6 @@ onBeforeUnmount(() => snapshotRead.release())
   font-size: 15px;
   font-weight: 600;
   color: var(--ls-text-primary);
-}
-
-.metric-lines {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.metric-line {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 13px;
-
-  dt {
-    color: var(--ls-text-secondary);
-  }
-
-  dd {
-    margin: 0;
-    color: var(--ls-text-primary);
-    font-weight: 500;
-    text-align: right;
-    word-break: break-all;
-  }
-}
-
-.metric-unavailable {
-  margin: 0;
-  font-size: 13px;
-  color: var(--ls-text-muted);
 }
 
 @media (max-width: 768px) {

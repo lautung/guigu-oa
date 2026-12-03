@@ -1,3 +1,25 @@
+<script setup lang="ts">
+const {
+  title,
+  subtitle = '',
+  headingLevel = 'h2',
+  showBack = false,
+  backLabel = '返回',
+  compact = false,
+} = defineProps<{
+  title: string
+  subtitle?: string
+  headingLevel?: 'h1' | 'h2' | 'h3'
+  showBack?: boolean
+  backLabel?: string
+  compact?: boolean
+}>()
+
+defineEmits<{
+  back: []
+}>()
+</script>
+
 <template>
   <header class="ls-page-header" :class="{ 'is-compact': compact }">
     <div class="ls-page-header__main">
@@ -19,30 +41,6 @@
     </div>
   </header>
 </template>
-
-<script setup lang="ts">
-withDefaults(
-  defineProps<{
-    title: string
-    subtitle?: string
-    headingLevel?: 'h1' | 'h2' | 'h3'
-    showBack?: boolean
-    backLabel?: string
-    compact?: boolean
-  }>(),
-  {
-    subtitle: '',
-    headingLevel: 'h2',
-    showBack: false,
-    backLabel: '返回',
-    compact: false,
-  },
-)
-
-defineEmits<{
-  back: []
-}>()
-</script>
 
 <style lang="scss" scoped>
 .ls-page-header {

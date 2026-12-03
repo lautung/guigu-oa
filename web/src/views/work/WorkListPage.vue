@@ -124,13 +124,6 @@ import { useUserStore } from '@/store/modules/user'
 import type { ProcessInstanceRecord, PresentedWorkListRecord } from '@/types/domain'
 import { presentWorkList, workListDefinition, workListRequest } from '@/work/work-list'
 
-const SUBTITLES: Record<WorkListKind, string> = {
-  pending: '当前轮到您处理的审批事项，包含直接指派、候选待认领及加签任务',
-  processed: '您已通过或拒绝处理过的审批记录',
-  started: '由您发起的全部审批请求，可查看进度、催办或撤回',
-  copied: '抄送给您知情的审批记录，仅作只读查阅',
-}
-
 export default defineComponent({
   name: 'WorkListPage',
   components: { DataCard, ListLoadError, ListPagination, PageHeader },
@@ -155,10 +148,7 @@ export default defineComponent({
     const kind = computed(kindFromRoute)
     const list = shallowRef(open(kind.value))
     const view = computed(() => list.value.view)
-    const definition = computed(() => ({
-      ...workListDefinition(kind.value),
-      subtitle: SUBTITLES[kind.value] || '',
-    }))
+    const definition = computed(() => workListDefinition(kind.value))
     const rows = computed<PresentedWorkListRecord[]>(
       () => presentWorkList(kind.value, view.value).records,
     )

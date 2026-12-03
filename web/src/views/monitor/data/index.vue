@@ -26,13 +26,13 @@
         </template>
         <template v-if="view.hikari.available">
           <dl class="metric-lines">
-            <div v-for="line in view.hikari.lines" :key="line.label" class="metric-line">
+            <div v-for="line in view.hikari.lines" :key="line.label" class="ls-metric-line">
               <dt>{{ line.label }}</dt>
               <dd class="ls-tnum">{{ line.value }}</dd>
             </div>
           </dl>
         </template>
-        <p v-else class="metric-unavailable">不可用</p>
+        <p v-else class="ls-metric-unavailable metric-unavailable">不可用</p>
       </DataCard>
 
       <DataCard class="metric-card sql-statistics-card">
@@ -47,7 +47,9 @@
             </span>
           </div>
         </template>
-        <p v-if="!view.sqlStatistics.available" class="metric-unavailable">不可用</p>
+        <p v-if="!view.sqlStatistics.available" class="ls-metric-unavailable metric-unavailable">
+          不可用
+        </p>
         <el-empty v-else-if="!view.sqlStatistics.enabled" description="采集未开启" />
         <div v-else class="ls-table-scroll">
           <el-table
@@ -98,7 +100,9 @@
             </span>
           </div>
         </template>
-        <p v-if="!view.poolHistory.available" class="metric-unavailable">不可用</p>
+        <p v-if="!view.poolHistory.available" class="ls-metric-unavailable metric-unavailable">
+          不可用
+        </p>
         <el-empty v-else-if="view.poolHistory.points.length === 0" description="暂无采样" />
         <template v-else>
           <svg
@@ -266,31 +270,6 @@ onBeforeUnmount(() => snapshotRead.release())
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 10px 24px;
-}
-
-.metric-line {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 13px;
-
-  dt {
-    color: var(--ls-text-secondary);
-  }
-
-  dd {
-    margin: 0;
-    color: var(--ls-text-primary);
-    font-weight: 500;
-    text-align: right;
-    word-break: break-all;
-  }
-}
-
-.metric-unavailable {
-  margin: 0;
-  font-size: 13px;
-  color: var(--ls-text-muted);
 }
 
 .pool-history-chart {
