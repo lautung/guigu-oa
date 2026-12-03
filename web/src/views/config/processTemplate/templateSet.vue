@@ -1,11 +1,6 @@
 <template>
   <div v-if="edit" v-loading="state.phase === 'loading'" class="ls-page template-set-page">
-    <PageHeader
-      title="审批模板设置"
-      subtitle="按三步向导配置基础信息、表单字段与 BPMN 流程部署"
-      show-back
-      @back="edit.back()"
-    >
+    <PageHeader title="审批模板设置" subtitle="按三步向导配置基础信息、表单字段与 BPMN 流程部署">
       <template #actions>
         <div class="tools ls-toolbar-actions">
           <el-button

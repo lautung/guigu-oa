@@ -5,7 +5,7 @@
         <div class="workbench-meta-top">
           <span class="workbench-date ls-tnum">{{ dateLabel }}</span>
           <span v-if="userStore.name" class="meta-sep">·</span>
-          <span v-if="userStore.name" class="workbench-user">{{ userStore.name }}</span>
+          <span v-if="userStore.name" class="workbench-user">欢迎回来，{{ userStore.name }}</span>
         </div>
         <h2 class="workbench-title">工作台</h2>
         <p class="workbench-meta">

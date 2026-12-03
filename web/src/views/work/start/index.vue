@@ -20,7 +20,7 @@
             class="template-card"
             @click="openApply(template.id)"
           >
-            <span class="template-icon-wrap">
+            <span class="template-icon-wrap" aria-hidden="true">
               <img v-if="template.iconUrl" :src="template.iconUrl" alt="" />
               <span v-else class="template-fallback">{{
                 (template.name || '审').slice(0, 1)

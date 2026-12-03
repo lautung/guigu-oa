@@ -5,15 +5,6 @@
       subtitle="请假与加班单提交即发起审批；被拒/撤回可改后重提，单据号不变"
     />
 
-    <div v-if="balanceTypes.length" class="balance-strip">
-      <div v-for="item in balanceTypes" :key="item.id" class="balance-strip-card">
-        <span class="balance-strip-name">{{ item.name }}可用余额</span>
-        <strong class="balance-strip-val ls-tnum">
-          {{ item.availableHoursText ?? '0' }} 小时
-        </strong>
-      </div>
-    </div>
-
     <DataCard>
       <el-tabs v-model="activeKind" class="apply-tabs">
         <el-tab-pane label="请假" name="leave">
@@ -350,9 +341,6 @@ export default defineComponent({
     const leaveTotal = computed(() => leaveOpening.value.value?.total || 0)
     const overtimeTotal = computed(() => overtimeOpening.value.value?.total || 0)
     const leaveTypeOptions = computed(() => typeOpening.value.value || [])
-    const balanceTypes = computed(() =>
-      leaveTypeOptions.value.filter((item) => item.balanceRequired === 1),
-    )
 
     const leaveFormRef = ref()
     const overtimeFormRef = ref()
@@ -643,7 +631,6 @@ export default defineComponent({
       leaveTotal,
       overtimeTotal,
       leaveTypeOptions,
-      balanceTypes,
       leaveFormVisible,
       overtimeFormVisible,
       leaveForm,
@@ -684,35 +671,6 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-.balance-strip {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 12px;
-}
-
-.balance-strip-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
-  background: var(--ls-surface);
-  border: 1px solid var(--ls-border);
-  border-radius: var(--ls-radius-md);
-  box-shadow: var(--ls-shadow-xs);
-}
-
-.balance-strip-name {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ls-text-secondary);
-}
-
-.balance-strip-val {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--ls-primary);
-}
-
 .tab-toolbar {
   display: flex;
   justify-content: flex-end;
