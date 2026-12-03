@@ -1,84 +1,98 @@
 <template>
-  <div class="config-page">
-    <div class="page-header">
-      <h2 class="page-title">参数设置</h2>
-      <div class="page-actions">
-        <el-button v-hasPermi="permissions.edit" icon="el-icon-refresh" @click="refreshCache">
-          刷新缓存
-        </el-button>
-        <el-button
-          v-hasPermi="permissions.add"
-          type="primary"
-          icon="el-icon-plus"
-          @click="openCreate"
-        >
-          新建
-        </el-button>
-      </div>
-    </div>
+  <div class="ls-page">
+    <PageHeader title="参数设置" subtitle="管理系统全局运行参数、内置约束开关与服务端缓存">
+      <template #actions>
+        <div class="page-actions ls-toolbar-actions">
+          <el-button v-hasPermi="permissions.edit" @click="refreshCache">刷新缓存</el-button>
+          <el-button v-hasPermi="permissions.add" type="primary" @click="openCreate">
+            新建
+          </el-button>
+        </div>
+      </template>
+    </PageHeader>
 
-    <el-form :inline="true" class="filter-form" @submit.prevent="search">
-      <el-form-item label="参数名称">
-        <el-input v-model="configName" placeholder="参数名称" clearable />
-      </el-form-item>
-      <el-form-item label="参数键">
-        <el-input v-model="configKey" placeholder="参数键" clearable />
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" @click="search">搜索</el-button>
-        <el-button @click="reset">重置</el-button>
-      </el-form-item>
-    </el-form>
+    <div class="ls-filter-card">
+      <el-form :inline="true" class="filter-form ls-filter-form" @submit.prevent="search">
+        <el-form-item label="参数名称">
+          <el-input v-model="configName" placeholder="参数名称" clearable />
+        </el-form-item>
+        <el-form-item label="参数键">
+          <el-input v-model="configKey" placeholder="参数键" clearable />
+        </el-form-item>
+        <el-form-item class="ls-filter-actions">
+          <el-button type="primary" @click="search">搜索</el-button>
+          <el-button @click="reset">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
 
     <ListLoadError :status="view.status" :error="view.error" @retry="list.retry" />
 
-    <el-table
-      v-loading="view.status === 'loading'"
-      :data="rows"
-      :empty-text="emptyText"
-      stripe
-      border
-    >
-      <el-table-column type="index" label="序号" width="70" align="center" :index="list.rowIndex" />
-      <el-table-column prop="configName" label="参数名称" min-width="140" />
-      <el-table-column prop="configKey" label="参数键" min-width="180" />
-      <el-table-column prop="configValue" label="参数值" min-width="140" />
-      <el-table-column label="类型" width="90" align="center">
-        <template #default="scope">{{ scope.row.valueTypeLabel }}</template>
-      </el-table-column>
-      <el-table-column label="属性" width="90" align="center">
-        <template #default="scope">
-          <el-tag :type="scope.row.builtin === 1 ? 'warning' : 'info'">
-            {{ scope.row.builtinLabel }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column prop="remark" label="备注" min-width="140" />
-      <el-table-column prop="createTime" label="创建时间" width="180" />
-      <el-table-column label="操作" width="150" align="center">
-        <template #default="scope">
-          <el-button v-hasPermi="permissions.edit" link @click="openEdit(scope.row.id)">
-            编辑
-          </el-button>
-          <el-button
-            v-if="scope.row.builtin !== 1"
-            v-hasPermi="permissions.remove"
-            link
-            @click="remove(scope.row.id)"
-          >
-            删除
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <DataCard no-padding>
+      <div class="ls-table-scroll">
+        <el-table v-loading="view.status === 'loading'" :data="rows" :empty-text="emptyText" stripe>
+          <el-table-column
+            type="index"
+            label="序号"
+            width="70"
+            align="center"
+            :index="list.rowIndex"
+          />
+          <el-table-column prop="configName" label="参数名称" min-width="140" />
+          <el-table-column prop="configKey" label="参数键" min-width="180">
+            <template #default="scope">
+              <span class="ls-mono">{{ scope.row.configKey }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="configValue" label="参数值" min-width="140">
+            <template #default="scope">
+              <span class="ls-mono">{{ scope.row.configValue }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="类型" width="90" align="center">
+            <template #default="scope">{{ scope.row.valueTypeLabel }}</template>
+          </el-table-column>
+          <el-table-column label="属性" width="90" align="center">
+            <template #default="scope">
+              <el-tag :type="scope.row.builtin === 1 ? 'warning' : 'info'" size="small">
+                {{ scope.row.builtinLabel }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="remark" label="备注" min-width="140" />
+          <el-table-column prop="createTime" label="创建时间" width="180">
+            <template #default="scope">
+              <span class="ls-tnum">{{ scope.row.createTime }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="150" align="center">
+            <template #default="scope">
+              <el-button v-hasPermi="permissions.edit" link @click="openEdit(scope.row.id)">
+                编辑
+              </el-button>
+              <el-button
+                v-if="scope.row.builtin !== 1"
+                v-hasPermi="permissions.remove"
+                link
+                @click="remove(scope.row.id)"
+              >
+                删除
+              </el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
 
-    <ListPagination
-      :page="view.page"
-      :size="view.size"
-      :total="view.total"
-      @page-change="list.handlePageChange"
-      @size-change="list.handleSizeChange"
-    />
+      <template #footer>
+        <ListPagination
+          :page="view.page"
+          :size="view.size"
+          :total="view.total"
+          @page-change="list.handlePageChange"
+          @size-change="list.handleSizeChange"
+        />
+      </template>
+    </DataCard>
 
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="520px" destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
@@ -119,8 +133,10 @@
 import { defineComponent, onBeforeUnmount } from 'vue'
 
 import { refreshCache as refreshConfigCache, removeById, saveOrUpdate } from '@/api/sysConfig'
+import DataCard from '@/components/DataCard.vue'
 import ListLoadError from '@/components/ListLoadError.vue'
 import ListPagination from '@/components/ListPagination.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import {
   PARAMS_PERMISSIONS,
   VALUE_TYPE_OPTIONS,
@@ -144,7 +160,7 @@ import type { FormInstance } from 'element-plus'
  */
 export default defineComponent({
   name: 'SysConfigList',
-  components: { ListLoadError, ListPagination },
+  components: { DataCard, ListLoadError, ListPagination, PageHeader },
   setup() {
     const userStore = useUserStore()
     const recognition = userStore.recognition
@@ -245,32 +261,4 @@ export default defineComponent({
 })
 </script>
 
-<style lang="scss" scoped>
-.config-page {
-  background: #fff;
-  border-radius: 8px;
-  padding: 24px;
-}
-
-.page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-}
-
-.page-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 20px;
-  color: #303133;
-}
-
-.filter-form {
-  margin-bottom: 12px;
-}
-</style>
+<style lang="scss" scoped></style>

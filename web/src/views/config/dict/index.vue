@@ -1,184 +1,199 @@
 <template>
-  <div class="config-page dict-page">
-    <div class="page-header">
-      <h2 class="page-title">字典管理</h2>
-      <div class="page-actions">
-        <el-button v-hasPermi="permissions.edit" icon="el-icon-refresh" @click="refreshCache">
-          刷新缓存
-        </el-button>
-        <el-button
-          v-hasPermi="permissions.add"
-          type="primary"
-          icon="el-icon-plus"
-          @click="openCreateType"
-        >
-          新建类型
-        </el-button>
-      </div>
-    </div>
+  <div class="ls-page dict-page">
+    <PageHeader title="字典管理" subtitle="双栏联动维护字典类型分类与枚举键值数据">
+      <template #actions>
+        <div class="page-actions ls-toolbar-actions">
+          <el-button v-hasPermi="permissions.edit" @click="refreshCache">刷新缓存</el-button>
+          <el-button v-hasPermi="permissions.add" type="primary" @click="openCreateType">
+            新建类型
+          </el-button>
+        </div>
+      </template>
+    </PageHeader>
 
     <div class="dict-layout">
-      <section class="dict-panel dict-types">
-        <header class="panel-head">
-          <h3 class="panel-title">字典类型</h3>
-        </header>
-
-        <el-form :inline="true" class="filter-form" @submit.prevent="searchTypes">
-          <el-form-item label="名称">
-            <el-input v-model="typeQuery.dictName" placeholder="字典名称" clearable />
-          </el-form-item>
-          <el-form-item label="类型">
-            <el-input v-model="typeQuery.dictType" placeholder="类型编码" clearable />
-          </el-form-item>
-          <el-form-item>
-            <el-button type="primary" @click="searchTypes">搜索</el-button>
-            <el-button @click="resetTypes">重置</el-button>
-          </el-form-item>
-        </el-form>
+      <DataCard class="dict-panel dict-types" title="字典类型">
+        <div class="dict-panel-filter">
+          <el-form :inline="true" class="filter-form ls-filter-form" @submit.prevent="searchTypes">
+            <el-form-item label="名称">
+              <el-input v-model="typeQuery.dictName" placeholder="字典名称" clearable />
+            </el-form-item>
+            <el-form-item label="类型">
+              <el-input v-model="typeQuery.dictType" placeholder="类型编码" clearable />
+            </el-form-item>
+            <el-form-item class="ls-filter-actions">
+              <el-button type="primary" @click="searchTypes">搜索</el-button>
+              <el-button @click="resetTypes">重置</el-button>
+            </el-form-item>
+          </el-form>
+        </div>
 
         <ListLoadError :status="typeView.status" :error="typeView.error" @retry="typeList.retry" />
 
-        <el-table
-          v-loading="typeView.status === 'loading'"
-          :data="typeRows"
-          :empty-text="typeEmptyText"
-          row-key="id"
-          highlight-current-row
-          stripe
-          border
-          @row-click="selectType"
-        >
-          <el-table-column prop="dictName" label="名称" min-width="130" />
-          <el-table-column prop="dictType" label="类型" min-width="150" />
-          <el-table-column label="状态" width="80" align="center">
-            <template #default="scope">
-              <el-tag :type="scope.row.status === 1 ? 'success' : 'info'" size="small">
-                {{ scope.row.statusLabel }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="120" align="center">
-            <template #default="scope">
-              <el-button
-                v-hasPermi="permissions.edit"
-                link
-                @click.stop="openEditType(scope.row.id)"
-              >
-                编辑
-              </el-button>
-              <el-button
-                v-hasPermi="permissions.remove"
-                link
-                type="danger"
-                @click.stop="removeType(scope.row.id)"
-              >
-                删除
-              </el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-
-        <ListPagination
-          :page="typeView.page"
-          :size="typeView.size"
-          :total="typeView.total"
-          @page-change="typeList.handlePageChange"
-          @size-change="typeList.handleSizeChange"
-        />
-      </section>
-
-      <section class="dict-panel dict-data">
-        <header class="panel-head">
-          <h3 class="panel-title">
-            字典数据
-            <span v-if="selectedType" class="selected-type">
-              {{ selectedType.dictName }}（{{ selectedType.dictType }}）
-            </span>
-            <span v-else class="selected-type empty">先选择左侧字典类型</span>
-          </h3>
-          <el-button
-            v-if="selectedType"
-            v-hasPermi="permissions.add"
-            type="primary"
-            size="small"
-            data-test="dict-data-create"
-            @click="openCreateData"
+        <div class="ls-table-scroll">
+          <el-table
+            v-loading="typeView.status === 'loading'"
+            :data="typeRows"
+            :empty-text="typeEmptyText"
+            row-key="id"
+            highlight-current-row
+            stripe
+            @row-click="selectType"
           >
-            新建数据
-          </el-button>
-        </header>
+            <el-table-column prop="dictName" label="名称" min-width="130" />
+            <el-table-column prop="dictType" label="类型" min-width="150">
+              <template #default="scope">
+                <span class="ls-mono">{{ scope.row.dictType }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="状态" width="80" align="center">
+              <template #default="scope">
+                <el-tag :type="scope.row.status === 1 ? 'success' : 'info'" size="small">
+                  {{ scope.row.statusLabel }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="120" align="center">
+              <template #default="scope">
+                <el-button
+                  v-hasPermi="permissions.edit"
+                  link
+                  @click.stop="openEditType(scope.row.id)"
+                >
+                  编辑
+                </el-button>
+                <el-button
+                  v-hasPermi="permissions.remove"
+                  link
+                  type="danger"
+                  @click.stop="removeType(scope.row.id)"
+                >
+                  删除
+                </el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
 
-        <el-form
-          v-if="selectedType"
-          :inline="true"
-          class="filter-form"
-          @submit.prevent="searchData"
-        >
-          <el-form-item label="标签">
-            <el-input v-model="dataQuery.dictLabel" placeholder="字典标签" clearable />
-          </el-form-item>
-          <el-form-item label="状态">
-            <el-select v-model="dataQuery.status" placeholder="全部" clearable>
-              <el-option
-                v-for="option in statusOptions"
-                :key="option.value"
-                :label="option.label"
-                :value="option.value"
-              />
-            </el-select>
-          </el-form-item>
-          <el-form-item>
-            <el-button type="primary" @click="searchData">搜索</el-button>
-            <el-button @click="resetData">重置</el-button>
-          </el-form-item>
-        </el-form>
+        <template #footer>
+          <ListPagination
+            :page="typeView.page"
+            :size="typeView.size"
+            :total="typeView.total"
+            @page-change="typeList.handlePageChange"
+            @size-change="typeList.handleSizeChange"
+          />
+        </template>
+      </DataCard>
+
+      <DataCard class="dict-panel dict-data">
+        <template #header>
+          <div class="panel-head">
+            <h3 class="panel-title">
+              字典数据
+              <el-tag
+                v-if="selectedType"
+                type="primary"
+                effect="plain"
+                size="small"
+                class="ls-mono"
+              >
+                {{ selectedType.dictName }}（{{ selectedType.dictType }}）
+              </el-tag>
+              <span v-else class="selected-type empty">先选择左侧字典类型</span>
+            </h3>
+            <el-button
+              v-if="selectedType"
+              v-hasPermi="permissions.add"
+              type="primary"
+              size="small"
+              data-test="dict-data-create"
+              @click="openCreateData"
+            >
+              新建数据
+            </el-button>
+          </div>
+        </template>
+
+        <div v-if="selectedType" class="dict-panel-filter">
+          <el-form :inline="true" class="filter-form ls-filter-form" @submit.prevent="searchData">
+            <el-form-item label="标签">
+              <el-input v-model="dataQuery.dictLabel" placeholder="字典标签" clearable />
+            </el-form-item>
+            <el-form-item label="状态">
+              <el-select v-model="dataQuery.status" placeholder="全部" clearable>
+                <el-option
+                  v-for="option in statusOptions"
+                  :key="option.value"
+                  :label="option.label"
+                  :value="option.value"
+                />
+              </el-select>
+            </el-form-item>
+            <el-form-item class="ls-filter-actions">
+              <el-button type="primary" @click="searchData">搜索</el-button>
+              <el-button @click="resetData">重置</el-button>
+            </el-form-item>
+          </el-form>
+        </div>
 
         <ListLoadError :status="dataView.status" :error="dataView.error" @retry="dataList.retry" />
 
-        <el-table
-          v-loading="dataView.status === 'loading'"
-          :data="dataRows"
-          :empty-text="dataEmptyText"
-          row-key="id"
-          stripe
-          border
-        >
-          <el-table-column prop="dictLabel" label="标签" min-width="120" />
-          <el-table-column prop="dictValue" label="值" min-width="100" />
-          <el-table-column prop="sortValue" label="排序" width="80" align="center" />
-          <el-table-column label="状态" width="80" align="center">
-            <template #default="scope">
-              <el-tag :type="scope.row.status === 1 ? 'success' : 'info'" size="small">
-                {{ scope.row.statusLabel }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="remark" label="备注" min-width="120" />
-          <el-table-column label="操作" width="120" align="center">
-            <template #default="scope">
-              <el-button v-hasPermi="permissions.edit" link @click="openEditData(scope.row.id)">
-                编辑
-              </el-button>
-              <el-button
-                v-hasPermi="permissions.remove"
-                link
-                type="danger"
-                @click="removeData(scope.row.id)"
-              >
-                删除
-              </el-button>
-            </template>
-          </el-table-column>
-        </el-table>
+        <div class="ls-table-scroll">
+          <el-table
+            v-loading="dataView.status === 'loading'"
+            :data="dataRows"
+            :empty-text="dataEmptyText"
+            row-key="id"
+            stripe
+          >
+            <el-table-column prop="dictLabel" label="标签" min-width="120" />
+            <el-table-column prop="dictValue" label="值" min-width="100">
+              <template #default="scope">
+                <span class="ls-mono">{{ scope.row.dictValue }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="sortValue" label="排序" width="80" align="center">
+              <template #default="scope">
+                <span class="ls-tnum">{{ scope.row.sortValue }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="状态" width="80" align="center">
+              <template #default="scope">
+                <el-tag :type="scope.row.status === 1 ? 'success' : 'info'" size="small">
+                  {{ scope.row.statusLabel }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="remark" label="备注" min-width="120" />
+            <el-table-column label="操作" width="120" align="center">
+              <template #default="scope">
+                <el-button v-hasPermi="permissions.edit" link @click="openEditData(scope.row.id)">
+                  编辑
+                </el-button>
+                <el-button
+                  v-hasPermi="permissions.remove"
+                  link
+                  type="danger"
+                  @click="removeData(scope.row.id)"
+                >
+                  删除
+                </el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
 
-        <ListPagination
-          :page="dataView.page"
-          :size="dataView.size"
-          :total="dataView.total"
-          @page-change="dataList.handlePageChange"
-          @size-change="dataList.handleSizeChange"
-        />
-      </section>
+        <template #footer>
+          <ListPagination
+            :page="dataView.page"
+            :size="dataView.size"
+            :total="dataView.total"
+            @page-change="dataList.handlePageChange"
+            @size-change="dataList.handleSizeChange"
+          />
+        </template>
+      </DataCard>
     </div>
 
     <el-dialog v-model="typeDialogVisible" :title="typeDialogTitle" width="520px" destroy-on-close>
@@ -259,8 +274,10 @@ import {
   saveOrUpdateData,
   saveOrUpdateType,
 } from '@/api/sysDict'
+import DataCard from '@/components/DataCard.vue'
 import ListLoadError from '@/components/ListLoadError.vue'
 import ListPagination from '@/components/ListPagination.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import {
   DICT_PERMISSIONS,
   DICT_STATUS_OPTIONS,
@@ -301,7 +318,7 @@ import type { FormInstance } from 'element-plus'
  */
 export default defineComponent({
   name: 'SysDictList',
-  components: { ListLoadError, ListPagination },
+  components: { DataCard, ListLoadError, ListPagination, PageHeader },
   setup() {
     const userStore = useUserStore()
     const recognition = userStore.recognition
@@ -499,65 +516,49 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-.config-page {
-  background: #fff;
-  border-radius: 8px;
-  padding: 24px;
-}
-
-.page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-}
-
-.page-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 20px;
-  color: #303133;
-}
-
 .dict-layout {
   display: grid;
   grid-template-columns: minmax(320px, 2fr) minmax(360px, 3fr);
-  gap: 20px;
+  gap: 16px;
+  align-items: start;
 }
 
 .dict-panel {
   min-width: 0;
 }
 
+.dict-panel-filter {
+  margin-bottom: 12px;
+}
+
 .panel-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
+  gap: 12px;
+  width: 100%;
 }
 
 .panel-title {
   margin: 0;
-  font-size: 16px;
-  color: #303133;
-}
-
-.selected-type {
-  margin-left: 8px;
-  font-size: 13px;
-  color: #606266;
-  font-weight: normal;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ls-text-primary);
 }
 
 .selected-type.empty {
-  color: #909399;
+  font-size: 13px;
+  color: var(--ls-text-muted);
+  font-weight: 400;
 }
 
-.filter-form {
-  margin-bottom: 8px;
+@media (max-width: 900px) {
+  .dict-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

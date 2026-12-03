@@ -1,123 +1,145 @@
 <template>
-  <div class="config-page">
-    <div class="page-header">
-      <h2 class="page-title">操作日志</h2>
-    </div>
+  <div class="ls-page">
+    <PageHeader title="操作日志" subtitle="审计管理后台操作人、模块请求耗时与异常栈详情">
+      <template #actions>
+        <div class="action-row ls-toolbar-actions">
+          <el-button
+            v-hasPermi="permissions.remove"
+            type="danger"
+            plain
+            :disabled="!selectedIds.length"
+            @click="removeSelected"
+            >批量删除</el-button
+          >
+          <el-button v-hasPermi="permissions.clean" type="danger" @click="cleanAll">清空</el-button>
+        </div>
+      </template>
+    </PageHeader>
 
-    <el-form :inline="true" class="filter-form" @submit.prevent="search">
-      <el-form-item label="操作人ID">
-        <el-input-number
-          v-model="query.operId"
-          class="filter-number"
-          :min="1"
-          :precision="0"
-          :controls="false"
-          placeholder="操作人ID"
-        />
-      </el-form-item>
-      <el-form-item label="操作人">
-        <el-input v-model="query.operName" placeholder="操作人" clearable />
-      </el-form-item>
-      <el-form-item label="模块">
-        <el-input v-model="query.title" placeholder="操作模块" clearable />
-      </el-form-item>
-      <el-form-item label="业务类型">
-        <el-select v-model="query.businessType" placeholder="请选业务类型" clearable>
-          <el-option
-            v-for="item in businessTypeOptions"
-            :key="item.value"
-            :label="item.label"
-            :value="item.value"
+    <div class="ls-filter-card">
+      <el-form :inline="true" class="filter-form ls-filter-form" @submit.prevent="search">
+        <el-form-item label="操作人ID">
+          <el-input-number
+            v-model="query.operId"
+            class="filter-number"
+            :min="1"
+            :precision="0"
+            :controls="false"
+            placeholder="操作人ID"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="状态">
-        <el-select v-model="query.status" placeholder="请选状态" clearable>
-          <el-option
-            v-for="item in statusOptions"
-            :key="item.value"
-            :label="item.label"
-            :value="item.value"
+        </el-form-item>
+        <el-form-item label="操作人">
+          <el-input v-model="query.operName" placeholder="操作人" clearable />
+        </el-form-item>
+        <el-form-item label="模块">
+          <el-input v-model="query.title" placeholder="操作模块" clearable />
+        </el-form-item>
+        <el-form-item label="业务类型">
+          <el-select
+            v-model="query.businessType"
+            placeholder="请选业务类型"
+            clearable
+            style="width: 140px"
+          >
+            <el-option
+              v-for="item in businessTypeOptions"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="状态">
+          <el-select v-model="query.status" placeholder="请选状态" clearable style="width: 130px">
+            <el-option
+              v-for="item in statusOptions"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="操作时间">
+          <el-date-picker
+            v-model="query.createTimes"
+            type="datetimerange"
+            range-separator="至"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
+            value-format="yyyy-MM-dd HH:mm:ss"
           />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="操作时间">
-        <el-date-picker
-          v-model="query.createTimes"
-          type="datetimerange"
-          range-separator="至"
-          start-placeholder="开始时间"
-          end-placeholder="结束时间"
-          value-format="yyyy-MM-dd HH:mm:ss"
-        />
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" @click="search">搜索</el-button>
-        <el-button @click="reset">重置</el-button>
-      </el-form-item>
-    </el-form>
-
-    <div class="action-row">
-      <el-button
-        v-hasPermi="permissions.remove"
-        type="danger"
-        plain
-        :disabled="!selectedIds.length"
-        @click="removeSelected"
-        >批量删除</el-button
-      >
-      <el-button v-hasPermi="permissions.clean" type="danger" @click="cleanAll">清空</el-button>
+        </el-form-item>
+        <el-form-item class="ls-filter-actions">
+          <el-button type="primary" @click="search">搜索</el-button>
+          <el-button @click="reset">重置</el-button>
+        </el-form-item>
+      </el-form>
     </div>
 
     <ListLoadError :status="view.status" :error="view.error" @retry="list.retry" />
 
-    <div class="table-scroll">
-      <el-table
-        v-loading="view.status === 'loading'"
-        :data="rows"
-        :empty-text="emptyText"
-        row-key="id"
-        stripe
-        border
-        @selection-change="onSelectionChange"
-      >
-        <el-table-column type="selection" width="48" />
-        <el-table-column
-          type="index"
-          label="序号"
-          width="70"
-          align="center"
-          :index="list.rowIndex"
-        />
-        <el-table-column prop="title" label="操作模块" min-width="180" />
-        <el-table-column prop="businessTypeLabel" label="业务类型" width="100" />
-        <el-table-column prop="operName" label="操作人" width="120" />
-        <el-table-column prop="deptName" label="部门" width="120" />
-        <el-table-column prop="operIp" label="IP" min-width="130" />
-        <el-table-column label="状态" width="90" align="center">
-          <template #default="scope">
-            <el-tag :type="scope.row.statusTagType" size="small">
-              {{ scope.row.statusLabel }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="costTimeText" label="耗时" width="90" />
-        <el-table-column prop="createTime" label="操作时间" min-width="170" />
-        <el-table-column label="操作" width="90" align="center">
-          <template #default="scope">
-            <el-button link @click="openDetail(scope.row.id)">详情</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-    </div>
+    <DataCard no-padding>
+      <div class="table-scroll ls-table-scroll">
+        <el-table
+          v-loading="view.status === 'loading'"
+          :data="rows"
+          :empty-text="emptyText"
+          row-key="id"
+          stripe
+          @selection-change="onSelectionChange"
+        >
+          <el-table-column type="selection" width="48" />
+          <el-table-column
+            type="index"
+            label="序号"
+            width="70"
+            align="center"
+            :index="list.rowIndex"
+          />
+          <el-table-column prop="title" label="操作模块" min-width="180" />
+          <el-table-column prop="businessTypeLabel" label="业务类型" width="100" />
+          <el-table-column prop="operName" label="操作人" width="120" />
+          <el-table-column prop="deptName" label="部门" width="120" />
+          <el-table-column prop="operIp" label="IP" min-width="130">
+            <template #default="scope">
+              <span class="ls-mono">{{ scope.row.operIp }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="状态" width="90" align="center">
+            <template #default="scope">
+              <el-tag :type="scope.row.statusTagType" size="small">
+                {{ scope.row.statusLabel }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="costTimeText" label="耗时" width="90">
+            <template #default="scope">
+              <span class="ls-tnum">{{ scope.row.costTimeText }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="createTime" label="操作时间" min-width="170">
+            <template #default="scope">
+              <span class="ls-tnum">{{ scope.row.createTime }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="90" align="center">
+            <template #default="scope">
+              <el-button link @click="openDetail(scope.row.id)">详情</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
 
-    <ListPagination
-      :page="view.page"
-      :size="view.size"
-      :total="view.total"
-      @page-change="list.handlePageChange"
-      @size-change="list.handleSizeChange"
-    />
+      <template #footer>
+        <ListPagination
+          :page="view.page"
+          :size="view.size"
+          :total="view.total"
+          @page-change="list.handlePageChange"
+          @size-change="list.handleSizeChange"
+        />
+      </template>
+    </DataCard>
 
     <el-dialog v-model="detailVisible" title="操作日志详情" width="760px" destroy-on-close>
       <el-descriptions :column="2" border>
@@ -155,8 +177,10 @@
 import { defineComponent, onBeforeUnmount } from 'vue'
 
 import { clean, getById, removeByIds } from '@/api/oper-log'
+import DataCard from '@/components/DataCard.vue'
 import ListLoadError from '@/components/ListLoadError.vue'
 import ListPagination from '@/components/ListPagination.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import {
   BUSINESS_TYPE_OPTIONS,
   OPER_LOG_PERMISSIONS,
@@ -175,7 +199,7 @@ import type { EntityId, OperLogDetail, OperLogListItem, OperLogRecord } from '@/
 
 export default defineComponent({
   name: 'SysOperLogList',
-  components: { ListLoadError, ListPagination },
+  components: { DataCard, ListLoadError, ListPagination, PageHeader },
   setup() {
     const userStore = useUserStore()
     const recognition = userStore.recognition
@@ -243,43 +267,8 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-.config-page {
-  background: #fff;
-  border-radius: 8px;
-  padding: 24px;
-}
-
-.page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 20px;
-  color: #303133;
-}
-
-.filter-form {
-  margin-bottom: 12px;
-}
-
 .filter-number {
   width: 140px;
-}
-
-.action-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.table-scroll {
-  width: 100%;
-  overflow-x: auto;
 }
 
 .detail-block {
@@ -288,7 +277,7 @@ export default defineComponent({
   h4 {
     margin: 0 0 8px;
     font-size: 14px;
-    color: #303133;
+    color: var(--ls-text-primary);
   }
 }
 
@@ -297,9 +286,11 @@ export default defineComponent({
   padding: 12px;
   max-height: 260px;
   overflow: auto;
-  background: #f5f7fa;
-  border-radius: 4px;
-  font-family: Menlo, Consolas, monospace;
+  background: var(--ls-surface-subtle);
+  border: 1px solid var(--ls-border);
+  border-radius: var(--ls-radius-md, 10px);
+  color: var(--ls-text-primary);
+  font-family: var(--ls-font-mono);
   font-size: 12px;
   line-height: 1.6;
   white-space: pre-wrap;
@@ -307,24 +298,6 @@ export default defineComponent({
 }
 
 @media (max-width: 768px) {
-  .config-page {
-    padding: 16px;
-  }
-
-  .filter-form {
-    :deep(.el-form-item) {
-      display: block;
-      width: 100%;
-      margin-right: 0;
-    }
-
-    :deep(.el-input),
-    :deep(.el-select),
-    :deep(.el-date-editor) {
-      width: 100%;
-    }
-  }
-
   .table-scroll :deep(.el-table) {
     min-width: 1120px;
   }
