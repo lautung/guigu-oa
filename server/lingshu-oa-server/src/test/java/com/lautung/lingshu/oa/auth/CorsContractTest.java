@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -86,14 +87,19 @@ class CorsContractTest {
                 .toList();
         assertTrue(controllers.isEmpty(), "控制器不得自行放行跨源：" + controllers);
 
-        // 框架自身会注入反映 @CrossOrigin 的 CorsConfigurationSource（Spring 7.0 是
-        // HandlerMappingIntrospector，7.1 起由 MVC 内部实现接管），这部分由上面的断言覆盖；
-        // 这里挡住应用自己注册的跨源来源，按包名排除以免再次随框架类搬迁失效。
-        List<String> corsSources = applicationContext.getBeansOfType(CorsConfigurationSource.class)
-                .values().stream()
-                .map(source -> source.getClass().getName())
-                .filter(name -> !name.startsWith("org.springframework."))
-                .toList();
+        // 任何 CorsConfigurationSource bean 都按违规处理，一个不排除。
+        //
+        // 不要改成「按包名前缀排除框架实现」：Spring 应用注册全局跨源的标准写法
+        // （@Bean CorsConfigurationSource corsConfigurationSource() 返回
+        // UrlBasedCorsConfigurationSource）用的正是 org.springframework.web.cors 下的类，
+        // 任何 org.springframework. 前缀豁免都会静默放过它，让这条断言退化成恒绿（#331）。
+        //
+        // 上下文里应当是零个：Spring 7.1 起框架不再把自带的来源暴露成 bean（7.0 的
+        // HandlerMappingIntrospector 既已删除），@CrossOrigin 由上面的断言覆盖。
+        // 若未来某个 Spring 版本重新注册了框架自己的 bean，这里会变红——那是需要人
+        // 判断一次的信号，方向是失败关闭，而不是失败放行。
+        List<String> corsSources = registeredCorsSources(
+                applicationContext.getBeansOfType(CorsConfigurationSource.class));
         assertTrue(corsSources.isEmpty(), "服务端不应注册 CorsConfigurationSource：" + corsSources);
         CorsRegistry registry = new ObservableCorsRegistry();
         applicationContext.getBeansOfType(WebMvcConfigurer.class).values()
@@ -102,12 +108,42 @@ class CorsContractTest {
                 "服务端不应注册全局跨源映射");
     }
 
+    /**
+     * 反证：断言真的会红。上面那条用例在真实上下文里读到的 bean 是零个，恒绿无法自证；
+     * 这里喂进一个「应用自己注册全局跨源」的标准写法，确认检测逻辑把它报出来。
+     *
+     * 用的正是 Spring 的 {@code UrlBasedCorsConfigurationSource}（{@code org.springframework.web.cors}
+     * 包），所以任何按 {@code org.springframework.} 前缀豁免的写法都会让本用例变红（#331）。
+     */
+    @Test
+    void corsSourceDetectionCatchesAnApplicationRegisteredSource() {
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", new CorsConfiguration().applyPermitDefaultValues());
+        Map<String, CorsConfigurationSource> beans = Map.of("corsConfigurationSource", source);
+
+        List<String> detected = registeredCorsSources(beans);
+
+        assertTrue(detected.size() == 1 && detected.get(0).contains("UrlBasedCorsConfigurationSource"),
+                "检测逻辑漏掉了应用注册的全局跨源来源：" + detected);
+    }
+
     /** {@code CorsRegistry#getCorsConfigurations} 是 protected，测试用子类读出注册结果。 */
     private static final class ObservableCorsRegistry extends CorsRegistry {
 
         Map<String, CorsConfiguration> configurations() {
             return getCorsConfigurations();
         }
+    }
+
+    /**
+     * 把 bean 名与类型一起列出来：只看类型名会漏掉 bean 名，看断言失败的人要能一眼认出
+     * 是哪个 bean 把跨源打开了。
+     */
+    private static List<String> registeredCorsSources(Map<String, CorsConfigurationSource> beans) {
+        return beans.entrySet().stream()
+                .map(entry -> entry.getKey() + " → " + entry.getValue().getClass().getName())
+                .sorted()
+                .toList();
     }
 
     private String adminToken() {
