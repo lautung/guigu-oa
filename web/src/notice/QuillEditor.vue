@@ -162,26 +162,46 @@ defineExpose({ insertImage })
 <style lang="scss" scoped>
 .notice-quill {
   width: 100%;
-  background: #fff;
+  background: var(--ls-surface);
 }
 
 .notice-quill-host {
   min-height: 320px;
 
   :deep(.ql-toolbar) {
-    border-color: #dcdfe6;
-    border-radius: 4px 4px 0 0;
+    border-color: var(--ls-border);
+    border-radius: var(--ls-radius-sm) var(--ls-radius-sm) 0 0;
+    background: var(--ls-surface-subtle);
   }
 
   :deep(.ql-container) {
-    min-height: 260px;
-    border-color: #dcdfe6;
-    border-radius: 0 0 4px 4px;
+    min-height: 280px;
+    border-color: var(--ls-border);
+    border-radius: 0 0 var(--ls-radius-sm) var(--ls-radius-sm);
+    font-family: var(--ls-font-sans);
     font-size: 15px;
+    color: var(--ls-text-primary);
+    background: var(--ls-surface);
   }
 
   :deep(.ql-editor) {
-    min-height: 260px;
+    min-height: 280px;
+  }
+
+  :deep(.ql-editor.ql-blank::before) {
+    color: var(--ls-text-subtle);
+  }
+
+  :deep(.ql-stroke) {
+    stroke: var(--ls-text-secondary);
+  }
+
+  :deep(.ql-fill) {
+    fill: var(--ls-text-secondary);
+  }
+
+  :deep(.ql-picker-label) {
+    color: var(--ls-text-secondary);
   }
 }
 
@@ -190,8 +210,8 @@ defineExpose({ insertImage })
 }
 
 .is-readonly :deep(.ql-container) {
-  border-radius: 4px;
-  background: #f5f7fa;
+  border-radius: var(--ls-radius-sm);
+  background: var(--ls-surface-subtle);
 }
 
 @media (max-width: 768px) {

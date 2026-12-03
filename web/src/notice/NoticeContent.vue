@@ -54,53 +54,55 @@ onBeforeUnmount(() => hydrator.dispose())
 
 <style lang="scss" scoped>
 .notice-content {
-  color: #303133;
+  color: var(--ls-text-primary);
   font-size: 15px;
-  line-height: 1.7;
+  line-height: 1.75;
   overflow-wrap: anywhere;
 
   :deep(h1),
   :deep(h2),
   :deep(h3),
   :deep(h4) {
-    margin: 16px 0 8px;
-    color: #303133;
+    margin: 18px 0 8px;
+    color: var(--ls-text-primary);
     line-height: 1.35;
   }
 
   :deep(p) {
-    margin: 0 0 10px;
+    margin: 0 0 12px;
   }
 
   :deep(ul),
   :deep(ol) {
-    margin: 0 0 10px;
+    margin: 0 0 12px;
     padding-left: 22px;
   }
 
   :deep(blockquote) {
-    margin: 0 0 10px;
-    padding: 8px 12px;
-    color: #606266;
-    background: #f5f7fa;
-    border-left: 3px solid #dcdfe6;
+    margin: 0 0 12px;
+    padding: 10px 14px;
+    color: var(--ls-text-secondary);
+    background: var(--ls-surface-subtle);
+    border-left: 3px solid var(--ls-primary);
+    border-radius: 0 var(--ls-radius-sm) var(--ls-radius-sm) 0;
   }
 
   :deep(pre) {
-    margin: 0 0 10px;
-    padding: 12px;
-    background: #f5f7fa;
-    border-radius: 4px;
+    margin: 0 0 12px;
+    padding: 14px;
+    background: var(--ls-surface-subtle);
+    border: 1px solid var(--ls-border-subtle);
+    border-radius: var(--ls-radius-sm);
     overflow-x: auto;
   }
 
   :deep(code) {
-    font-family: Menlo, Consolas, monospace;
+    font-family: var(--ls-font-mono);
     font-size: 13px;
   }
 
   :deep(a) {
-    color: var(--el-color-primary);
+    color: var(--ls-primary);
     text-decoration: none;
   }
 
@@ -111,6 +113,7 @@ onBeforeUnmount(() => hydrator.dispose())
   :deep(img) {
     max-width: 100%;
     height: auto;
+    border-radius: var(--ls-radius-sm);
   }
 }
 </style>
