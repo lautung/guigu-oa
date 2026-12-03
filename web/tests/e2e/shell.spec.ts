@@ -134,11 +134,14 @@ test('窄屏隐藏标签条，侧栏改抽屉，配置页提示建议桌面', as
   await expect(page.locator('.app-sidebar')).not.toHaveClass(/open/)
 
   // ADR 0078 §1：窄屏主轨隐藏，一级模块在抽屉左列（.side-rail-item）。
+  // 点模块会关闭抽屉（switchModule 内 closeDrawer），要点叶子需重新打开。
   await page.locator('.menu-toggle').click()
   await page.locator('.side-rail-item[title="系统管理"]').click()
   await expect(page).toHaveURL(/\/system\/sysUser$/)
+  await expect(page.locator('.app-sidebar')).not.toHaveClass(/open/)
   await expect(page.locator('.desktop-hint')).toHaveText('建议桌面')
 
+  await page.locator('.menu-toggle').click()
   await page.locator('.app-sidebar').getByRole('link', { name: '操作日志', exact: true }).click()
   await expect(page).toHaveURL(/\/system\/log\/operLog$/)
   await expect(page.locator('.app-sidebar')).not.toHaveClass(/open/)
