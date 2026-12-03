@@ -100,7 +100,7 @@
 ## CI 门禁
 
 - PR 一律 draft 创建：draft 期间的推送不触发 CI，`ready_for_review` 与转正后的 `synchronize` 才跑（ADR 0070）。本地 `verify.sh` 仍是提交前门禁。
-- PR job 内容：backend 跑一次 `mvn -B -ntp verify`（测试 + 聚合覆盖率 + boot jar 全在一条生命周期里）；frontend 在官方 Playwright 容器（`mcr.microsoft.com/playwright:v1.64.0-noble`）里跑 `verify:ci` + Chromium 两档 mock e2e + `build:prod`，不再单独装浏览器。镜像不在 PR 构建，push main 由 Regression 构建（ADR 0070、0077）。
+- PR job 内容：backend 跑一次 `mvn -B -ntp verify`（测试 + 聚合覆盖率 + boot jar 全在一条生命周期里）；frontend 在官方 Playwright 容器（`mcr.microsoft.com/playwright:v1.65.1-noble`）里跑 `verify:ci` + Chromium 两档 mock e2e + `build:prod`，不再单独装浏览器。镜像不在 PR 构建，push main 由 Regression 构建（ADR 0070、0077）。
 - 覆盖率与单测同一轮：`verify:ci` 末位是 `test:unit:coverage`，CI 的 summary 与 artifact 读这一轮的 `coverage/coverage-summary.json`，不再单独跑 `npm run coverage`。
 - `@playwright/test` 必须是精确版本，且与所有 workflow 里 `mcr.microsoft.com/playwright:v<X>-` 的 `<X>` 完全一致；`check:test-tooling` 遍历 `.github/workflows/*` 校验，零引用也算漂移（#315）。升级时三处 workflow 的 tag 要一起改。
 - Node 版本三处必须一致：`web/package.json` 的 `engines.node`、各 workflow 的 `node-version`、`web/Dockerfile` 的 `FROM node:<major>.<minor>`（Dockerfile 只比到 minor，官方镜像不发带 patch 的 tag）。没有 `engine-strict` 时 npm 只发 `EBADENGINE` 警告，所以「只改一处」会静默分叉并在 #326 那样照样全绿；`check:test-tooling` 拦这一条，自测注入点在 `scripts/self-test-checks.mjs`。当前基线是 Node 22.23.5；`jsdom@31` / `vitest@5` / `chokidar@6` 等依赖的 `engines` 下限是 `^22.22.2`，低于它会刷 `EBADENGINE`，所以升依赖前先确认基线够高。
