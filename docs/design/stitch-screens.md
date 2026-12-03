@@ -2,12 +2,10 @@
 
 - **Stitch Project**: `5722090981358363579`（`灵枢办公 (Lingshu OA) UI Redesign`）
 - **Design System Asset**: `assets/544435441712635413`（Crisp Slate & Indigo）
-- **关联决策**: [ADR 0051](../adr/0051-产品形态改为桌面优先泛OA后台且撤销统一客户端约束.md)（本套设计以「60px App Rail + 216px 上下文二级栏 + 48px 极简指令顶栏 + `⌘K` 命令面板」取代其第 2 条的「顶部一级 + 左侧二级 + 多标签栏」外壳规范；对应修订草案待与外壳重构分支一并合入 `docs/adr/`）
+- **关联决策**: [ADR 0051](../adr/0051-产品形态改为桌面优先泛OA后台且撤销统一客户端约束.md)、[ADR 0078](../adr/0078-双轨外壳命令面板与精密协同视觉体系.md)
 - **元数据清单**: [metadata.json](../../.stitch/metadata.json)
 
-> _Contradicts [ADR 0051](../adr/0051-产品形态改为桌面优先泛OA后台且撤销统一客户端约束.md) §2（外壳结构与多标签栏条款），原因：配合外壳与视觉重构去掉网页多标签栏并引入双轨侧栏 + `⌘K` 命令面板。_
-
-> 本文档与 [metadata.json](../../.stitch/metadata.json) 一一对应，为 `#341`（全站前端模板级结构重写）提供路由到 Stitch Screen ID 的视觉基准；所有屏幕均绑定同一 Design System 资产，严格遵循双轨外壳（桌面 60px App Rail + 216px 上下文二级栏 + 48px 极简指令顶栏 + `⌘K` 命令面板，无多标签栏；`<900px` 切为 52px 移动顶栏 + 双栏联动抽屉）与 [GLOSSARY.md](../../GLOSSARY.md) 领域词汇。
+> 本文档与 [metadata.json](../../.stitch/metadata.json) 一一对应，为 `#341`（全站前端模板级结构重写）提供路由到 Stitch Screen ID 的视觉基准；所有屏幕均绑定同一 Design System 资产，严格遵循 [ADR 0078](../adr/0078-双轨外壳命令面板与精密协同视觉体系.md) 双轨外壳（桌面 60px Stitch 原型 / 68px 工程态 App Rail + 216px 上下文二级栏 + 48px 极简指令顶栏 + `⌘K` 命令面板，无多标签栏；`<900px` 切为 52px 移动顶栏 + 双栏联动抽屉）与 [GLOSSARY.md](../../GLOSSARY.md) 领域词汇。
 
 ## 1. 认证、锁屏与个人表面
 
