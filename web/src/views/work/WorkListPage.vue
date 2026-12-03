@@ -1,51 +1,108 @@
 <template>
-  <div class="work-list-page">
-    <h2 class="page-title">{{ definition.title }}</h2>
+  <div class="ls-page work-list-page">
+    <PageHeader :title="definition.title" :subtitle="definition.subtitle">
+      <template #badge>
+        <span v-if="view.status === 'ready'" class="work-count-pill ls-tnum">
+          共 {{ view.total }} 项
+        </span>
+      </template>
+    </PageHeader>
 
     <div v-loading="view.status === 'loading'" class="list-container">
       <ListLoadError :status="view.status" :error="view.error" @retry="list.retry" />
 
-      <el-empty
-        v-if="view.status === 'ready' && rows.length === 0"
-        :description="definition.emptyDescription"
-      />
+      <DataCard no-padding>
+        <div v-if="view.status === 'ready' && rows.length === 0" class="work-empty-wrap">
+          <el-empty :description="definition.emptyDescription" />
+        </div>
 
-      <div v-for="item in rows" :key="item.rowKey" class="work-list-item" @click="openDetail(item)">
-        <div class="item-header">
-          <h3>{{ item.title }}</h3>
-          <span class="time">{{ item.createTime }}</span>
-        </div>
-        <div class="item-meta">
-          <span v-if="item.name">发起人：{{ item.name }}</span>
-          <span v-if="item.processTemplateName">审批模板：{{ item.processTemplateName }}</span>
-          <span v-if="item.processTypeName">审批类型：{{ item.processTypeName }}</span>
-        </div>
-        <p v-if="item.relationLabel" class="item-relation">{{ item.relationLabel }}</p>
-        <p v-if="item.pendingRowLabel" class="item-relation item-row-state">
-          {{ item.pendingRowLabel }}
-        </p>
-        <p v-if="item.progressLabel" class="item-progress">{{ item.progressLabel }}</p>
-        <div v-if="item.summaryFields.length" class="item-fields">
-          <p v-for="field in item.summaryFields" :key="field.key">
-            {{ field.key }}：{{ field.value }}
-          </p>
-        </div>
-        <div class="item-status">
-          <el-tag v-if="item.urged" size="small" type="warning" effect="plain">已催办</el-tag>
-          <el-tag size="small" :type="item.statusTagType">
-            {{ item.statusLabel }}
-          </el-tag>
-        </div>
-      </div>
+        <template v-else-if="rows.length > 0">
+          <div class="work-list-columns" aria-hidden="true">
+            <span>审批事项与摘要</span>
+            <span>类型与模板</span>
+            <span>发起人</span>
+            <span>状态</span>
+            <span>提交时间</span>
+          </div>
 
-      <ListPagination
-        v-if="rows.length > 0"
-        compact
-        :page="view.page"
-        :size="view.size"
-        :total="view.total"
-        @page-change="list.handlePageChange"
-      />
+          <div class="work-list-rows">
+            <article
+              v-for="item in rows"
+              :key="item.rowKey"
+              class="work-list-item"
+              tabindex="0"
+              @click="openDetail(item)"
+              @keydown.enter.prevent="openDetail(item)"
+            >
+              <div class="col-main">
+                <div class="item-header">
+                  <h3 class="item-title">{{ item.title }}</h3>
+                  <span class="time-mobile ls-tnum">{{ item.createTime }}</span>
+                </div>
+                <div class="item-meta-mobile">
+                  <span v-if="item.name">发起人：{{ item.name }}</span>
+                  <span v-if="item.processTemplateName">模板：{{ item.processTemplateName }}</span>
+                  <span v-if="item.processTypeName">类型：{{ item.processTypeName }}</span>
+                </div>
+                <div
+                  v-if="item.relationLabel || item.pendingRowLabel || item.progressLabel"
+                  class="item-notes"
+                >
+                  <span v-if="item.relationLabel" class="item-relation">{{
+                    item.relationLabel
+                  }}</span>
+                  <span v-if="item.pendingRowLabel" class="item-relation item-row-state">
+                    {{ item.pendingRowLabel }}
+                  </span>
+                  <span v-if="item.progressLabel" class="item-progress">{{
+                    item.progressLabel
+                  }}</span>
+                </div>
+                <div v-if="item.summaryFields.length" class="item-fields">
+                  <p v-for="field in item.summaryFields" :key="field.key">
+                    <span class="field-k">{{ field.key }}：</span>
+                    <span class="field-v">{{ field.value }}</span>
+                  </p>
+                </div>
+              </div>
+
+              <div class="col-type">
+                <span v-if="item.processTypeName" class="type-name">{{
+                  item.processTypeName
+                }}</span>
+                <span v-if="item.processTemplateName" class="template-name">
+                  {{ item.processTemplateName }}
+                </span>
+              </div>
+
+              <div class="col-initiator">
+                <span>{{ item.name || '—' }}</span>
+              </div>
+
+              <div class="col-status item-status">
+                <el-tag v-if="item.urged" size="small" type="warning" effect="plain">已催办</el-tag>
+                <el-tag size="small" :type="item.statusTagType">
+                  {{ item.statusLabel }}
+                </el-tag>
+              </div>
+
+              <div class="col-time">
+                <span class="time ls-tnum">{{ item.createTime }}</span>
+              </div>
+            </article>
+          </div>
+        </template>
+
+        <template v-if="rows.length > 0" #footer>
+          <ListPagination
+            compact
+            :page="view.page"
+            :size="view.size"
+            :total="view.total"
+            @page-change="list.handlePageChange"
+          />
+        </template>
+      </DataCard>
     </div>
   </div>
 </template>
@@ -54,20 +111,29 @@
 import { computed, defineComponent, onBeforeUnmount, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
+import DataCard from '@/components/DataCard.vue'
 import ListLoadError from '@/components/ListLoadError.vue'
 import ListPagination from '@/components/ListPagination.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import { createListPage } from '@/list/list-page'
 import { listPageEffects } from '@/list/list-page-browser'
 import type { NoListQuery } from '@/list/list-read'
 import { openRequestScope } from '@/request/request-scope'
+import type { WorkListKind } from '@/router/paths'
 import { useUserStore } from '@/store/modules/user'
 import type { ProcessInstanceRecord, PresentedWorkListRecord } from '@/types/domain'
-import type { WorkListKind } from '@/router/paths'
 import { presentWorkList, workListDefinition, workListRequest } from '@/work/work-list'
+
+const SUBTITLES: Record<WorkListKind, string> = {
+  pending: '当前轮到您处理的审批事项，包含直接指派、候选待认领及加签任务',
+  processed: '您已通过或拒绝处理过的审批记录',
+  started: '由您发起的全部审批请求，可查看进度、催办或撤回',
+  copied: '抄送给您知情的审批记录，仅作只读查阅',
+}
 
 export default defineComponent({
   name: 'WorkListPage',
-  components: { ListLoadError, ListPagination },
+  components: { DataCard, ListLoadError, ListPagination, PageHeader },
   setup() {
     const route = useRoute()
     const userStore = useUserStore()
@@ -89,7 +155,10 @@ export default defineComponent({
     const kind = computed(kindFromRoute)
     const list = shallowRef(open(kind.value))
     const view = computed(() => list.value.view)
-    const definition = computed(() => workListDefinition(kind.value))
+    const definition = computed(() => ({
+      ...workListDefinition(kind.value),
+      subtitle: SUBTITLES[kind.value] || '',
+    }))
     const rows = computed<PresentedWorkListRecord[]>(
       () => presentWorkList(kind.value, view.value).records,
     )
@@ -111,85 +180,208 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-.work-list-page {
-  .page-title {
-    margin: 0 0 16px;
-    font-size: 20px;
-    color: #303133;
-  }
+.work-count-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: var(--ls-radius-pill);
+  background: var(--ls-primary-tint);
+  color: var(--ls-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.list-container {
+  min-width: 0;
+}
+
+.work-empty-wrap {
+  padding: 36px 16px;
+}
+
+.work-list-columns {
+  display: grid;
+  grid-template-columns: minmax(260px, 2.2fr) minmax(130px, 1fr) 100px 130px 150px;
+  gap: 12px;
+  padding: 10px 18px;
+  background: var(--ls-surface-subtle);
+  border-bottom: 1px solid var(--ls-border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ls-text-secondary);
+}
+
+.work-list-rows {
+  display: flex;
+  flex-direction: column;
 }
 
 .work-list-item {
-  background: #fff;
-  border-radius: 8px;
-  padding: 16px;
-  margin-bottom: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  display: grid;
+  grid-template-columns: minmax(260px, 2.2fr) minmax(130px, 1fr) 100px 130px 150px;
+  gap: 12px;
+  align-items: start;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--ls-border-subtle);
+  background: var(--ls-surface);
   cursor: pointer;
+  transition: background-color 0.14s ease;
 
-  &:hover {
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  &:last-child {
+    border-bottom: 0;
   }
+
+  &:hover,
+  &:focus-visible {
+    background: var(--ls-surface-hover);
+    outline: none;
+  }
+}
+
+.col-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
 }
 
 .item-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
-
-  h3 {
-    margin: 0;
-    font-size: 16px;
-    color: #303133;
-    flex: 1;
-  }
-
-  .time {
-    font-size: 12px;
-    color: #909399;
-    white-space: nowrap;
-  }
+  gap: 8px;
 }
 
-.item-meta {
+.item-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ls-text-primary);
+}
+
+.work-list-item:hover .item-title {
+  color: var(--ls-primary);
+}
+
+.time-mobile,
+.item-meta-mobile {
+  display: none;
+}
+
+.item-notes {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
-  margin-bottom: 4px;
-  font-size: 13px;
-  color: #909399;
+  gap: 4px 12px;
+  font-size: 12px;
 }
 
 .item-relation,
 .item-progress {
-  margin: 4px 0;
-  font-size: 13px;
-  color: #606266;
+  color: var(--ls-text-secondary);
 }
 
 .item-row-state {
-  color: #e6a23c;
+  color: var(--ls-warning);
+  font-weight: 500;
 }
 
 .item-fields {
-  font-size: 14px;
-  color: #606266;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12px;
+  color: var(--ls-text-secondary);
 
   p {
-    margin: 4px 0;
+    margin: 0;
     line-height: 1.5;
+    overflow-wrap: anywhere;
   }
 }
 
-.item-status {
-  margin-top: 8px;
+.field-k {
+  color: var(--ls-text-muted);
 }
 
-@media (max-width: 768px) {
-  .item-header {
-    flex-direction: column;
+.col-type {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  min-width: 0;
+}
+
+.type-name {
+  color: var(--ls-text-primary);
+  font-weight: 500;
+}
+
+.template-name {
+  font-size: 12px;
+  color: var(--ls-text-muted);
+}
+
+.col-initiator {
+  font-size: 13px;
+  color: var(--ls-text-secondary);
+}
+
+.col-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.col-time .time {
+  font-size: 12px;
+  color: var(--ls-text-muted);
+  white-space: nowrap;
+}
+
+@media (max-width: 899px) {
+  .work-list-columns {
+    display: none;
+  }
+
+  .work-list-rows {
+    padding: 12px;
+    gap: 10px;
+    background: var(--ls-canvas);
+  }
+
+  .work-list-item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 14px;
+    border: 1px solid var(--ls-border);
+    border-radius: var(--ls-radius-md);
+    box-shadow: var(--ls-shadow-xs);
+
+    &:last-child {
+      border-bottom: 1px solid var(--ls-border);
+    }
+  }
+
+  .col-type,
+  .col-initiator,
+  .col-time {
+    display: none;
+  }
+
+  .time-mobile {
+    display: inline-block;
+    font-size: 12px;
+    color: var(--ls-text-muted);
+    white-space: nowrap;
+  }
+
+  .item-meta-mobile {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    font-size: 12px;
+    color: var(--ls-text-muted);
   }
 }
 </style>
