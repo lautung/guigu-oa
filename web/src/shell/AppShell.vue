@@ -88,14 +88,15 @@ const activeModuleView = computed(
     null,
 )
 /**
- * 单页模块智能隐身（ADR 0078）：工作台只有一页，隐藏二级栏让 Bento 拿到最大画布。
- * 判定按「该模块没有分组且叶子不超过一项」，任一模块新增页面就自动恢复侧栏。
+ * 单页模块智能隐身（ADR 0078）：只有工作台是「单页模块」，隐藏 216px 二级栏让
+ * Bento 拿到最大横向画布。
+ *
+ * 不能按「叶子数量 ≤ 1」判定：这会两头出错——工作台模块的叶子其实有两项
+ * （工作台 + 全部公告），永远不隐身；而某些模块只是当前用户恰好只被授了一页
+ * （如系统监控只有「在线用户」），侧栏被隐藏反而让人看不出还有别的页。
+ * 判定按模块身份，与授权多少无关。
  */
-const hideSidebar = computed(() => {
-  const module = activeModuleView.value
-  if (!module) return false
-  return module.groups.length === 0 && module.items.length <= 1
-})
+const hideSidebar = computed(() => shell.activeModule === 'workbench')
 const showDesktopHint = computed(() => narrow.value && shell.activeModule === 'system')
 const currentTitle = computed(() =>
   typeof route.meta.title === 'string' ? route.meta.title : route.path,

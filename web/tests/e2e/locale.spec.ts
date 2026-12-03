@@ -40,23 +40,29 @@ test('顶栏切到 English 后外壳与登录页显示英文', async ({ page }, 
   await mockApi(page)
   await page.goto('/work/pending')
 
-  await expect(page.locator('.rail-nav-item').first()).toHaveText('工作台')
+  const narrow = testInfo.project.name.startsWith('mobile')
+  // 窄屏主轨隐藏，一级模块在抽屉左列（ADR 0078 §1）；这里只断言桌面主轨。
+  if (!narrow) {
+    await expect(page.locator('.rail-nav-item').first()).toHaveText('工作台')
+  }
   await expect(page.locator('.shell-breadcrumb')).toContainText('首页')
 
   await page.locator('.locale-btn').click()
   await page.locator('.el-dropdown-menu__item', { hasText: 'English' }).click()
 
-  await expect(page.locator('.rail-nav-item')).toHaveText([
-    'Workbench',
-    'Work',
-    'Business',
-    'System',
-    'Monitor',
-    'Tools',
-  ])
+  if (!narrow) {
+    await expect(page.locator('.rail-nav-item')).toHaveText([
+      'Workbench',
+      'Work',
+      'Business',
+      'System',
+      'Monitor',
+      'Tools',
+    ])
+  }
   await expect(page.locator('.shell-breadcrumb')).toContainText('Home')
   // ADR 0078：固定多标签条已取消，改为 ⌘K 命令面板；移动档只断言面包屑与用户菜单。
-  if (!testInfo.project.name.startsWith('mobile')) {
+  if (!narrow) {
     await expect(page.locator('.command-trigger')).toContainText('Search or run a command')
   }
   await expect(page.locator('.user-trigger')).toHaveAttribute('aria-label', 'User menu')

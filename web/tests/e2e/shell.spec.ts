@@ -133,11 +133,12 @@ test('窄屏隐藏标签条，侧栏改抽屉，配置页提示建议桌面', as
   await page.locator('.app-sidebar').getByRole('link', { name: '待处理', exact: true }).click()
   await expect(page.locator('.app-sidebar')).not.toHaveClass(/open/)
 
-  await topModule(page, '系统管理').click()
+  // ADR 0078 §1：窄屏主轨隐藏，一级模块在抽屉左列（.side-rail-item）。
+  await page.locator('.menu-toggle').click()
+  await page.locator('.side-rail-item[title="系统管理"]').click()
   await expect(page).toHaveURL(/\/system\/sysUser$/)
   await expect(page.locator('.desktop-hint')).toHaveText('建议桌面')
 
-  await page.locator('.menu-toggle').click()
   await page.locator('.app-sidebar').getByRole('link', { name: '操作日志', exact: true }).click()
   await expect(page).toHaveURL(/\/system\/log\/operLog$/)
   await expect(page.locator('.app-sidebar')).not.toHaveClass(/open/)
@@ -253,6 +254,18 @@ test('没有配置授予时系统管理置灰，仍是五项之一', async ({ pa
 
   await page.goto('/work/pending')
   await expect(page.getByRole('heading', { name: '待处理', exact: true })).toBeVisible()
+
+  const narrow = (page.viewportSize()?.width || 0) < 900
+  if (narrow) {
+    // 窄屏：一级模块在抽屉左列，先开抽屉再断言置灰。
+    await page.locator('.menu-toggle').click()
+    const railItems = page.locator('.side-rail-item')
+    await expect(railItems).toHaveCount(6)
+    await expect(page.locator('.side-rail-item[title="系统管理"]')).toBeDisabled()
+    await expect(page.locator('.side-rail-item[title="系统监控"]')).toBeDisabled()
+    await expect(page.locator('.side-rail-item[title="系统工具"]')).toBeDisabled()
+    return
+  }
 
   await expect(page.locator('.rail-nav-item')).toHaveText([
     '工作台',

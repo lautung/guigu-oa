@@ -219,9 +219,9 @@ describe('AppShell', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.path).toBe('/monitor/online')
-    // 系统监控只授一页 = 单页模块，二级栏按 ADR 0078 自动隐身；
-    // 页面仍要进最近访问栈，供 ⌘K 面板与回到模块时使用。
-    expect(wrapper.find('.app-sidebar').exists()).toBe(false)
+    // 隐身只针对工作台（ADR 0078 的单页模块）。系统监控虽然当前只授一页，
+    // 侧栏仍要显示——否则用户看不出这个模块还有别的页。
+    expect(wrapper.find('.app-sidebar').text()).toContain('在线用户')
     expect(useShellStore().recentViews[0]).toEqual({
       path: '/monitor/online',
       title: '在线用户',
