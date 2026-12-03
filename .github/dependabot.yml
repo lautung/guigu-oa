@@ -102,14 +102,28 @@ updates:
         applies-to: "version-updates"
         patterns: ["*"]
     ignore:
-      # #327：构建/运行镜像的主版本必须跟 pom 与 workflow 的 JDK 21 LTS 对齐。
-      # Dependabot 把 JDK 27 / JDK 24 当普通镜像升级开出来，而 CI 不构建 Dockerfile，
-      # 假绿合并后就是「CI 测 21、容器编 27、生产跑已 EOL 的 24」。Maven 镜像的 tag
-      # 里也带 JDK 主版本，所以整组按 major 忽略；要换 JDK 由人成组发起。
+      # #327 / #335：构建镜像的 JDK 必须跟 pom 与 workflow 的 JDK 21 LTS 对齐。
+      #
+      # update-types: semver-major 在这里抓不到：Docker 生态按 tag 匹配，而
+      # `maven:3.9.9-eclipse-temurin-21 → 3.10.0-eclipse-temurin-27` 只被看成
+      # Maven 的 3.9.9 → 3.10.0（minor），JDK 段的 21 → 27 不参与判定。#335 就是
+      # 这么开出来的，把 JDK 一起带到了 27。
+      #
+      # 改用 versions（黑名单，匹配 tag 字符串）挡住所有非 JDK 21 的 tag：
+      # 3.9.x / 3.10.x 的 temurin-27、temurin-25、temurin-17 都不再开 PR。
+      # Maven 自身的补丁升级（如 3.9.10-eclipse-temurin-21）不在这份黑名单里，
+      # 仍会自动开 PR；只有当它同时换 JDK 主版本时才被挡住——那正是我们要人工决策的。
       - dependency-name: "maven"
-        update-types: ["version-update:semver-major"]
+        versions:
+          - "3.*-eclipse-temurin-27"
+          - "3.*-eclipse-temurin-25"
+          - "3.*-eclipse-temurin-17"
+      # 运行镜像同理。eclipse-temurin:24-jre 已 EOL（#327），25 / 27 非 LTS。
       - dependency-name: "eclipse-temurin"
-        update-types: ["version-update:semver-major"]
+        versions:
+          - "24-jre"
+          - "25-jre"
+          - "27-jre"
 
   # 容器镜像：前端 Dockerfile（node / nginx）
   - package-ecosystem: "docker"
@@ -126,10 +140,16 @@ updates:
         applies-to: "version-updates"
         patterns: ["*"]
     ignore:
-      # #326：node 主版本必须跟 web/package.json 的 engines.node 与各 workflow 的
+      # #326：node 镜像必须跟 web/package.json 的 engines.node 与各 workflow 的
       # node-version 对齐（check:test-tooling 校验三处一致）。没有 engine-strict 时
       # npm 只发 EBADENGINE 警告，跨主版本不会让任何门禁变红，而 ci.yml 也不构建
-      # Dockerfile——#326 把镜像跳到 node:26 时 CI 照样全绿。日常只跟随 Node 22 LTS
-      # 补丁（engines 写 ^22.23.5），换大版本由人成组发起。
+      # Dockerfile——#326 把镜像跳到 node:26 时 CI 照样全绿。
+      #
+      # 与后端 docker 段同一纪律：versions 是黑名单，按 tag 字符串挡住非 LTS 的
+      # alpine tag（24.x / 26.x）。Node 22 LTS 的补丁 tag（22.24-alpine 等）
+      # 不在这份黑名单里，仍会自动开 PR——但升级时必须同步 engines.node 与四个
+      # workflow 的 node-version，否则 check:test-tooling 会红。
       - dependency-name: "node"
-        update-types: ["version-update:semver-major"]
+        versions:
+          - "24.*-alpine"
+          - "26.*-alpine"
