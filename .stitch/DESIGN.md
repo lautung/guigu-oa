@@ -1,5 +1,7 @@
 # 灵枢办公 (Lingshu OA) Design System
 
+> _Contradicts [ADR 0051](../docs/adr/0051-产品形态改为桌面优先泛OA后台且撤销统一客户端约束.md) §2（「顶部一级 + 左侧二级 + 多标签栏」），按 Stitch Project `5722090981358363579` 与本轮双轨外壳设计（待合并的 ADR 0078 草案）改用「左侧 60px App Rail + 216px 上下文二级栏 + 48px 极简指令顶栏 + `⌘K` 命令面板」。_
+
 ## Brand & Aesthetic
 Crisp Slate & Indigo enterprise collaboration aesthetic: clean `#F8FAFC` canvas, crisp `1px solid #E2E8F0` hairline borders instead of heavy drop shadows, deep slate `#0F172A` 60px primary App Rail paired with a `#FFFFFF` 216px contextual submenu panel, and refined `#4F46E5` Cobalt-Indigo primary accent.
 

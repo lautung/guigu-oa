@@ -10,7 +10,7 @@
     { "id": "6de4e142c6f844b4960696ddd1f18bf9", "title": "灵枢办公 - 登录 (/login)", "routes": ["/login"], "deviceType": "DESKTOP", "themeMode": "LIGHT", "status": "existing" },
     { "id": "215d05d173f044e184a02c488e308864", "title": "灵枢办公 - 注册 (/register)", "routes": ["/register"], "deviceType": "DESKTOP", "themeMode": "LIGHT", "status": "generated" },
     { "id": "239b3f7fc0894aa4b881f441de0ee19b", "title": "灵枢办公 - 注册未开放 (/register)", "routes": ["/register"], "deviceType": "DESKTOP", "themeMode": "LIGHT", "status": "generated" },
-    { "id": "cb64e1975b754c7f8dc82a2bcfcbf80f", "title": "灵枢办公 - 会话锁定 (LockScreen)", "routes": ["LockScreen"], "deviceType": "DESKTOP", "themeMode": "DARK", "status": "generated" },
+    { "id": "cb64e1975b754c7f8dc82a2bcfcbf80f", "title": "灵枢办公 - 锁屏遮罩 (LockScreen)", "routes": [], "surface": "锁屏", "deviceType": "DESKTOP", "themeMode": "DARK", "status": "generated" },
     { "id": "e28833408609476486fde3829ab42003", "title": "灵枢办公 - 个人中心 (/profile)", "routes": ["/profile"], "deviceType": "DESKTOP", "themeMode": "LIGHT", "status": "generated" },
     { "id": "13ae8f1e444c4a1fa23a99c629095f72", "title": "灵枢办公 - 全部公告 (/notice)", "routes": ["/notice"], "deviceType": "DESKTOP", "themeMode": "LIGHT", "status": "generated" },
     { "id": "8dad09010dba449b930abbebd14b07c4", "title": "灵枢办公 - 公告详情 (/notice/:id)", "routes": ["/notice/:id"], "deviceType": "DESKTOP", "themeMode": "LIGHT", "status": "generated" },
