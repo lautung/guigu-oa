@@ -3,6 +3,7 @@ package com.lautung.lingshu.oa.auth;
 import com.jayway.jsonpath.JsonPath;
 import com.lautung.lingshu.oa.auth.profile.ProfileAvatarStore;
 import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.security.password.PasswordCodec;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,7 +17,6 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -69,7 +69,7 @@ class ProfileContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private PasswordEncoder passwordEncoder;
+    private PasswordCodec passwordCodec;
 
     @Autowired
     private JwtHelper jwtHelper;
@@ -208,7 +208,7 @@ class ProfileContractTest {
                 .andExpect(jsonPath("$.code").value(200));
 
         assertEquals(1L, tokenVersion(ALICE_ID), "改密必须推进令牌版本");
-        assertTrue(passwordEncoder.matches(NEW_PASSWORD, passwordHash(ALICE_ID)));
+        assertTrue(passwordCodec.matches(NEW_PASSWORD, passwordHash(ALICE_ID)));
 
         // 改密前签发的 access/refresh 都立即 208；旧口令不能登录。
         mockMvc.perform(get("/admin/system/index/info").header("token", oldAccess))
@@ -427,7 +427,7 @@ class ProfileContractTest {
     private void insertUser(long id, String username, String name, String phone) {
         jdbcTemplate.update("INSERT INTO sys_user (id, username, password, name, phone, status, is_deleted) "
                         + "VALUES (?, ?, ?, ?, ?, 1, 0)",
-                id, username, passwordEncoder.encode(OLD_PASSWORD), name, phone);
+                id, username, passwordCodec.encode(OLD_PASSWORD), name, phone);
     }
 
     private Map<String, Object> userRow(long id) {
