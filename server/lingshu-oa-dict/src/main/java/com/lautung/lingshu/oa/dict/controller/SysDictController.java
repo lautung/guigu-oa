@@ -10,6 +10,7 @@ import com.lautung.lingshu.oa.framework.operlog.OperLog;
 import com.lautung.lingshu.oa.framework.page.PageWindow;
 import com.lautung.lingshu.oa.model.system.SysDictData;
 import com.lautung.lingshu.oa.model.system.SysDictType;
+import com.lautung.lingshu.oa.security.authz.BackofficeCheck;
 import com.lautung.lingshu.oa.vo.system.SysDictDataQueryVo;
 import com.lautung.lingshu.oa.vo.system.SysDictDataSaveRequest;
 import com.lautung.lingshu.oa.vo.system.SysDictDataUpdateRequest;
@@ -20,7 +21,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -46,7 +46,7 @@ public class SysDictController {
     @Autowired
     private SysDictService sysDictService;
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/dict')")
+    @BackofficeCheck("/system/dict")
     @Operation(summary = "字典类型分页查询")
     @GetMapping("type/{page}/{limit}")
     public Result pageQueryType(@PathVariable Long page,
@@ -68,7 +68,7 @@ public class SysDictController {
         return Result.ok(pageModel);
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/dict','system:dict:add')")
+    @BackofficeCheck(value = "/system/dict", permission = "system:dict:add")
     @Operation(summary = "新增字典类型")
     @OperLog(title = "字典·新增类型", businessType = BusinessType.CREATE)
     @PostMapping("type/save")
@@ -77,7 +77,7 @@ public class SysDictController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/dict','system:dict:edit')")
+    @BackofficeCheck(value = "/system/dict", permission = "system:dict:edit")
     @Operation(summary = "修改字典类型")
     @OperLog(title = "字典·修改类型", businessType = BusinessType.UPDATE)
     @PutMapping("type/update")
@@ -86,7 +86,7 @@ public class SysDictController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/dict','system:dict:remove')")
+    @BackofficeCheck(value = "/system/dict", permission = "system:dict:remove")
     @Operation(summary = "删除字典类型")
     @OperLog(title = "字典·删除类型", businessType = BusinessType.DELETE)
     @DeleteMapping("type/remove/{id}")
@@ -95,7 +95,7 @@ public class SysDictController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/dict')")
+    @BackofficeCheck("/system/dict")
     @Operation(summary = "字典数据分页查询")
     @GetMapping("data/{page}/{limit}")
     public Result pageQueryData(@PathVariable Long page,
@@ -119,7 +119,7 @@ public class SysDictController {
         return Result.ok(pageModel);
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/dict','system:dict:add')")
+    @BackofficeCheck(value = "/system/dict", permission = "system:dict:add")
     @Operation(summary = "新增字典数据")
     @OperLog(title = "字典·新增数据", businessType = BusinessType.CREATE)
     @PostMapping("data/save")
@@ -128,7 +128,7 @@ public class SysDictController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/dict','system:dict:edit')")
+    @BackofficeCheck(value = "/system/dict", permission = "system:dict:edit")
     @Operation(summary = "修改字典数据")
     @OperLog(title = "字典·修改数据", businessType = BusinessType.UPDATE)
     @PutMapping("data/update")
@@ -137,7 +137,7 @@ public class SysDictController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/dict','system:dict:remove')")
+    @BackofficeCheck(value = "/system/dict", permission = "system:dict:remove")
     @Operation(summary = "删除字典数据")
     @OperLog(title = "字典·删除数据", businessType = BusinessType.DELETE)
     @DeleteMapping("data/remove/{id}")
@@ -146,7 +146,7 @@ public class SysDictController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/dict','system:dict:edit')")
+    @BackofficeCheck(value = "/system/dict", permission = "system:dict:edit")
     @Operation(summary = "手动刷新字典缓存")
     @OperLog(title = "字典·刷新缓存", businessType = BusinessType.CLEAR)
     @PostMapping("refresh")

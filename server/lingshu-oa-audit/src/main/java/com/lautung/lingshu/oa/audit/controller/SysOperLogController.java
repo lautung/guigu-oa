@@ -8,13 +8,13 @@ import com.lautung.lingshu.oa.framework.operlog.BusinessType;
 import com.lautung.lingshu.oa.framework.operlog.OperLog;
 import com.lautung.lingshu.oa.framework.page.PageWindow;
 import com.lautung.lingshu.oa.model.system.DataScope;
+import com.lautung.lingshu.oa.security.authz.BackofficeCheck;
 import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
 import com.lautung.lingshu.oa.security.datascope.DataScopeProvider;
 import com.lautung.lingshu.oa.vo.system.SysOperLogQueryVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -43,7 +43,7 @@ public class SysOperLogController {
     @Autowired
     private DataScopeProvider dataScopeProvider;
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/log/operLog')")
+    @BackofficeCheck("/system/log/operLog")
     @Operation(summary = "操作日志分页查询")
     @GetMapping("{page}/{limit}")
     public Result index(@PathVariable Long page,
@@ -54,7 +54,7 @@ public class SysOperLogController {
         return Result.ok(service.page(pageParam, queryVo, scope));
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/log/operLog')")
+    @BackofficeCheck("/system/log/operLog")
     @Operation(summary = "操作日志详情")
     @GetMapping("get/{id}")
     public Result get(@PathVariable Long id) {
@@ -62,7 +62,7 @@ public class SysOperLogController {
         return Result.ok(service.get(id, scope));
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/log/operLog','system:operLog:remove')")
+    @BackofficeCheck(value = "/system/log/operLog", permission = "system:operLog:remove")
     @Operation(summary = "删除操作日志")
     @OperLog(title = "操作日志·删除", businessType = BusinessType.DELETE)
     @DeleteMapping("remove")
@@ -71,7 +71,7 @@ public class SysOperLogController {
         return removed ? Result.ok() : Result.fail();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/log/operLog','system:operLog:clean')")
+    @BackofficeCheck(value = "/system/log/operLog", permission = "system:operLog:clean")
     @Operation(summary = "清空操作日志")
     @OperLog(title = "操作日志·清空", businessType = BusinessType.CLEAR)
     @DeleteMapping("clean")
