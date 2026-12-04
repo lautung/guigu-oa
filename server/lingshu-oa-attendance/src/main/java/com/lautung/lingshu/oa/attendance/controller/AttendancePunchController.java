@@ -5,6 +5,7 @@ import com.lautung.lingshu.oa.attendance.service.AttendancePunchService;
 import com.lautung.lingshu.oa.common.result.Result;
 import com.lautung.lingshu.oa.framework.page.PageWindow;
 import com.lautung.lingshu.oa.model.system.DataScope;
+import com.lautung.lingshu.oa.security.authz.BackofficeCheck;
 import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
 import com.lautung.lingshu.oa.security.datascope.DataScopeProvider;
 import com.lautung.lingshu.oa.vo.attendance.AttendancePunchQueryVo;
@@ -12,7 +13,6 @@ import com.lautung.lingshu.oa.vo.attendance.AttendancePunchVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -34,7 +34,7 @@ public class AttendancePunchController {
     @Autowired
     private DataScopeProvider dataScopeProvider;
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/record')")
+    @BackofficeCheck("/business/attendance/record")
     @Operation(summary = "打卡记录分页查询（join 姓名/部门，按数据范围）")
     @GetMapping("{page}/{limit}")
     public Result pageQuery(@PathVariable Long page,

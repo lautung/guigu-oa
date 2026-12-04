@@ -5,6 +5,7 @@ import com.lautung.lingshu.oa.attendance.service.AttendanceStatService;
 import com.lautung.lingshu.oa.common.result.Result;
 import com.lautung.lingshu.oa.framework.page.PageWindow;
 import com.lautung.lingshu.oa.model.system.DataScope;
+import com.lautung.lingshu.oa.security.authz.BackofficeCheck;
 import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
 import com.lautung.lingshu.oa.security.datascope.DataScopeProvider;
 import com.lautung.lingshu.oa.vo.attendance.AttendanceMonthVo;
@@ -12,7 +13,6 @@ import com.lautung.lingshu.oa.vo.attendance.AttendanceStatVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -36,7 +36,7 @@ public class AttendanceStatController {
     @Autowired
     private DataScopeProvider dataScopeProvider;
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/stat')")
+    @BackofficeCheck("/business/attendance/stat")
     @Operation(summary = "月度统计分页查询（按人汇总，数据范围五档）")
     @GetMapping("{page}/{limit}")
     public Result pageQuery(@PathVariable Long page,
@@ -47,7 +47,7 @@ public class AttendanceStatController {
         return Result.ok(attendanceStatService.page(pageParam, month, scope));
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/stat')")
+    @BackofficeCheck("/business/attendance/stat")
     @Operation(summary = "点人下钻当月逐日明细（复用日状态推导，同一数据范围）")
     @GetMapping("daily")
     public Result daily(@RequestParam(required = false) Long userId,

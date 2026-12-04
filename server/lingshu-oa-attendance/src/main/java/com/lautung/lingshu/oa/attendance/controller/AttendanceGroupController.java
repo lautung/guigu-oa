@@ -11,6 +11,7 @@ import com.lautung.lingshu.oa.framework.operlog.BusinessType;
 import com.lautung.lingshu.oa.framework.operlog.OperLog;
 import com.lautung.lingshu.oa.framework.page.PageWindow;
 import com.lautung.lingshu.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.security.authz.BackofficeCheck;
 import com.lautung.lingshu.oa.vo.attendance.AttendanceGroupQueryVo;
 import com.lautung.lingshu.oa.vo.attendance.AttendanceGroupSaveRequest;
 import com.lautung.lingshu.oa.vo.attendance.AttendanceGroupUpdateRequest;
@@ -20,7 +21,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -53,7 +53,7 @@ public class AttendanceGroupController {
     @Autowired
     private AttendanceUserMapper attendanceUserMapper;
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/group')")
+    @BackofficeCheck("/business/attendance/group")
     @Operation(summary = "考勤组分页查询（join 班次名称与成员数）")
     @GetMapping("{page}/{limit}")
     public Result pageQuery(@PathVariable Long page,
@@ -65,14 +65,14 @@ public class AttendanceGroupController {
         return Result.ok(pageModel);
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/group')")
+    @BackofficeCheck("/business/attendance/group")
     @Operation(summary = "考勤组成员列表")
     @GetMapping("{id}/members")
     public Result members(@PathVariable Long id) {
         return Result.ok(attendanceGroupService.findMembers(id));
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/group')")
+    @BackofficeCheck("/business/attendance/group")
     @Operation(summary = "成员候选：启用用户选项")
     @GetMapping("userOptions")
     public Result userOptions() {
@@ -85,7 +85,7 @@ public class AttendanceGroupController {
                 .toList());
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/group','attendance:group:add')")
+    @BackofficeCheck(value = "/business/attendance/group", permission = "attendance:group:add")
     @Operation(summary = "新增考勤组")
     @OperLog(title = "考勤·新增考勤组", businessType = BusinessType.CREATE)
     @PostMapping("save")
@@ -94,7 +94,7 @@ public class AttendanceGroupController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/group','attendance:group:edit')")
+    @BackofficeCheck(value = "/business/attendance/group", permission = "attendance:group:edit")
     @Operation(summary = "修改考勤组（成员显式列表整体替换）")
     @OperLog(title = "考勤·修改考勤组", businessType = BusinessType.UPDATE)
     @PutMapping("update")
@@ -103,7 +103,7 @@ public class AttendanceGroupController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/group','attendance:group:remove')")
+    @BackofficeCheck(value = "/business/attendance/group", permission = "attendance:group:remove")
     @Operation(summary = "删除考勤组（成员关系行硬删）")
     @OperLog(title = "考勤·删除考勤组", businessType = BusinessType.DELETE)
     @DeleteMapping("remove/{id}")

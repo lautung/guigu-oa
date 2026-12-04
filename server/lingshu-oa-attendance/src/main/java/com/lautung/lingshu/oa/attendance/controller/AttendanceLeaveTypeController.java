@@ -9,6 +9,7 @@ import com.lautung.lingshu.oa.framework.operlog.BusinessType;
 import com.lautung.lingshu.oa.framework.operlog.OperLog;
 import com.lautung.lingshu.oa.framework.page.PageWindow;
 import com.lautung.lingshu.oa.model.attendance.AttendanceLeaveType;
+import com.lautung.lingshu.oa.security.authz.BackofficeCheck;
 import com.lautung.lingshu.oa.vo.attendance.AttendanceLeaveTypeQueryVo;
 import com.lautung.lingshu.oa.vo.attendance.AttendanceLeaveTypeSaveRequest;
 import com.lautung.lingshu.oa.vo.attendance.AttendanceLeaveTypeUpdateRequest;
@@ -16,7 +17,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -45,7 +45,7 @@ public class AttendanceLeaveTypeController {
     @Autowired
     private AttendanceLeaveTypeService attendanceLeaveTypeService;
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/leave')")
+    @BackofficeCheck("/business/attendance/leave")
     @Operation(summary = "假期类型分页查询")
     @GetMapping("{page}/{limit}")
     public Result pageQuery(@PathVariable Long page,
@@ -64,7 +64,7 @@ public class AttendanceLeaveTypeController {
         return Result.ok(pageModel);
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/leave')")
+    @BackofficeCheck("/business/attendance/leave")
     @Operation(summary = "假期类型选项（发放/筛选下拉；停用类型也返回）")
     @GetMapping("options")
     public Result options() {
@@ -75,7 +75,7 @@ public class AttendanceLeaveTypeController {
         return Result.ok(options);
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/leave','attendance:type:add')")
+    @BackofficeCheck(value = "/business/attendance/leave", permission = "attendance:type:add")
     @Operation(summary = "新增假期类型")
     @OperLog(title = "考勤·新增假期类型", businessType = BusinessType.CREATE)
     @PostMapping("save")
@@ -84,7 +84,7 @@ public class AttendanceLeaveTypeController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/leave','attendance:type:edit')")
+    @BackofficeCheck(value = "/business/attendance/leave", permission = "attendance:type:edit")
     @Operation(summary = "修改假期类型（完整表单覆盖，含启停用）")
     @OperLog(title = "考勤·修改假期类型", businessType = BusinessType.UPDATE)
     @PutMapping("update")
@@ -93,7 +93,7 @@ public class AttendanceLeaveTypeController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/leave','attendance:type:remove')")
+    @BackofficeCheck(value = "/business/attendance/leave", permission = "attendance:type:remove")
     @Operation(summary = "删除假期类型（有引用历史时只能停用）")
     @OperLog(title = "考勤·删除假期类型", businessType = BusinessType.DELETE)
     @DeleteMapping("remove/{id}")
