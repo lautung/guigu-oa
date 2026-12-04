@@ -10,6 +10,7 @@ import com.lautung.lingshu.oa.common.result.Result;
 import com.lautung.lingshu.oa.framework.operlog.BusinessType;
 import com.lautung.lingshu.oa.framework.operlog.OperLog;
 import com.lautung.lingshu.oa.security.address.TrustedProxyClientAddressResolver;
+import com.lautung.lingshu.oa.security.authz.BackofficeAuthorizeAspect;
 import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.Signature;
@@ -175,13 +176,15 @@ class OperLogAspectTest {
     }
 
     /**
-     * 顺序即语义：{@code @PreAuthorize} 的 205 在 order 200 处拒绝，切面必须更靠内（值更大），
-     * 否则被拒绝的调用也会留下审计行。合同测试另有一条真实 205 请求零行的用例。
+     * 顺序即语义：{@code @PreAuthorize} 与 {@code @BackofficeCheck} 的 205 都在 order 200 处拒绝，
+     * 切面必须更靠内（值更大），否则被拒绝的调用也会留下审计行。合同测试另有一条真实 205 请求零行的用例。
      */
     @Test
     void runsInsideMethodSecurity() {
         assertTrue(OperLogAspect.ORDER > AuthorizationInterceptorsOrder.PRE_AUTHORIZE.getOrder(),
                 "aspect order must be larger (inner) than PRE_AUTHORIZE");
+        assertTrue(OperLogAspect.ORDER > BackofficeAuthorizeAspect.ORDER,
+                "aspect order must be larger (inner) than BackofficeAuthorizeAspect");
         assertEquals(OperLogAspect.ORDER, OperLogAspect.class.getAnnotation(Order.class).value());
     }
 

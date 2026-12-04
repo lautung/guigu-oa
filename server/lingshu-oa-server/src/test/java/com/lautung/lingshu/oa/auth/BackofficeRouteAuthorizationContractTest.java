@@ -30,6 +30,7 @@ import com.lautung.lingshu.oa.process.controller.OaProcessController;
 import com.lautung.lingshu.oa.process.controller.OaProcessTemplateController;
 import com.lautung.lingshu.oa.process.controller.OaProcessTypeController;
 import com.lautung.lingshu.oa.process.controller.api.ProcessController;
+import com.lautung.lingshu.oa.security.authz.BackofficeCheck;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,13 +45,16 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.util.StringUtils;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -81,7 +85,7 @@ class BackofficeRouteAuthorizationContractTest {
 
     private static final Pattern GATE = Pattern.compile(
             "@backofficeGate\\.isAllowed\\('([^']+)'(?:,'([^']+)')?\\)");
-    private static final Map<String, String> EXPECTED_GATES = new LinkedHashMap<>();
+    private static final Map<String, Gate> EXPECTED_GATES = new LinkedHashMap<>();
     /**
      * 只读但会一次带走大量行的数据动作：仍是 GET、仍不写服务端状态，但额外要求按钮点。
      * 普通 GET 仍只判页面（ADR 0052/0056），这里每加一个都必须有票面理由。
@@ -281,7 +285,7 @@ class BackofficeRouteAuthorizationContractTest {
 
     @Test
     void everyBackofficeRouteCarriesTheGateForItsMenu() {
-        Map<String, String> actual = new LinkedHashMap<>();
+        Map<String, Gate> actual = new LinkedHashMap<>();
         for (HandlerMethod handler : handlerMapping.getHandlerMethods().values()) {
             if (!BACKOFFICE_CONTROLLERS.contains(handler.getBeanType())) {
                 continue;
@@ -289,10 +293,9 @@ class BackofficeRouteAuthorizationContractTest {
             String key = keyOf(handler);
             assertTrue(EXPECTED_GATES.containsKey(key),
                     "new backoffice route must be added to the contract: " + key);
-            PreAuthorize gate = AnnotatedElementUtils.findMergedAnnotation(
-                    handler.getMethod(), PreAuthorize.class);
-            assertNotNull(gate, "missing backoffice gate on " + key);
-            actual.put(key, gate.value());
+            Gate gate = gateOf(handler);
+            assertNotNull(gate, "missing or invalid backoffice gate on " + key);
+            actual.put(key, gate);
         }
 
         assertEquals(EXPECTED_GATES, actual);
@@ -383,15 +386,36 @@ class BackofficeRouteAuthorizationContractTest {
             if (handler.getBeanType().equals(IndexController.class)) {
                 sawRecognitionController = true;
             }
-            PreAuthorize gate = AnnotatedElementUtils.findMergedAnnotation(
+            PreAuthorize preAuthorize = AnnotatedElementUtils.findMergedAnnotation(
                     handler.getMethod(), PreAuthorize.class);
-            if (gate != null && gate.value().contains("backofficeGate")) {
+            BackofficeCheck backofficeCheck = AnnotatedElementUtils.findMergedAnnotation(
+                    handler.getMethod(), BackofficeCheck.class);
+            if ((preAuthorize != null && preAuthorize.value().contains("backofficeGate"))
+                    || backofficeCheck != null) {
                 assertTrue(EXPECTED_GATES.containsKey(keyOf(handler)),
                         "unexpected backoffice gate on " + keyOf(handler));
             }
         }
         assertTrue(sawWorkController);
         assertTrue(sawRecognitionController);
+    }
+
+    @Test
+    void gateScannerRecognizesBothBackofficeCheckAndPreAuthorizeAnnotations() throws NoSuchMethodException {
+        assertEquals(new Gate("/system/sysUser", List.of()),
+                gateOf(GateAnnotationSamples.class.getDeclaredMethod("checkPageOnly")));
+        assertEquals(new Gate("/system/sysUser", List.of("system:user:add")),
+                gateOf(GateAnnotationSamples.class.getDeclaredMethod("checkWithPermission")));
+        assertEquals(new Gate("/system/notice", List.of("system:notice:add", "system:notice:edit")),
+                gateOf(GateAnnotationSamples.class.getDeclaredMethod("checkWithAnyPermissions")));
+        assertEquals(new Gate("/system/notice", List.of("system:notice:add", "system:notice:edit")),
+                gateOf(GateAnnotationSamples.class.getDeclaredMethod("preAuthorizeEither")));
+        assertEquals(new Gate("/system/sysUser", List.of("system:user:add")),
+                gateOf(GateAnnotationSamples.class.getDeclaredMethod("matchingDualAnnotations")));
+        assertEquals(null,
+                gateOf(GateAnnotationSamples.class.getDeclaredMethod("mismatchedDualAnnotations")));
+        assertEquals(null,
+                gateOf(GateAnnotationSamples.class.getDeclaredMethod("blankBackofficeCheck")));
     }
 
     @Test
@@ -674,11 +698,31 @@ class BackofficeRouteAuthorizationContractTest {
     }
 
     private static Gate gateOf(HandlerMethod handler) {
-        PreAuthorize gate = AnnotatedElementUtils.findMergedAnnotation(
-                handler.getMethod(), PreAuthorize.class);
-        if (gate == null) {
+        return gateOf(handler.getMethod());
+    }
+
+    static Gate gateOf(Method method) {
+        BackofficeCheck check = AnnotatedElementUtils.findMergedAnnotation(method, BackofficeCheck.class);
+        PreAuthorize preAuthorize = AnnotatedElementUtils.findMergedAnnotation(method, PreAuthorize.class);
+        Gate checkGate = check == null ? null : parseBackofficeCheck(check);
+        Gate preGate = preAuthorize == null ? null : parsePreAuthorize(preAuthorize);
+        if (check != null && preAuthorize != null) {
+            return checkGate != null && checkGate.equals(preGate) ? checkGate : null;
+        }
+        return check != null ? checkGate : preGate;
+    }
+
+    private static Gate parseBackofficeCheck(BackofficeCheck check) {
+        if (!StringUtils.hasText(check.value())) {
             return null;
         }
+        List<String> permissions = Arrays.stream(check.permission())
+                .filter(StringUtils::hasText)
+                .toList();
+        return new Gate(check.value(), permissions);
+    }
+
+    private static Gate parsePreAuthorize(PreAuthorize gate) {
         // 一个端点可以接受「add 或 edit」两个按钮点（上传端点），仍必须服务同一个页面。
         String page = null;
         List<String> permissions = new ArrayList<>();
@@ -704,25 +748,57 @@ class BackofficeRouteAuthorizationContractTest {
     }
 
     private static void expect(Class<?> controller, String page, String permission, String... methods) {
+        Gate gate = permission == null
+                ? new Gate(page, List.of())
+                : new Gate(page, List.of(permission));
         for (String method : methods) {
-            EXPECTED_GATES.put(
-                    controller.getSimpleName() + "#" + method,
-                    permission == null
-                            ? "@backofficeGate.isAllowed('" + page + "')"
-                            : "@backofficeGate.isAllowed('" + page + "','" + permission + "')");
+            EXPECTED_GATES.put(controller.getSimpleName() + "#" + method, gate);
         }
     }
 
     /** 同一页面上的两个等价按钮点：端点接受任一即可。 */
     private static void expectEither(Class<?> controller, String page,
                                      String first, String second, String... methods) {
-        String gate = "@backofficeGate.isAllowed('" + page + "','" + first + "') or "
-                + "@backofficeGate.isAllowed('" + page + "','" + second + "')";
+        Gate gate = new Gate(page, List.of(first, second));
         for (String method : methods) {
             EXPECTED_GATES.put(controller.getSimpleName() + "#" + method, gate);
         }
     }
 
-    private record Gate(String page, List<String> permissions) {
+    record Gate(String page, List<String> permissions) {
+    }
+
+    static class GateAnnotationSamples {
+
+        @BackofficeCheck("/system/sysUser")
+        void checkPageOnly() {
+        }
+
+        @BackofficeCheck(value = "/system/sysUser", permission = "system:user:add")
+        void checkWithPermission() {
+        }
+
+        @BackofficeCheck(value = "/system/notice", permission = {"system:notice:add", "system:notice:edit"})
+        void checkWithAnyPermissions() {
+        }
+
+        @PreAuthorize("@backofficeGate.isAllowed('/system/notice','system:notice:add') "
+                + "or @backofficeGate.isAllowed('/system/notice','system:notice:edit')")
+        void preAuthorizeEither() {
+        }
+
+        @BackofficeCheck(value = "/system/sysUser", permission = "system:user:add")
+        @PreAuthorize("@backofficeGate.isAllowed('/system/sysUser','system:user:add')")
+        void matchingDualAnnotations() {
+        }
+
+        @BackofficeCheck(value = "/system/sysUser", permission = "system:user:edit")
+        @PreAuthorize("@backofficeGate.isAllowed('/system/sysUser','system:user:add')")
+        void mismatchedDualAnnotations() {
+        }
+
+        @BackofficeCheck(" ")
+        void blankBackofficeCheck() {
+        }
     }
 }
