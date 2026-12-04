@@ -1,0 +1,83 @@
+package com.lautung.lingshu.oa.monitor.service;
+
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.lautung.lingshu.oa.model.monitor.OnlineSession;
+import com.lautung.lingshu.oa.model.monitor.SessionTime;
+import com.lautung.lingshu.oa.monitor.mapper.OnlineSessionUser;
+import com.lautung.lingshu.oa.monitor.mapper.OnlineSessionUserMapper;
+import com.lautung.lingshu.oa.security.session.TokenSessionService;
+import com.lautung.lingshu.oa.vo.monitor.OnlineSessionQueryVo;
+import com.lautung.lingshu.oa.vo.monitor.OnlineSessionVo;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+class OnlineSessionServiceTest {
+
+    private final TokenSessionService tokenSessionService = mock(TokenSessionService.class);
+    private final OnlineSessionUserMapper userMapper = mock(OnlineSessionUserMapper.class);
+    private final OnlineSessionService service = new OnlineSessionService(tokenSessionService, userMapper);
+
+    @Test
+    void returnsEmptyPageWithoutQueryingMapperWhenNoOnlineSessionsExist() {
+        when(tokenSessionService.listOnlineSessions()).thenReturn(List.of());
+
+        Page<OnlineSessionVo> page = service.page(1L, 10L, new OnlineSessionQueryVo(), "s1");
+
+        assertEquals(0L, page.getTotal());
+        assertTrue(page.getRecords().isEmpty());
+        verifyNoInteractions(userMapper);
+    }
+
+    @Test
+    void filtersDeletedAndDisabledUsersSortsByLoginTimeDescAndMarksCurrent() {
+        OnlineSession activeOlder = new OnlineSession(
+                "s1", 1L, "admin", "管理员",
+                SessionTime.parse("2026-06-01 08:00:00"), "10.0.0.1", "Chrome", "Windows",
+                SessionTime.parse("2026-06-01 08:05:00"));
+        OnlineSession activeNewer = new OnlineSession(
+                "s2", 2L, "alice", "爱丽丝",
+                SessionTime.parse("2026-06-01 09:00:00"), "10.0.0.2", "Safari", "macOS",
+                SessionTime.parse("2026-06-01 09:05:00"));
+        OnlineSession disabledUser = new OnlineSession(
+                "s3", 3L, "bob", "鲍勃",
+                SessionTime.parse("2026-06-01 10:00:00"), "10.0.0.3", "Chrome", "Linux",
+                SessionTime.parse("2026-06-01 10:05:00"));
+        OnlineSession deletedUser = new OnlineSession(
+                "s4", 4L, "carol", "卡罗尔",
+                SessionTime.parse("2026-06-01 11:00:00"), "10.0.0.4", "Chrome", "Linux",
+                SessionTime.parse("2026-06-01 11:05:00"));
+
+        when(tokenSessionService.listOnlineSessions())
+                .thenReturn(List.of(activeOlder, activeNewer, disabledUser, deletedUser));
+        when(userMapper.findByIds(anyCollection())).thenReturn(List.of(
+                user(1L, 0, 1),
+                user(2L, 0, 1),
+                user(3L, 0, 0),
+                user(4L, 1, 1)));
+
+        Page<OnlineSessionVo> page = service.page(1L, 10L, new OnlineSessionQueryVo(), "s2");
+
+        assertEquals(2L, page.getTotal());
+        assertEquals("s2", page.getRecords().get(0).getSessionId());
+        assertTrue(page.getRecords().get(0).isCurrent());
+        assertEquals("s1", page.getRecords().get(1).getSessionId());
+        assertFalse(page.getRecords().get(1).isCurrent());
+    }
+
+    private static OnlineSessionUser user(Long id, int isDeleted, int status) {
+        OnlineSessionUser user = new OnlineSessionUser();
+        user.setId(id);
+        user.setIsDeleted(isDeleted);
+        user.setStatus(status);
+        return user;
+    }
+}

@@ -153,6 +153,12 @@ public class IndexController {
             return AuthenticationRejections.entity(AuthenticationFailure.ACCOUNT_DISABLED);
         }
 
+        if (tokenSessionService.isDisabled(user.getId())) {
+            loginAudit.record(new LoginEvent(
+                    LoginEventType.FAILURE, username, sourceAddress, userAgent, "账号已封禁"));
+            return AuthenticationRejections.entity(AuthenticationFailure.ACCOUNT_DISABLED);
+        }
+
         if (passwordCodec.upgradeEncoding(user.getPassword())) {
             SysUser upgraded = new SysUser();
             upgraded.setId(user.getId());
@@ -166,8 +172,7 @@ public class IndexController {
                 user.getUsername(),
                 user.getName(),
                 sourceAddress,
-                userAgent,
-                user.tokenVersionOrDefault());
+                userAgent);
         loginAudit.record(new LoginEvent(LoginEventType.SUCCESS, username, sourceAddress, userAgent, null));
 
         Map<String, Object> map = new HashMap<>();
@@ -365,8 +370,7 @@ public class IndexController {
                 refreshToken,
                 user.getId(),
                 user.getUsername(),
-                user.getName(),
-                user.tokenVersionOrDefault());
+                user.getName());
         Map<String, Object> tokenMap = new HashMap<>();
         tokenMap.put("token", refreshed.token());
         // Keep the refresh token's original 7-day expiry instead of extending it on each refresh.

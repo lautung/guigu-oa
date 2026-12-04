@@ -39,10 +39,10 @@ let http
 
 /** 每个白名单前缀一页数据，供前缀切换断言各自的窗口内容。 */
 function pageForPrefix(prefix) {
-  if (prefix === 'login:session:')
-    return { keys: [{ key: 'login:session:s1', ttl: -1 }], nextCursor: 0 }
-  if (prefix === 'token:revoked:')
-    return { keys: [{ key: 'token:revoked:t1', ttl: 3600 }], nextCursor: 0 }
+  if (prefix === 'token:')
+    return { keys: [{ key: 'token:login:token:t1', ttl: -1 }], nextCursor: 0 }
+  if (prefix === 'satoken:')
+    return { keys: [{ key: 'satoken:refresh-pair:r1', ttl: 3600 }], nextCursor: 0 }
   return keysPage
 }
 
@@ -116,17 +116,17 @@ describe('缓存列表页', () => {
     const wrapper = mount(CacheListPage, realOptions(pinia))
     await flushPromises()
 
-    await wrapper.vm.switchPrefix('login:session:')
+    await wrapper.vm.switchPrefix('token:')
     await flushPromises()
 
     expect(keysRequests()).toHaveLength(2)
     expect(keysRequests()[1].params).toEqual({
-      prefix: 'login:session:',
+      prefix: 'token:',
       cursor: 0,
       count: 100,
     })
     expect(wrapper.text()).not.toContain('perm:cache:admin')
-    expect(wrapper.text()).toContain('login:session:s1')
+    expect(wrapper.text()).toContain('token:login:token:t1')
     expect(wrapper.findAll('.el-table__row button').map((node) => node.text())).not.toContain(
       '删除',
     )
@@ -251,26 +251,26 @@ describe('缓存列表页', () => {
     const wrapper = mount(CacheListPage, realOptions(pinia))
     await flushPromises()
 
-    // 切到 login:session: 的窗口被卡住；随后切到 token:revoked: 先返回并生效。
+    // 切到 token: 的窗口被卡住；随后切到 satoken: 先返回并生效。
     let release
     const stuck = new Promise((resolve) => (release = resolve))
     responderOverride = (config, callIndex) => {
       if (callIndex === 2) return stuck
       if (callIndex === 3)
-        return ok({ keys: [{ key: 'token:revoked:t1', ttl: 3600 }], nextCursor: 0 })
+        return ok({ keys: [{ key: 'satoken:refresh-pair:r1', ttl: 3600 }], nextCursor: 0 })
       return ok(keysPage)
     }
-    const late = wrapper.vm.switchPrefix('login:session:')
-    const latest = wrapper.vm.switchPrefix('token:revoked:')
+    const late = wrapper.vm.switchPrefix('token:')
+    const latest = wrapper.vm.switchPrefix('satoken:')
     await late
     await latest
     await flushPromises()
 
-    release(ok({ keys: [{ key: 'login:session:s1', ttl: -1 }], nextCursor: 0 }))
+    release(ok({ keys: [{ key: 'token:login:token:t1', ttl: -1 }], nextCursor: 0 }))
     await flushPromises()
 
-    expect(wrapper.text()).toContain('token:revoked:t1')
-    expect(wrapper.text()).not.toContain('login:session:s1')
-    expect(keysRequests()[2].params.prefix).toBe('token:revoked:')
+    expect(wrapper.text()).toContain('satoken:refresh-pair:r1')
+    expect(wrapper.text()).not.toContain('token:login:token:t1')
+    expect(keysRequests()[2].params.prefix).toBe('satoken:')
   })
 })

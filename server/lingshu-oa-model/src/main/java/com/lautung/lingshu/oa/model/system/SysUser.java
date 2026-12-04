@@ -70,11 +70,6 @@ public class SysUser extends BaseEntity {
 		return tokenVersion == null ? 0L : tokenVersion;
 	}
 
-	/** Whether a token carrying this version still matches the row's credentials. */
-	public boolean acceptsTokenVersion(long tokenVersion) {
-		return tokenVersion == tokenVersionOrDefault();
-	}
-
 	@TableField(exist = false)
 	private List<SysRole> roleList;
 	//岗位

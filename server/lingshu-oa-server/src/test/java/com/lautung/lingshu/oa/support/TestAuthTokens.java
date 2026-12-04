@@ -32,8 +32,8 @@ public class TestAuthTokens {
 
     /** 模拟 Access Token 自然过期（保留 Refresh Token）。 */
     public void expireAccessToken(String accessToken) {
-        SaManager.getSaTokenDao().delete("satoken:login:token:" + accessToken);
-        SaManager.getSaTokenDao().deleteObject("satoken:login:token-session:" + accessToken);
+        SaManager.getSaTokenDao().delete(StpUtil.stpLogic.splicingKeyTokenValue(accessToken));
+        SaManager.getSaTokenDao().deleteObject(StpUtil.stpLogic.splicingKeyTokenSession(accessToken));
     }
 
     /** 生成一个已失效的 Refresh Token，用于测试过期续期拒绝语义。 */
