@@ -1,24 +1,35 @@
 <template>
-  <div class="config-page">
-    <div class="page-header">
-      <h2 class="page-title">菜单授权</h2>
-      <span class="role-name">角色：{{ roleName }}</span>
-    </div>
+  <div class="ls-page ls-page--narrow">
+    <PageHeader
+      title="菜单授权"
+      subtitle="勾选该角色可访问的目录、菜单与按钮权限节点"
+      show-back
+      @back="$router.push(sysRolePath())"
+    >
+      <template #badge>
+        <el-tag v-if="roleName" type="primary" effect="plain" class="role-name"
+          >角色：{{ roleName }}</el-tag
+        >
+        <span v-else class="role-name">角色：{{ roleName }}</span>
+      </template>
+      <template #actions>
+        <div class="actions">
+          <el-button type="primary" :loading="saving" @click="save">保存</el-button>
+        </div>
+      </template>
+    </PageHeader>
 
-    <el-tree
-      ref="tree"
-      :data="menuTree"
-      node-key="id"
-      show-checkbox
-      check-strictly
-      default-expand-all
-      :props="treeProps"
-    />
-
-    <div class="actions">
-      <el-button type="primary" :loading="saving" @click="save">保存</el-button>
-      <el-button @click="$router.push(sysRolePath())">返回</el-button>
-    </div>
+    <DataCard title="权限节点树">
+      <el-tree
+        ref="tree"
+        :data="menuTree"
+        node-key="id"
+        show-checkbox
+        check-strictly
+        default-expand-all
+        :props="treeProps"
+      />
+    </DataCard>
   </div>
 </template>
 
@@ -26,6 +37,8 @@
 import { defineComponent } from 'vue'
 
 import { doAssign, getByIdForAssign } from '@/api/sysMenu'
+import DataCard from '@/components/DataCard.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import {
   assignMenuLabel,
   collectCheckedIds,
@@ -47,6 +60,7 @@ function queryValue(value: string | null | Array<string | null> | undefined): st
 
 export default defineComponent({
   name: 'AssignAuth',
+  components: { DataCard, PageHeader },
   data() {
     return {
       saving: false,
@@ -103,30 +117,13 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-.config-page {
-  background: #fff;
-  border-radius: 8px;
-  padding: 24px;
-}
-
-.page-header {
-  display: flex;
-  align-items: baseline;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 20px;
-  color: #303133;
-}
-
 .role-name {
-  color: #606266;
+  font-size: 13px;
 }
 
 .actions {
-  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 </style>

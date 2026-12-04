@@ -1,81 +1,87 @@
 <template>
-  <div class="config-page">
-    <div class="page-header">
-      <h2 class="page-title">定时任务</h2>
-      <span class="page-hint">任务行由启动登记产生，不提供新增与删除（ADR 0060）</span>
-    </div>
+  <div class="ls-page">
+    <PageHeader title="定时任务" subtitle="任务行由启动登记产生，不提供新增与删除（ADR 0060）" />
 
     <ListLoadError :status="status" :error="error" @retry="refresh" />
 
-    <div class="table-scroll">
-      <el-table
-        v-loading="status === 'loading'"
-        :data="rows"
-        :empty-text="emptyText"
-        row-key="id"
-        stripe
-        border
-      >
-        <el-table-column label="名称" min-width="200">
-          <template #default="scope">
-            <span>{{ scope.row.name }}</span>
-            <el-tag v-if="!scope.row.available" class="broken-tag" type="danger" size="small"
-              >异常</el-tag
-            >
-          </template>
-        </el-table-column>
-        <el-table-column prop="beanName" label="bean" min-width="170" show-overflow-tooltip />
-        <el-table-column label="cron" min-width="140">
-          <template #default="scope">
-            <code class="cron-text">{{ scope.row.cron }}</code>
-          </template>
-        </el-table-column>
-        <el-table-column label="启用" width="90" align="center">
-          <template #default="scope">
-            <el-switch
-              v-hasPermi="permissions.edit"
-              :model-value="scope.row.enabled"
-              :disabled="!scope.row.available"
-              @change="(value) => toggleEnabled(scope.row, value)"
-            />
-          </template>
-        </el-table-column>
-        <el-table-column prop="concurrencyLabel" label="并发" width="80" align="center" />
-        <el-table-column label="最近状态" width="100" align="center">
-          <template #default="scope">
-            <DictTag
-              v-if="scope.row.lastStatusKind"
-              :dict-type="DICT_TYPES.jobStatus"
-              :value="scope.row.lastStatus"
-              :tag-type="scope.row.lastStatusKind"
-            />
-            <span v-else>—</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="lastStartedAtLabel" label="最近执行时间" min-width="160" />
-        <el-table-column label="操作" width="210" align="center" fixed="right">
-          <template #default="scope">
-            <el-button
-              v-hasPermi="permissions.edit"
-              link
-              type="primary"
-              :disabled="!scope.row.available"
-              @click="openEdit(scope.row)"
-              >编辑</el-button
-            >
-            <el-button
-              v-hasPermi="permissions.run"
-              link
-              type="primary"
-              :disabled="!scope.row.available"
-              @click="runOnce(scope.row)"
-              >执行一次</el-button
-            >
-            <el-button link type="primary" @click="openLogs(scope.row)">执行记录</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-    </div>
+    <DataCard no-padding>
+      <div class="table-scroll ls-table-scroll">
+        <el-table
+          v-loading="status === 'loading'"
+          :data="rows"
+          :empty-text="emptyText"
+          row-key="id"
+          stripe
+        >
+          <el-table-column label="名称" min-width="200">
+            <template #default="scope">
+              <span>{{ scope.row.name }}</span>
+              <el-tag v-if="!scope.row.available" class="broken-tag" type="danger" size="small"
+                >异常</el-tag
+              >
+            </template>
+          </el-table-column>
+          <el-table-column prop="beanName" label="bean" min-width="170" show-overflow-tooltip>
+            <template #default="scope">
+              <span class="ls-mono">{{ scope.row.beanName }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="cron" min-width="140">
+            <template #default="scope">
+              <code class="cron-text ls-mono">{{ scope.row.cron }}</code>
+            </template>
+          </el-table-column>
+          <el-table-column label="启用" width="90" align="center">
+            <template #default="scope">
+              <el-switch
+                v-hasPermi="permissions.edit"
+                :model-value="scope.row.enabled"
+                :disabled="!scope.row.available"
+                @change="(value) => toggleEnabled(scope.row, value)"
+              />
+            </template>
+          </el-table-column>
+          <el-table-column prop="concurrencyLabel" label="并发" width="80" align="center" />
+          <el-table-column label="最近状态" width="100" align="center">
+            <template #default="scope">
+              <DictTag
+                v-if="scope.row.lastStatusKind"
+                :dict-type="DICT_TYPES.jobStatus"
+                :value="scope.row.lastStatus"
+                :tag-type="scope.row.lastStatusKind"
+              />
+              <span v-else>—</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="lastStartedAtLabel" label="最近执行时间" min-width="160">
+            <template #default="scope">
+              <span class="ls-tnum">{{ scope.row.lastStartedAtLabel }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="210" align="center" fixed="right">
+            <template #default="scope">
+              <el-button
+                v-hasPermi="permissions.edit"
+                link
+                type="primary"
+                :disabled="!scope.row.available"
+                @click="openEdit(scope.row)"
+                >编辑</el-button
+              >
+              <el-button
+                v-hasPermi="permissions.run"
+                link
+                type="primary"
+                :disabled="!scope.row.available"
+                @click="runOnce(scope.row)"
+                >执行一次</el-button
+              >
+              <el-button link type="primary" @click="openLogs(scope.row)">执行记录</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+    </DataCard>
 
     <el-dialog
       v-model="dialogVisible"
@@ -174,8 +180,10 @@ import {
 } from 'vue'
 
 import { runJob, updateJob } from '@/api/monitor'
+import DataCard from '@/components/DataCard.vue'
 import DictTag from '@/components/DictTag.vue'
 import ListLoadError from '@/components/ListLoadError.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import { DICT_TYPES } from '@/config/dict'
 import {
   CRON_HINTS,
@@ -209,7 +217,7 @@ interface JobRowLike {
 
 export default defineComponent({
   name: 'MonitorJobPage',
-  components: { DictTag, ListLoadError },
+  components: { DataCard, DictTag, ListLoadError, PageHeader },
   setup() {
     const userStore = useUserStore()
     const recognition = userStore.recognition
@@ -394,41 +402,12 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-.config-page {
-  background: #fff;
-  border-radius: 8px;
-  padding: 24px;
-}
-
-.page-header {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 20px;
-  color: #303133;
-}
-
-.page-hint {
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-}
-
 .broken-tag {
   margin-left: 8px;
 }
 
 .cron-text {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-
-.table-scroll {
-  width: 100%;
-  overflow-x: auto;
+  font-family: var(--ls-font-mono);
 }
 
 .save-error {
@@ -436,7 +415,7 @@ export default defineComponent({
 }
 
 .cron-input {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--ls-font-mono);
 }
 
 .cron-hints {
@@ -447,20 +426,21 @@ export default defineComponent({
   margin-top: 4px;
   font-size: 12px;
   line-height: 1.8;
-  color: var(--el-text-color-secondary);
+  color: var(--ls-text-secondary);
 }
 
 .cron-hint code {
-  padding: 0 4px;
-  border-radius: 3px;
-  background: var(--el-fill-color-light);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--ls-surface-subtle);
+  border: 1px solid var(--ls-border);
+  font-family: var(--ls-font-mono);
 }
 
 .switch-hint {
   margin-left: 8px;
   font-size: 12px;
-  color: var(--el-text-color-secondary);
+  color: var(--ls-text-muted);
 }
 
 .log-message-cell {
@@ -472,31 +452,29 @@ export default defineComponent({
   -webkit-line-clamp: 2;
 
   &.failed {
-    color: var(--el-color-danger);
+    color: var(--ls-danger);
   }
 }
 
 .log-message-full {
   margin: 0;
-  padding: 8px 12px;
+  padding: 10px 12px;
   white-space: pre-wrap;
   word-break: break-all;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--ls-font-mono);
   font-size: 12px;
   line-height: 1.6;
-  background: var(--el-fill-color-light);
-  border-radius: 4px;
+  background: var(--ls-surface-subtle);
+  border: 1px solid var(--ls-border);
+  border-radius: var(--ls-radius-md, 10px);
+  color: var(--ls-text-primary);
 }
 
 .log-message-empty {
-  color: var(--el-text-color-secondary);
+  color: var(--ls-text-muted);
 }
 
 @media (max-width: 768px) {
-  .config-page {
-    padding: 16px;
-  }
-
   .table-scroll :deep(.el-table) {
     min-width: 960px;
   }

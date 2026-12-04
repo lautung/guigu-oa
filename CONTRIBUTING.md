@@ -20,7 +20,7 @@
 
 ## 代码风格
 
-- 前端：ESLint + Prettier + `vue-tsc`。命名、模块边界与组合式写法遵循 [客户端模块地图](docs/agents/client-modules.md) 的约定。
+- 前端：ESLint + Prettier + `vue-tsc`。命名、模块边界与组合式写法遵循 [代码审查标准](CODING_STANDARDS.md) 与 [客户端模块地图](docs/agents/client-modules.md) 的约定。
 - 后端：遵循 Java 21 与 Spring Boot 约定；保持 15 个领域模块与 ArchUnit 分层约束，业务规则收拢在 module 内，controller 只做传输层适配。结构说明见 [服务端模块地图](docs/agents/server-modules.md)。
 - 文档：简体中文叙述，代码、文件名、配置键与命令用英文。
 - 提交前务必跑格式化与静态检查（见下节「门禁」），不要依赖 CI 兜底。
@@ -39,7 +39,7 @@
 ./scripts/verify.sh
 ```
 
-它会执行客户端的 `npm run verify`（lint、类型检查、格式、文档链接与模块地图、旧品牌词、shell、合同断言、测试工具检查、门禁自测、安全扫描报告转义自测、Vitest）以及服务端的 `mvn -pl lingshu-oa-server -am test`。
+它会串行执行前端全套静态门禁（定义见 [web/package.json](web/package.json) 的 `verify:static`）+ Vitest 单测，以及服务端的 `mvn -pl lingshu-oa-server -am test`。
 
 ## PR 流程
 

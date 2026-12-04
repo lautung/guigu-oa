@@ -1,39 +1,54 @@
 <template>
-  <div class="process-type-page">
-    <div class="page-header">
-      <h2 class="page-title">审批类型</h2>
-      <el-button type="primary" icon="el-icon-plus" @click="openCreate">新建</el-button>
-    </div>
+  <div class="ls-page process-type-page">
+    <PageHeader title="审批类型" subtitle="分类管理审批流程模板所属的业务类别">
+      <template #actions>
+        <el-button type="primary" @click="openCreate">新建</el-button>
+      </template>
+    </PageHeader>
 
     <ListLoadError :status="view.status" :error="view.error" @retry="list.retry" />
 
-    <el-table
-      v-loading="view.status === 'loading'"
-      :data="rows"
-      :empty-text="emptyText"
-      stripe
-      border
-    >
-      <el-table-column type="index" label="序号" width="70" align="center" :index="list.rowIndex" />
-      <el-table-column prop="name" label="类型名称" />
-      <el-table-column prop="description" label="描述" />
-      <el-table-column prop="createTime" label="创建时间" />
-      <el-table-column prop="updateTime" label="更新时间" />
-      <el-table-column label="操作" width="160" align="center">
-        <template #default="scope">
-          <el-button link @click="openEdit(scope.row.id)">编辑</el-button>
-          <el-button link @click="remove(scope.row.id)">删除</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <DataCard no-padding>
+      <div class="ls-table-scroll">
+        <el-table v-loading="view.status === 'loading'" :data="rows" :empty-text="emptyText" stripe>
+          <el-table-column
+            type="index"
+            label="序号"
+            width="70"
+            align="center"
+            :index="list.rowIndex"
+          />
+          <el-table-column prop="name" label="类型名称" min-width="150" />
+          <el-table-column prop="description" label="描述" min-width="200" />
+          <el-table-column prop="createTime" label="创建时间" min-width="170">
+            <template #default="scope">
+              <span class="ls-tnum">{{ scope.row.createTime }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="updateTime" label="更新时间" min-width="170">
+            <template #default="scope">
+              <span class="ls-tnum">{{ scope.row.updateTime }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="160" align="center">
+            <template #default="scope">
+              <el-button link @click="openEdit(scope.row.id)">编辑</el-button>
+              <el-button link @click="remove(scope.row.id)">删除</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
 
-    <ListPagination
-      :page="view.page"
-      :size="view.size"
-      :total="view.total"
-      @page-change="list.handlePageChange"
-      @size-change="list.handleSizeChange"
-    />
+      <template #footer>
+        <ListPagination
+          :page="view.page"
+          :size="view.size"
+          :total="view.total"
+          @page-change="list.handlePageChange"
+          @size-change="list.handleSizeChange"
+        />
+      </template>
+    </DataCard>
 
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="480px" destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="formRules" label-width="80px">
@@ -58,8 +73,10 @@
 import { defineComponent, onBeforeUnmount } from 'vue'
 
 import { getById, removeById, saveOrUpdate } from '@/api/processType'
+import DataCard from '@/components/DataCard.vue'
 import ListLoadError from '@/components/ListLoadError.vue'
 import ListPagination from '@/components/ListPagination.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import {
   emptyForm,
   formRules,
@@ -78,7 +95,7 @@ import type { FormInstance } from 'element-plus'
 
 export default defineComponent({
   name: 'ProcessTypeList',
-  components: { ListLoadError, ListPagination },
+  components: { DataCard, ListLoadError, ListPagination, PageHeader },
   setup() {
     const userStore = useUserStore()
     const recognition = userStore.recognition
@@ -149,24 +166,3 @@ export default defineComponent({
   },
 })
 </script>
-
-<style lang="scss" scoped>
-.process-type-page {
-  background: #fff;
-  border-radius: 8px;
-  padding: 24px;
-}
-
-.page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 20px;
-  color: #303133;
-}
-</style>

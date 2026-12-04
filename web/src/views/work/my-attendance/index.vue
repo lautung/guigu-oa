@@ -1,77 +1,160 @@
 <template>
-  <div class="my-attendance-page">
-    <header class="page-header">
-      <div>
-        <h2 class="page-title">今日打卡</h2>
-        <p v-if="today" class="date-line">
+  <div class="ls-page ls-page--narrow my-attendance-page">
+    <PageHeader title="今日打卡">
+      <template v-if="today" #subtitle>
+        <div class="date-line ls-tnum">
           <span>{{ today.date }} {{ today.weekdayLabel }}</span>
           <el-tag size="small" :type="dayTypeTagType">{{ today.dayTypeLabel }}</el-tag>
-          <span v-if="today.groupName" class="group-name">{{ today.groupName }}</span>
-        </p>
-      </div>
-    </header>
+          <span v-if="today.groupName" class="group-name">· {{ today.groupName }}</span>
+        </div>
+      </template>
+      <template #actions>
+        <div class="clock-chip ls-mono" aria-label="本地实时时钟">{{ clockText }}</div>
+      </template>
+    </PageHeader>
 
     <ListLoadError :status="status" :error="error" @retry="retry" />
 
     <template v-if="status === 'ready' && today">
-      <el-empty v-if="!today.hasGroup" description="未加入考勤组，暂不能打卡" />
+      <DataCard v-if="!today.hasGroup">
+        <el-empty description="未加入考勤组，暂不能打卡" />
+      </DataCard>
 
       <template v-else>
-        <section class="shift-card">
-          <div class="shift-name">{{ today.shift ? today.shift.name : '未绑定班次' }}</div>
-          <div v-if="today.shift" class="shift-meta">
-            <span>上班 {{ today.shift.timeRange }}</span>
-            <span>午休 {{ today.shift.lunchText }}</span>
-            <span>宽限 {{ today.shift.graceMinutes }} 分钟</span>
+        <section class="ls-card ls-card--padded shift-card">
+          <div class="shift-head">
+            <span class="ls-section-title">{{
+              today.shift ? today.shift.name : '未绑定班次'
+            }}</span>
+            <span class="shift-server-note">打卡以服务器时间为准</span>
+          </div>
+          <div v-if="today.shift" class="shift-meta ls-tnum">
+            <div class="shift-pill">
+              <span class="shift-pill-label">工作时段</span>
+              <strong class="shift-pill-val">{{ today.shift.timeRange }}</strong>
+            </div>
+            <div class="shift-pill">
+              <span class="shift-pill-label">午休时段</span>
+              <strong class="shift-pill-val">{{ today.shift.lunchText }}</strong>
+            </div>
+            <div class="shift-pill">
+              <span class="shift-pill-label">宽限分钟</span>
+              <strong class="shift-pill-val">{{ today.shift.graceMinutes }} 分钟</strong>
+            </div>
           </div>
         </section>
 
         <div class="punch-grid">
-          <section class="punch-card">
-            <h3 class="punch-title">上班卡</h3>
-            <p class="punch-state" :class="{ 'is-done': today.clockInTime }">
+          <section
+            class="ls-card punch-card"
+            :class="{ 'is-completed': Boolean(today.clockInTime) }"
+          >
+            <div class="punch-card-top">
+              <h3 class="punch-title">上班卡</h3>
+              <span
+                class="ls-status-pill"
+                :class="today.clockInTime ? 'ls-status-pill--success' : 'ls-status-pill--info'"
+              >
+                <span class="ls-status-pill__dot" />
+                {{ today.clockInTime ? '已打卡' : '待打卡' }}
+              </span>
+            </div>
+            <p class="punch-state ls-tnum" :class="{ 'is-done': today.clockInTime }">
               {{ today.clockInLabel }}
             </p>
             <el-button
               type="primary"
+              size="large"
               class="punch-button"
               :disabled="!canPunch || punching"
               @click="punch(1)"
-              >上班打卡</el-button
             >
+              上班打卡
+            </el-button>
           </section>
-          <section class="punch-card">
-            <h3 class="punch-title">下班卡</h3>
-            <p class="punch-state" :class="{ 'is-done': today.clockOutTime }">
+
+          <section
+            class="ls-card punch-card"
+            :class="{ 'is-completed': Boolean(today.clockOutTime) }"
+          >
+            <div class="punch-card-top">
+              <h3 class="punch-title">下班卡</h3>
+              <span
+                class="ls-status-pill"
+                :class="today.clockOutTime ? 'ls-status-pill--success' : 'ls-status-pill--info'"
+              >
+                <span class="ls-status-pill__dot" />
+                {{ today.clockOutTime ? '已打卡' : '待打卡' }}
+              </span>
+            </div>
+            <p class="punch-state ls-tnum" :class="{ 'is-done': today.clockOutTime }">
               {{ today.clockOutLabel }}
             </p>
             <el-button
               type="primary"
+              size="large"
               class="punch-button"
               :disabled="!canPunch || punching"
               @click="punch(2)"
-              >下班打卡</el-button
             >
+              下班打卡
+            </el-button>
           </section>
         </div>
 
         <p v-if="!today.workday" class="rest-hint">今日无排班，无需打卡</p>
+
+        <nav class="quick-links" aria-label="考勤快捷导航">
+          <a
+            class="quick-link"
+            :href="PATHS.WORK_MY_ATTENDANCE_RECORD"
+            @click.prevent="goTo(PATHS.WORK_MY_ATTENDANCE_RECORD)"
+          >
+            查看本月考勤记录
+          </a>
+          <a
+            class="quick-link"
+            :href="PATHS.WORK_MY_APPLICATIONS"
+            @click.prevent="goTo(PATHS.WORK_MY_APPLICATIONS)"
+          >
+            发起请假 / 加班申请
+          </a>
+        </nav>
       </template>
     </template>
   </div>
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, defineComponent, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 
 import { punchAttendance } from '@/api/attendance'
+import DataCard from '@/components/DataCard.vue'
 import ListLoadError from '@/components/ListLoadError.vue'
-import { PUNCH_SLOT_IN, PUNCH_SLOT_OUT, presentToday, todayRequest } from '@/config/attendance'
-import { createSnapshotRead } from '@/request/snapshot-read'
+import PageHeader from '@/components/PageHeader.vue'
+import {
+  PUNCH_SLOT_IN,
+  PUNCH_SLOT_OUT,
+  attendanceDayTypeTagType,
+  canPunchToday,
+  presentToday,
+  presentTodayCard,
+  todayRequest,
+} from '@/config/attendance'
 import { openRequestScope } from '@/request/request-scope'
+import { createSnapshotRead } from '@/request/snapshot-read'
+import { PATHS } from '@/router/paths'
 import { useUserStore } from '@/store/modules/user'
 import type { AttendanceTodayRecord } from '@/types/domain'
-import { ElMessage } from 'element-plus'
+
+function formatClock(date: Date): string {
+  const hh = String(date.getHours()).padStart(2, '0')
+  const mm = String(date.getMinutes()).padStart(2, '0')
+  const ss = String(date.getSeconds()).padStart(2, '0')
+  return `${hh}:${mm}:${ss}`
+}
 
 /**
  * 办事打卡（#279，ADR 0073）：登录即有，不套后台页面授予与数据范围。
@@ -80,14 +163,17 @@ import { ElMessage } from 'element-plus'
  */
 export default defineComponent({
   name: 'WorkMyAttendance',
-  components: { ListLoadError },
+  components: { DataCard, ListLoadError, PageHeader },
   setup() {
+    const router = useRouter()
     const userStore = useUserStore()
     const recognition = userStore.recognition
     if (!recognition) throw new Error('认出 module 尚未接入')
     const scope = openRequestScope(recognition, { notifyNormalErrors: false })
     const opening = createSnapshotRead<ReturnType<typeof presentToday>>(scope)
     const punching = ref(false)
+    const clockText = shallowRef(formatClock(new Date()))
+    let clockTimer: ReturnType<typeof setInterval> | undefined
 
     async function load(): Promise<void> {
       await opening.load(async (requestScope) => {
@@ -96,24 +182,15 @@ export default defineComponent({
       })
     }
 
-    const today = computed(() => {
-      const value = opening.value.value
-      if (!value) return null
-      return {
-        ...value,
-        clockInLabel: value.clockInTime ? `已打卡 ${value.clockInTime}` : '未打卡',
-        clockOutLabel: value.clockOutTime ? `已打卡 ${value.clockOutTime}` : '未打卡',
+    const today = computed(() => presentTodayCard(opening.value.value))
+    const canPunch = computed(() => canPunchToday(today.value))
+    const dayTypeTagType = computed(() => attendanceDayTypeTagType(today.value?.dayType))
+
+    function goTo(path: string): void {
+      if (router) {
+        void router.push(path)
       }
-    })
-    const canPunch = computed(() =>
-      Boolean(today.value?.hasGroup && today.value?.workday && today.value?.shift),
-    )
-    const dayTypeTagType = computed(() => {
-      const dayType = today.value?.dayType
-      if (dayType === 1 || dayType === 4) return 'success'
-      if (dayType === 3) return 'warning'
-      return 'info'
-    })
+    }
 
     async function punch(slot: number): Promise<void> {
       if (punching.value || !canPunch.value) return
@@ -129,18 +206,29 @@ export default defineComponent({
       }
     }
 
-    onMounted(() => void load())
-    onBeforeUnmount(() => opening.release())
+    onMounted(() => {
+      void load()
+      clockTimer = setInterval(() => {
+        clockText.value = formatClock(new Date())
+      }, 1000)
+    })
+    onBeforeUnmount(() => {
+      if (clockTimer) clearInterval(clockTimer)
+      opening.release()
+    })
 
     return {
       today,
       canPunch,
       punching,
+      clockText,
       dayTypeTagType,
       status: opening.status,
       error: opening.error,
       retry: () => void load(),
       punch,
+      goTo,
+      PATHS,
       PUNCH_SLOT_IN,
       PUNCH_SLOT_OUT,
     }
@@ -149,57 +237,67 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-.my-attendance-page {
-  max-width: 760px;
-  margin: 0 auto;
-  background: #fff;
-  border-radius: 8px;
-  padding: 24px;
-}
-
-.page-header {
-  margin-bottom: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 20px;
-  color: #303133;
-}
-
 .date-line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin: 8px 0 0;
-  color: #606266;
 }
 
 .group-name {
-  color: #909399;
+  color: var(--ls-text-muted);
 }
 
-.shift-card {
-  padding: 16px;
-  margin-bottom: 16px;
-  background: #f5f7fa;
-  border-radius: 8px;
-}
-
-.shift-name {
+.clock-chip {
+  padding: 6px 12px;
+  border-radius: var(--ls-radius-sm);
+  background: var(--ls-surface-subtle);
+  border: 1px solid var(--ls-border);
   font-size: 16px;
-  font-weight: 600;
-  color: #303133;
+  font-weight: 700;
+  color: var(--ls-text-primary);
+  letter-spacing: 0.04em;
+}
+
+.shift-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.shift-server-note {
+  font-size: 12px;
+  color: var(--ls-text-muted);
 }
 
 .shift-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.shift-pill {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  margin-top: 8px;
-  color: #606266;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: var(--ls-radius-sm);
+  background: var(--ls-surface-subtle);
+  border: 1px solid var(--ls-border-subtle);
+}
+
+.shift-pill-label {
+  font-size: 11px;
+  color: var(--ls-text-muted);
+}
+
+.shift-pill-val {
   font-size: 14px;
+  font-weight: 600;
+  color: var(--ls-text-primary);
 }
 
 .punch-grid {
@@ -211,27 +309,37 @@ export default defineComponent({
 .punch-card {
   display: flex;
   flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+
+.punch-card.is-completed {
+  border-color: var(--ls-success);
+}
+
+.punch-card-top {
+  display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 20px 16px;
-  border: 1px solid #e4e7ed;
-  border-radius: 8px;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .punch-title {
   margin: 0;
   font-size: 16px;
-  color: #303133;
+  font-weight: 600;
+  color: var(--ls-text-primary);
 }
 
 .punch-state {
   margin: 0;
-  color: #909399;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ls-text-muted);
 }
 
 .punch-state.is-done {
-  color: #67c23a;
-  font-weight: 600;
+  color: var(--ls-success);
 }
 
 .punch-button {
@@ -239,18 +347,38 @@ export default defineComponent({
 }
 
 .rest-hint {
-  margin: 16px 0 0;
-  color: #909399;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--ls-radius-md);
+  background: var(--ls-surface-subtle);
+  border: 1px solid var(--ls-border);
+  font-size: 13px;
+  color: var(--ls-text-secondary);
   text-align: center;
 }
 
-@media (max-width: 600px) {
-  .my-attendance-page {
-    padding: 16px;
-  }
+.quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 24px;
+}
 
+.quick-link {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ls-primary);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+@media (max-width: 720px) {
+  .shift-meta,
   .punch-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

@@ -1,69 +1,84 @@
 <template>
-  <div class="config-page">
-    <div class="page-header">
-      <h2 class="page-title">角色管理</h2>
-      <el-button v-hasPermi="permissions.add" type="primary" icon="el-icon-plus" @click="openCreate"
-        >新建</el-button
-      >
-    </div>
+  <div class="ls-page">
+    <PageHeader title="角色管理" subtitle="配置业务角色编码、数据可见范围与菜单用户授权">
+      <template #actions>
+        <el-button v-hasPermi="permissions.add" type="primary" @click="openCreate">新建</el-button>
+      </template>
+    </PageHeader>
 
-    <el-form :inline="true" class="filter-form" @submit.prevent="search">
-      <el-form-item label="角色名称">
-        <el-input v-model="roleName" placeholder="角色名称" clearable />
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" @click="search">搜索</el-button>
-        <el-button @click="reset">重置</el-button>
-      </el-form-item>
-    </el-form>
+    <div class="ls-filter-card">
+      <el-form :inline="true" class="filter-form ls-filter-form" @submit.prevent="search">
+        <el-form-item label="角色名称">
+          <el-input v-model="roleName" placeholder="角色名称" clearable />
+        </el-form-item>
+        <el-form-item class="ls-filter-actions">
+          <el-button type="primary" @click="search">搜索</el-button>
+          <el-button @click="reset">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
 
     <ListLoadError :status="view.status" :error="view.error" @retry="list.retry" />
 
-    <el-table
-      v-loading="view.status === 'loading'"
-      :data="rows"
-      :empty-text="emptyText"
-      stripe
-      border
-    >
-      <el-table-column type="index" label="序号" width="70" align="center" :index="list.rowIndex" />
-      <el-table-column prop="roleName" label="角色名称" />
-      <el-table-column prop="roleCode" label="角色编码" />
-      <el-table-column prop="createTime" label="创建时间" />
-      <el-table-column label="操作" width="300" align="center">
-        <template #default="scope">
-          <el-button v-hasPermi="permissions.edit" link @click="openEdit(scope.row.id)"
-            >编辑</el-button
-          >
-          <el-button
-            v-hasPermi="permissions.assignAuth"
-            link
-            @click="openAssign(scope.row.id, scope.row.roleName)"
-            >菜单授权</el-button
-          >
-          <span class="assign-action">
-            <el-button
-              v-hasPermi="permissions.assignUser"
-              link
-              @click="openAssignUsers(scope.row.id, scope.row.roleName)"
-              >分配用户</el-button
-            >
-            <el-tag v-if="isPending(scope.row.id)" type="warning" size="small">待核实</el-tag>
-          </span>
-          <el-button v-hasPermi="permissions.remove" link @click="remove(scope.row.id)"
-            >删除</el-button
-          >
-        </template>
-      </el-table-column>
-    </el-table>
+    <DataCard no-padding>
+      <div class="ls-table-scroll">
+        <el-table v-loading="view.status === 'loading'" :data="rows" :empty-text="emptyText" stripe>
+          <el-table-column
+            type="index"
+            label="序号"
+            width="70"
+            align="center"
+            :index="list.rowIndex"
+          />
+          <el-table-column prop="roleName" label="角色名称" min-width="150" />
+          <el-table-column prop="roleCode" label="角色编码" min-width="150">
+            <template #default="scope">
+              <span class="ls-mono">{{ scope.row.roleCode }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="createTime" label="创建时间" min-width="170">
+            <template #default="scope">
+              <span class="ls-tnum">{{ scope.row.createTime }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="300" align="center">
+            <template #default="scope">
+              <el-button v-hasPermi="permissions.edit" link @click="openEdit(scope.row.id)"
+                >编辑</el-button
+              >
+              <el-button
+                v-hasPermi="permissions.assignAuth"
+                link
+                @click="openAssign(scope.row.id, scope.row.roleName)"
+                >菜单授权</el-button
+              >
+              <span class="assign-action">
+                <el-button
+                  v-hasPermi="permissions.assignUser"
+                  link
+                  @click="openAssignUsers(scope.row.id, scope.row.roleName)"
+                  >分配用户</el-button
+                >
+                <el-tag v-if="isPending(scope.row.id)" type="warning" size="small">待核实</el-tag>
+              </span>
+              <el-button v-hasPermi="permissions.remove" link @click="remove(scope.row.id)"
+                >删除</el-button
+              >
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
 
-    <ListPagination
-      :page="view.page"
-      :size="view.size"
-      :total="view.total"
-      @page-change="list.handlePageChange"
-      @size-change="list.handleSizeChange"
-    />
+      <template #footer>
+        <ListPagination
+          :page="view.page"
+          :size="view.size"
+          :total="view.total"
+          @page-change="list.handlePageChange"
+          @size-change="list.handleSizeChange"
+        />
+      </template>
+    </DataCard>
 
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="480px" destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="formRules" label-width="80px">
@@ -118,8 +133,10 @@ import { computed, defineComponent, onBeforeUnmount, onMounted, ref, watch } fro
 import { onBeforeRouteLeave } from 'vue-router'
 
 import { findDeptOptions, getById, removeById, saveOrUpdate } from '@/api/sysRole'
+import DataCard from '@/components/DataCard.vue'
 import ListLoadError from '@/components/ListLoadError.vue'
 import ListPagination from '@/components/ListPagination.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import { useRoleUsers } from '@/config/role-users-browser'
 import {
   DATA_SCOPE_OPTIONS,
@@ -146,7 +163,7 @@ interface RoleUsersDrawerHandle {
 
 export default defineComponent({
   name: 'SysRoleList',
-  components: { ListLoadError, ListPagination, RoleUsersDrawer },
+  components: { DataCard, ListLoadError, ListPagination, PageHeader, RoleUsersDrawer },
   setup() {
     const userStore = useUserStore()
     const recognition = userStore.recognition
@@ -287,29 +304,6 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-.config-page {
-  background: #fff;
-  border-radius: 8px;
-  padding: 24px;
-}
-
-.page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 20px;
-  color: #303133;
-}
-
-.filter-form {
-  margin-bottom: 12px;
-}
-
 .assign-action {
   display: inline-flex;
   align-items: center;

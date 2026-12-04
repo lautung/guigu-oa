@@ -1,121 +1,123 @@
 <template>
-  <div class="my-applications-page">
-    <header class="page-header">
-      <div>
-        <h2 class="page-title">我的申请</h2>
-        <p class="page-hint">请假与加班单提交即发起审批；被拒/撤回可改后重提，单据号不变</p>
-      </div>
-    </header>
+  <div class="ls-page ls-page--narrow my-applications-page">
+    <PageHeader
+      title="我的申请"
+      subtitle="请假与加班单提交即发起审批；被拒/撤回可改后重提，单据号不变"
+    />
 
-    <el-tabs v-model="activeKind" class="apply-tabs">
-      <el-tab-pane label="请假" name="leave">
-        <div class="tab-toolbar">
-          <el-button type="primary" @click="openLeaveCreate">新建请假</el-button>
-        </div>
-        <ListLoadError
-          :status="leaveStatus"
-          :error="leaveError"
-          @retry="loadLeavePage(leavePage)"
-        />
-        <el-empty v-if="leaveReady && leaveRows.length === 0" description="还没有请假单" />
-        <div class="apply-list">
-          <article v-for="row in leaveRows" :key="row.id" class="apply-card">
-            <div class="apply-main">
-              <div class="apply-title">
-                <span class="type-name">{{ row.typeName }}</span>
-                <el-tag size="small" :type="row.statusTagType">{{ row.statusLabel }}</el-tag>
+    <DataCard>
+      <el-tabs v-model="activeKind" class="apply-tabs">
+        <el-tab-pane label="请假" name="leave">
+          <div class="tab-toolbar">
+            <el-button type="primary" @click="openLeaveCreate">新建请假</el-button>
+          </div>
+          <ListLoadError
+            :status="leaveStatus"
+            :error="leaveError"
+            @retry="loadLeavePage(leavePage)"
+          />
+          <el-empty v-if="leaveReady && leaveRows.length === 0" description="还没有请假单" />
+          <div class="apply-list">
+            <article v-for="row in leaveRows" :key="row.id" class="apply-card">
+              <div class="apply-main">
+                <div class="apply-title">
+                  <span class="type-name">{{ row.typeName }}</span>
+                  <el-tag size="small" :type="row.statusTagType">{{ row.statusLabel }}</el-tag>
+                </div>
+                <div class="apply-meta ls-tnum">
+                  <span>{{ row.dateText }}</span>
+                  <span>{{ row.durationText }}</span>
+                  <span v-if="row.submitTimeText">提交 {{ row.submitTimeText }}</span>
+                </div>
+                <p class="apply-reason">{{ row.reason || '未填写事由' }}</p>
               </div>
-              <div class="apply-meta">
-                <span>{{ row.dateText }}</span>
-                <span>{{ row.durationText }}</span>
-                <span v-if="row.submitTimeText">提交 {{ row.submitTimeText }}</span>
+              <div class="apply-actions">
+                <el-button link type="primary" @click="openDetail(row)">详情</el-button>
+                <el-button v-if="row.editable" link type="primary" @click="openLeaveEdit(row)">
+                  编辑
+                </el-button>
+                <el-button
+                  v-if="row.submittable"
+                  link
+                  type="primary"
+                  :loading="submittingId === row.id"
+                  @click="submitLeaveRow(row)"
+                >
+                  提交
+                </el-button>
+                <el-button v-if="row.editable" link type="danger" @click="removeLeaveRow(row)">
+                  删除
+                </el-button>
               </div>
-              <p class="apply-reason">{{ row.reason || '未填写事由' }}</p>
-            </div>
-            <div class="apply-actions">
-              <el-button link type="primary" @click="openDetail(row)">详情</el-button>
-              <el-button v-if="row.editable" link type="primary" @click="openLeaveEdit(row)">
-                编辑
-              </el-button>
-              <el-button
-                v-if="row.submittable"
-                link
-                type="primary"
-                :loading="submittingId === row.id"
-                @click="submitLeaveRow(row)"
-                >提交</el-button
-              >
-              <el-button v-if="row.editable" link type="danger" @click="removeLeaveRow(row)">
-                删除
-              </el-button>
-            </div>
-          </article>
-        </div>
-        <el-pagination
-          v-if="leaveTotal > pageSize"
-          class="apply-pagination"
-          layout="prev, pager, next, total"
-          :total="leaveTotal"
-          :page-size="pageSize"
-          :current-page="leavePage"
-          @current-change="loadLeavePage"
-        />
-      </el-tab-pane>
+            </article>
+          </div>
+          <el-pagination
+            v-if="leaveTotal > pageSize"
+            class="apply-pagination"
+            layout="prev, pager, next, total"
+            :total="leaveTotal"
+            :page-size="pageSize"
+            :current-page="leavePage"
+            @current-change="loadLeavePage"
+          />
+        </el-tab-pane>
 
-      <el-tab-pane label="加班" name="overtime">
-        <div class="tab-toolbar">
-          <el-button type="primary" @click="openOvertimeCreate">新建加班</el-button>
-        </div>
-        <ListLoadError
-          :status="overtimeStatus"
-          :error="overtimeError"
-          @retry="loadOvertimePage(overtimePage)"
-        />
-        <el-empty v-if="overtimeReady && overtimeRows.length === 0" description="还没有加班单" />
-        <div class="apply-list">
-          <article v-for="row in overtimeRows" :key="row.id" class="apply-card">
-            <div class="apply-main">
-              <div class="apply-title">
-                <span class="type-name">{{ row.typeName }}</span>
-                <el-tag size="small" :type="row.statusTagType">{{ row.statusLabel }}</el-tag>
+        <el-tab-pane label="加班" name="overtime">
+          <div class="tab-toolbar">
+            <el-button type="primary" @click="openOvertimeCreate">新建加班</el-button>
+          </div>
+          <ListLoadError
+            :status="overtimeStatus"
+            :error="overtimeError"
+            @retry="loadOvertimePage(overtimePage)"
+          />
+          <el-empty v-if="overtimeReady && overtimeRows.length === 0" description="还没有加班单" />
+          <div class="apply-list">
+            <article v-for="row in overtimeRows" :key="row.id" class="apply-card">
+              <div class="apply-main">
+                <div class="apply-title">
+                  <span class="type-name">{{ row.typeName }}</span>
+                  <el-tag size="small" :type="row.statusTagType">{{ row.statusLabel }}</el-tag>
+                </div>
+                <div class="apply-meta ls-tnum">
+                  <span>{{ row.dateText }}</span>
+                  <span>{{ row.durationText }}</span>
+                  <span v-if="row.submitTimeText">提交 {{ row.submitTimeText }}</span>
+                </div>
+                <p class="apply-reason">{{ row.reason || '未填写事由' }}</p>
               </div>
-              <div class="apply-meta">
-                <span>{{ row.dateText }}</span>
-                <span>{{ row.durationText }}</span>
-                <span v-if="row.submitTimeText">提交 {{ row.submitTimeText }}</span>
+              <div class="apply-actions">
+                <el-button link type="primary" @click="openDetail(row)">详情</el-button>
+                <el-button v-if="row.editable" link type="primary" @click="openOvertimeEdit(row)">
+                  编辑
+                </el-button>
+                <el-button
+                  v-if="row.submittable"
+                  link
+                  type="primary"
+                  :loading="submittingId === row.id"
+                  @click="submitOvertimeRow(row)"
+                >
+                  提交
+                </el-button>
+                <el-button v-if="row.editable" link type="danger" @click="removeOvertimeRow(row)">
+                  删除
+                </el-button>
               </div>
-              <p class="apply-reason">{{ row.reason || '未填写事由' }}</p>
-            </div>
-            <div class="apply-actions">
-              <el-button link type="primary" @click="openDetail(row)">详情</el-button>
-              <el-button v-if="row.editable" link type="primary" @click="openOvertimeEdit(row)">
-                编辑
-              </el-button>
-              <el-button
-                v-if="row.submittable"
-                link
-                type="primary"
-                :loading="submittingId === row.id"
-                @click="submitOvertimeRow(row)"
-                >提交</el-button
-              >
-              <el-button v-if="row.editable" link type="danger" @click="removeOvertimeRow(row)">
-                删除
-              </el-button>
-            </div>
-          </article>
-        </div>
-        <el-pagination
-          v-if="overtimeTotal > pageSize"
-          class="apply-pagination"
-          layout="prev, pager, next, total"
-          :total="overtimeTotal"
-          :page-size="pageSize"
-          :current-page="overtimePage"
-          @current-change="loadOvertimePage"
-        />
-      </el-tab-pane>
-    </el-tabs>
+            </article>
+          </div>
+          <el-pagination
+            v-if="overtimeTotal > pageSize"
+            class="apply-pagination"
+            layout="prev, pager, next, total"
+            :total="overtimeTotal"
+            :page-size="pageSize"
+            :current-page="overtimePage"
+            @current-change="loadOvertimePage"
+          />
+        </el-tab-pane>
+      </el-tabs>
+    </DataCard>
 
     <el-dialog v-model="leaveFormVisible" :title="leaveFormTitle" width="560px">
       <el-form ref="leaveFormRef" :model="leaveForm" :rules="leaveRules" label-width="90px">
@@ -252,6 +254,7 @@
 
 <script lang="ts">
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 
 import {
   removeMyLeaveApplication,
@@ -263,7 +266,9 @@ import {
   updateMyLeaveApplication,
   updateMyOvertimeApplication,
 } from '@/api/attendance'
+import DataCard from '@/components/DataCard.vue'
 import ListLoadError from '@/components/ListLoadError.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import {
   emptyLeaveApplyForm,
   emptyOvertimeApplyForm,
@@ -282,8 +287,8 @@ import {
   presentOvertimeApplications,
   presentOvertimeApplyForm,
 } from '@/config/attendance'
-import { createSnapshotRead } from '@/request/snapshot-read'
 import { openRequestScope } from '@/request/request-scope'
+import { createSnapshotRead } from '@/request/snapshot-read'
 import { useUserStore } from '@/store/modules/user'
 import type {
   AttendanceApplyListItem,
@@ -294,7 +299,6 @@ import type {
   AttendanceOvertimeApplyForm,
   EntityId,
 } from '@/types/domain'
-import { ElMessage, ElMessageBox } from 'element-plus'
 
 const PAGE_SIZE = 10
 
@@ -311,7 +315,7 @@ interface ApplicationPage {
  */
 export default defineComponent({
   name: 'WorkMyApplications',
-  components: { ListLoadError },
+  components: { DataCard, ListLoadError, PageHeader },
   setup() {
     const userStore = useUserStore()
     const recognition = userStore.recognition
@@ -667,30 +671,6 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-.my-applications-page {
-  max-width: 860px;
-  margin: 0 auto;
-  background: #fff;
-  border-radius: 8px;
-  padding: 24px;
-}
-
-.page-header {
-  margin-bottom: 8px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 20px;
-  color: #303133;
-}
-
-.page-hint {
-  margin: 6px 0 0;
-  color: #909399;
-  font-size: 13px;
-}
-
 .tab-toolbar {
   display: flex;
   justify-content: flex-end;
@@ -710,9 +690,14 @@ export default defineComponent({
   justify-content: space-between;
   gap: 10px 16px;
   padding: 14px 16px;
-  border: 1px solid #ebeef5;
-  border-radius: 8px;
-  background: #fafcff;
+  border: 1px solid var(--ls-border);
+  border-radius: var(--ls-radius-md);
+  background: var(--ls-surface-subtle);
+  transition: border-color 0.14s ease;
+
+  &:hover {
+    border-color: var(--ls-border-strong);
+  }
 }
 
 .apply-main {
@@ -730,7 +715,7 @@ export default defineComponent({
 .type-name {
   font-size: 15px;
   font-weight: 600;
-  color: #303133;
+  color: var(--ls-text-primary);
 }
 
 .apply-meta {
@@ -738,13 +723,13 @@ export default defineComponent({
   flex-wrap: wrap;
   gap: 4px 14px;
   margin-top: 6px;
-  color: #606266;
+  color: var(--ls-text-secondary);
   font-size: 13px;
 }
 
 .apply-reason {
   margin: 6px 0 0;
-  color: #909399;
+  color: var(--ls-text-muted);
   font-size: 13px;
   overflow-wrap: anywhere;
 }
@@ -753,7 +738,7 @@ export default defineComponent({
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
 }
 
 .apply-pagination {
@@ -767,16 +752,12 @@ export default defineComponent({
 
 .dialog-hint {
   margin: 0;
-  color: #909399;
+  color: var(--ls-text-muted);
   font-size: 12px;
   line-height: 1.6;
 }
 
 @media (max-width: 640px) {
-  .my-applications-page {
-    padding: 16px;
-  }
-
   .apply-card {
     padding: 12px;
   }

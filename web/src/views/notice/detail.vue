@@ -1,9 +1,10 @@
 <template>
-  <div class="notice-detail">
-    <div class="page-header">
-      <h2 class="page-title">公告详情</h2>
-      <el-button @click="backToNotice">返回全部公告</el-button>
-    </div>
+  <div class="ls-page ls-page--reading notice-detail">
+    <PageHeader title="公告详情">
+      <template #actions>
+        <el-button @click="backToNotice">返回全部公告</el-button>
+      </template>
+    </PageHeader>
 
     <ListLoadError
       :status="status === 'failed' ? 'failed' : 'ready'"
@@ -11,24 +12,29 @@
       @retry="load"
     />
 
-    <p v-if="status === 'loading'" role="status" class="notice-loading">正在读取公告…</p>
+    <DataCard v-if="status === 'loading'">
+      <p role="status" class="notice-loading">正在读取公告…</p>
+    </DataCard>
 
-    <div v-else-if="status === 'missing'" class="notice-missing">
-      <el-empty description="公告不存在或已下线" />
-      <div class="notice-missing-actions">
+    <DataCard v-else-if="status === 'missing'" class="notice-missing">
+      <el-empty description="公告不存在或已下线">
         <el-button type="primary" @click="backToNotice">返回全部公告</el-button>
-      </div>
-    </div>
+      </el-empty>
+    </DataCard>
 
-    <article v-else-if="status === 'ready' && detail" class="notice-card">
+    <article v-else-if="status === 'ready' && detail" class="ls-card ls-card--padded notice-card">
       <div class="notice-head">
-        <DictTag
-          :dict-type="DICT_TYPES.noticeType"
-          :value="detail.type"
-          :tag-type="detail.typeTagType"
-        />
+        <div class="notice-head-badge">
+          <DictTag
+            :dict-type="DICT_TYPES.noticeType"
+            :value="detail.type"
+            :tag-type="detail.typeTagType"
+          />
+        </div>
         <h3 class="notice-title">{{ detail.title }}</h3>
-        <p class="notice-meta">发布人：{{ detail.publisherName }} · {{ detail.publishTime }}</p>
+        <p class="notice-meta ls-tnum">
+          发布人：{{ detail.publisherName }} · {{ detail.publishTime }}
+        </p>
       </div>
       <NoticeContent :html="detail.content" />
     </article>
@@ -38,8 +44,10 @@
 <script lang="ts">
 import { defineComponent } from 'vue'
 
+import DataCard from '@/components/DataCard.vue'
 import DictTag from '@/components/DictTag.vue'
 import ListLoadError from '@/components/ListLoadError.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import { DICT_TYPES } from '@/config/dict'
 import NoticeContent from '@/notice/NoticeContent.vue'
 import { markNoticeRead } from '@/notice/api'
@@ -56,7 +64,7 @@ import type { NoticeDetailRecord, NoticeDetailView } from '@/types/domain'
  */
 export default defineComponent({
   name: 'NoticeDetail',
-  components: { DictTag, ListLoadError, NoticeContent },
+  components: { DataCard, DictTag, ListLoadError, NoticeContent, PageHeader },
   setup() {
     const userStore = useUserStore()
     const recognition = userStore.recognition
@@ -145,71 +153,44 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-.notice-detail {
-  background: #fff;
-  border-radius: 8px;
-  padding: 24px;
-}
-
-.page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 20px;
-  color: #303133;
-}
-
 .notice-loading {
-  margin: 24px 0;
-  color: #909399;
-}
-
-.notice-missing {
-  padding: 32px 0 16px;
-}
-
-.notice-missing-actions {
-  text-align: center;
+  margin: 12px 0;
+  color: var(--ls-text-muted);
+  font-size: 13px;
 }
 
 .notice-card {
-  max-width: 860px;
+  padding: 28px 32px;
 }
 
 .notice-head {
-  margin-bottom: 16px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #ebeef5;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--ls-border-subtle);
 }
 
 .notice-title {
-  margin: 8px 0;
-  font-size: 20px;
-  line-height: 1.4;
-  color: #303133;
+  margin: 10px 0 8px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ls-text-primary);
   overflow-wrap: anywhere;
 }
 
 .notice-meta {
   margin: 0;
   font-size: 13px;
-  color: #909399;
+  color: var(--ls-text-muted);
 }
 
-@media (max-width: 768px) {
-  .notice-detail {
-    padding: 16px;
+@media (max-width: 720px) {
+  .notice-card {
+    padding: 18px 16px;
   }
 
-  .page-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
+  .notice-title {
+    font-size: 18px;
   }
 }
 </style>

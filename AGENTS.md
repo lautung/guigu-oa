@@ -4,7 +4,11 @@ Per-repo configuration for [Matt Pocock skills 1.3](https://github.com/mattpococ
 
 ### 侦察
 
-侦察先派 Explore agent：一次一个事实域（DDL、客户端载荷、service 行为分开问），报告只要结论 + `file:line`；要改的文件自己读。
+侦察复杂多域问题先派只读探索子代理（`research`）：一次一个事实域（DDL、客户端载荷、service 行为分开问），报告只要结论 + `file:line`；已定位的少量目标文件可直接读取。
+
+### Coding standards
+
+代码规范与审查判断准则集中在 `CODING_STANDARDS.md`（review 阶段必读；确定性规则由 `./scripts/verify.sh` 自动拦下）。
 
 ### Pull requests
 

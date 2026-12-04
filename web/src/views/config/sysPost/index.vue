@@ -1,62 +1,81 @@
 <template>
-  <div class="config-page">
-    <div class="page-header">
-      <h2 class="page-title">岗位管理</h2>
-      <el-button v-hasPermi="permissions.add" type="primary" icon="el-icon-plus" @click="openCreate"
-        >新建</el-button
-      >
-    </div>
+  <div class="ls-page">
+    <PageHeader title="岗位管理" subtitle="配置组织岗位编码、排序与启用状态">
+      <template #actions>
+        <el-button v-hasPermi="permissions.add" type="primary" @click="openCreate">新建</el-button>
+      </template>
+    </PageHeader>
 
-    <el-form :inline="true" class="filter-form" @submit.prevent="search">
-      <el-form-item label="岗位名称">
-        <el-input v-model="name" placeholder="岗位名称" clearable />
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" @click="search">搜索</el-button>
-        <el-button @click="reset">重置</el-button>
-      </el-form-item>
-    </el-form>
+    <div class="ls-filter-card">
+      <el-form :inline="true" class="filter-form ls-filter-form" @submit.prevent="search">
+        <el-form-item label="岗位名称">
+          <el-input v-model="name" placeholder="岗位名称" clearable />
+        </el-form-item>
+        <el-form-item class="ls-filter-actions">
+          <el-button type="primary" @click="search">搜索</el-button>
+          <el-button @click="reset">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
 
     <ListLoadError :status="view.status" :error="view.error" @retry="list.retry" />
 
-    <el-table
-      v-loading="view.status === 'loading'"
-      :data="rows"
-      :empty-text="emptyText"
-      stripe
-      border
-    >
-      <el-table-column type="index" label="序号" width="70" align="center" :index="list.rowIndex" />
-      <el-table-column prop="postCode" label="岗位编码" />
-      <el-table-column prop="name" label="岗位名称" />
-      <el-table-column prop="sortValue" label="排序" width="90" align="center" />
-      <el-table-column label="状态" width="90" align="center">
-        <template #default="scope">
-          <el-tag :type="scope.row.status === 1 ? 'success' : 'info'">
-            {{ scope.row.statusLabel }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column prop="createTime" label="创建时间" />
-      <el-table-column label="操作" width="160" align="center">
-        <template #default="scope">
-          <el-button v-hasPermi="permissions.edit" link @click="openEdit(scope.row.id)"
-            >编辑</el-button
-          >
-          <el-button v-hasPermi="permissions.remove" link @click="remove(scope.row.id)"
-            >删除</el-button
-          >
-        </template>
-      </el-table-column>
-    </el-table>
+    <DataCard no-padding>
+      <div class="ls-table-scroll">
+        <el-table v-loading="view.status === 'loading'" :data="rows" :empty-text="emptyText" stripe>
+          <el-table-column
+            type="index"
+            label="序号"
+            width="70"
+            align="center"
+            :index="list.rowIndex"
+          />
+          <el-table-column prop="postCode" label="岗位编码" min-width="140">
+            <template #default="scope">
+              <span class="ls-mono">{{ scope.row.postCode }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="name" label="岗位名称" min-width="150" />
+          <el-table-column prop="sortValue" label="排序" width="90" align="center">
+            <template #default="scope">
+              <span class="ls-tnum">{{ scope.row.sortValue }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="状态" width="90" align="center">
+            <template #default="scope">
+              <el-tag :type="scope.row.status === 1 ? 'success' : 'info'">
+                {{ scope.row.statusLabel }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="createTime" label="创建时间" min-width="170">
+            <template #default="scope">
+              <span class="ls-tnum">{{ scope.row.createTime }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="160" align="center">
+            <template #default="scope">
+              <el-button v-hasPermi="permissions.edit" link @click="openEdit(scope.row.id)"
+                >编辑</el-button
+              >
+              <el-button v-hasPermi="permissions.remove" link @click="remove(scope.row.id)"
+                >删除</el-button
+              >
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
 
-    <ListPagination
-      :page="view.page"
-      :size="view.size"
-      :total="view.total"
-      @page-change="list.handlePageChange"
-      @size-change="list.handleSizeChange"
-    />
+      <template #footer>
+        <ListPagination
+          :page="view.page"
+          :size="view.size"
+          :total="view.total"
+          @page-change="list.handlePageChange"
+          @size-change="list.handleSizeChange"
+        />
+      </template>
+    </DataCard>
 
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="480px" destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="formRules" label-width="80px">
@@ -94,8 +113,10 @@
 import { defineComponent, onBeforeUnmount } from 'vue'
 
 import { removeById, saveOrUpdate } from '@/api/sysPost'
+import DataCard from '@/components/DataCard.vue'
 import ListLoadError from '@/components/ListLoadError.vue'
 import ListPagination from '@/components/ListPagination.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import {
   POST_PERMISSIONS,
   POST_STATUS_OPTIONS,
@@ -114,7 +135,7 @@ import type { FormInstance } from 'element-plus'
 
 export default defineComponent({
   name: 'SysPostList',
-  components: { ListLoadError, ListPagination },
+  components: { DataCard, ListLoadError, ListPagination, PageHeader },
   setup() {
     const userStore = useUserStore()
     const recognition = userStore.recognition
@@ -200,28 +221,3 @@ export default defineComponent({
   },
 })
 </script>
-
-<style lang="scss" scoped>
-.config-page {
-  background: #fff;
-  border-radius: 8px;
-  padding: 24px;
-}
-
-.page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 20px;
-  color: #303133;
-}
-
-.filter-form {
-  margin-bottom: 12px;
-}
-</style>

@@ -1,42 +1,57 @@
 <template>
-  <div class="config-page monitor-page">
-    <div class="page-header">
-      <h2 class="page-title">缓存监控</h2>
-      <el-button class="refresh-button" :loading="status === 'loading'" @click="load"
-        >刷新</el-button
-      >
-    </div>
+  <div class="ls-page monitor-page">
+    <PageHeader title="缓存监控" subtitle="观察 Redis 服务状态、内存水位、客户端连接与各库键统计">
+      <template #actions>
+        <el-button class="refresh-button" :loading="status === 'loading'" @click="load"
+          >刷新</el-button
+        >
+      </template>
+    </PageHeader>
 
     <ListLoadError v-if="status === 'failed'" status="failed" :error="error" @retry="load" />
 
-    <div v-if="view" v-loading="status === 'loading' && !loaded" class="metric-grid">
-      <section v-for="card in cards" :key="card.key" class="metric-card">
-        <h3 class="metric-title">{{ card.title }}</h3>
+    <div v-if="view" v-loading="status === 'loading' && !loaded" class="ls-metric-grid metric-grid">
+      <DataCard v-for="card in cards" :key="card.key" class="metric-card">
+        <template #header>
+          <h3 class="ls-metric-title metric-title">{{ card.title }}</h3>
+        </template>
         <template v-if="card.key === 'keyspace'">
-          <el-table
-            v-if="view.keyspaceAvailable"
-            :data="view.dbs"
-            :empty-text="'暂无数据'"
-            stripe
-            border
-          >
-            <el-table-column prop="db" label="数据库" min-width="90" />
-            <el-table-column prop="keys" label="键数" width="100" align="right" />
-            <el-table-column prop="expires" label="带过期" width="100" align="right" />
-            <el-table-column prop="avgTtl" label="平均 TTL" width="120" align="right" />
-          </el-table>
-          <p v-else class="metric-unavailable">不可用</p>
+          <div v-if="view.keyspaceAvailable" class="ls-table-scroll">
+            <el-table :data="view.dbs" :empty-text="'暂无数据'" stripe>
+              <el-table-column prop="db" label="数据库" min-width="90">
+                <template #default="scope">
+                  <span class="ls-mono">{{ scope.row.db }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column prop="keys" label="键数" width="100" align="right">
+                <template #default="scope">
+                  <span class="ls-tnum">{{ scope.row.keys }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column prop="expires" label="带过期" width="100" align="right">
+                <template #default="scope">
+                  <span class="ls-tnum">{{ scope.row.expires }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column prop="avgTtl" label="平均 TTL" width="120" align="right">
+                <template #default="scope">
+                  <span class="ls-tnum">{{ scope.row.avgTtl }}</span>
+                </template>
+              </el-table-column>
+            </el-table>
+          </div>
+          <p v-else class="ls-metric-unavailable metric-unavailable">不可用</p>
         </template>
         <template v-else-if="card.section.available">
-          <dl class="metric-lines">
-            <div v-for="line in card.section.lines" :key="line.label" class="metric-line">
+          <dl class="ls-metric-lines">
+            <div v-for="line in card.section.lines" :key="line.label" class="ls-metric-line">
               <dt>{{ line.label }}</dt>
-              <dd>{{ line.value }}</dd>
+              <dd class="ls-tnum">{{ line.value }}</dd>
             </div>
           </dl>
         </template>
-        <p v-else class="metric-unavailable">不可用</p>
-      </section>
+        <p v-else class="ls-metric-unavailable metric-unavailable">不可用</p>
+      </DataCard>
     </div>
   </div>
 </template>
@@ -44,7 +59,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 
+import DataCard from '@/components/DataCard.vue'
 import ListLoadError from '@/components/ListLoadError.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import { cacheInfoRequest, presentCacheInfo } from '@/config/monitor-cache'
 import { openRequestScope } from '@/request/request-scope'
 import { createSnapshotRead } from '@/request/snapshot-read'
@@ -103,70 +120,5 @@ onBeforeUnmount(() => snapshotRead.release())
 <style lang="scss" scoped>
 .monitor-page {
   min-width: 0;
-}
-
-.page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 20px;
-  color: #303133;
-}
-
-.metric-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 12px;
-  min-height: 120px;
-}
-
-.metric-card {
-  margin: 0;
-  padding: 16px;
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 8px;
-  background: var(--el-bg-color);
-}
-
-.metric-title {
-  margin: 0 0 12px;
-  font-size: 15px;
-  color: var(--el-text-color-primary);
-}
-
-.metric-lines {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.metric-line {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 13px;
-
-  dt {
-    color: var(--el-text-color-secondary);
-  }
-
-  dd {
-    margin: 0;
-    color: var(--el-text-color-primary);
-    text-align: right;
-    word-break: break-all;
-  }
-}
-
-.metric-unavailable {
-  margin: 0;
-  font-size: 13px;
-  color: var(--el-text-color-secondary);
 }
 </style>

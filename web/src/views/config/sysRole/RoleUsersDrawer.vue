@@ -263,7 +263,8 @@ defineExpose({ requestLeave, environmentChanged })
 <style lang="scss" scoped>
 .assign-role {
   margin: 0 0 12px;
-  color: #606266;
+  color: var(--ls-text-secondary);
+  font-size: 13px;
 }
 
 .assign-loading {
@@ -277,21 +278,24 @@ defineExpose({ requestLeave, environmentChanged })
 }
 
 .pane {
-  border: 1px solid #dcdfe6;
-  border-radius: 6px;
+  border: 1px solid var(--ls-border);
+  border-radius: var(--ls-radius-md, 10px);
+  background: var(--ls-surface-subtle);
   padding: 12px;
   min-height: 320px;
 }
 
 .pane h3 {
-  margin: 0 0 8px;
-  font-size: 15px;
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ls-text-primary);
 }
 
 .search-row {
   display: flex;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .user-list {
@@ -307,8 +311,10 @@ defineExpose({ requestLeave, environmentChanged })
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 4px 0;
-  border-bottom: 1px solid #f0f2f5;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--ls-border-subtle);
+  font-size: 13px;
+  color: var(--ls-text-primary);
 }
 
 .pager {
@@ -316,8 +322,8 @@ defineExpose({ requestLeave, environmentChanged })
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 8px;
-  color: #909399;
+  margin-top: 10px;
+  color: var(--ls-text-muted);
   font-size: 13px;
 }
 
@@ -327,6 +333,7 @@ defineExpose({ requestLeave, environmentChanged })
 
 .result-block h4 {
   margin: 0 0 8px;
+  color: var(--ls-text-primary);
 }
 
 .result-block ul {
@@ -335,25 +342,33 @@ defineExpose({ requestLeave, environmentChanged })
 }
 
 .empty {
-  color: #909399;
+  color: var(--ls-text-muted);
 }
 
 .assign-error {
-  color: #f56c6c;
+  color: var(--ls-danger);
 }
 
 .assign-status {
-  color: #e6a23c;
+  color: var(--ls-warning);
 }
 
 .result-panel {
-  padding: 12px;
-  border: 1px solid #e6a23c;
-  border-radius: 6px;
+  padding: 14px;
+  border: 1px solid var(--ls-warning);
+  border-radius: var(--ls-radius-md, 10px);
+  background: var(--ls-surface-subtle);
 }
 
 .result-panel h3 {
   margin-top: 0;
   font-size: 16px;
+  color: var(--ls-text-primary);
+}
+
+@media (max-width: 768px) {
+  .dual-list {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

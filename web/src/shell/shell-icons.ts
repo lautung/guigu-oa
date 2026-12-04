@@ -100,6 +100,12 @@ const ICONS: Record<string, IconSpec> = {
   ExitFullScreen: {
     paths: ['M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5'],
   },
+  Plus: {
+    paths: ['M12 5v14M5 12h14'],
+  },
+  Calendar: {
+    paths: ['M4 6h16v14H4z', 'M8 3v4M16 3v4M4 10h16'],
+  },
 }
 
 const cache = new Map<string, FunctionalComponent>()

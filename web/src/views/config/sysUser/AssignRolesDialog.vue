@@ -199,7 +199,8 @@ defineExpose({ requestLeave, environmentChanged })
 <style lang="scss" scoped>
 .assign-user {
   margin: 0 0 12px;
-  color: #606266;
+  color: var(--ls-text-secondary);
+  font-size: 13px;
 }
 
 .assign-loading {
@@ -209,6 +210,10 @@ defineExpose({ requestLeave, environmentChanged })
 .role-picker {
   max-height: 320px;
   overflow-y: auto;
+  padding: 12px;
+  border: 1px solid var(--ls-border);
+  border-radius: var(--ls-radius-md, 10px);
+  background: var(--ls-surface-subtle);
 }
 
 .role-block {
@@ -218,6 +223,7 @@ defineExpose({ requestLeave, environmentChanged })
 .role-block h3,
 .role-block h4 {
   margin: 0 0 8px;
+  color: var(--ls-text-primary);
 }
 
 .role-block ul {
@@ -226,25 +232,27 @@ defineExpose({ requestLeave, environmentChanged })
 }
 
 .role-empty {
-  color: #909399;
+  color: var(--ls-text-muted);
 }
 
 .assign-error {
-  color: #f56c6c;
+  color: var(--ls-danger);
 }
 
 .assign-status {
-  color: #e6a23c;
+  color: var(--ls-warning);
 }
 
 .result-panel {
-  padding: 12px;
-  border: 1px solid #e6a23c;
-  border-radius: 6px;
+  padding: 14px;
+  border: 1px solid var(--ls-warning);
+  border-radius: var(--ls-radius-md, 10px);
+  background: var(--ls-surface-subtle);
 }
 
 .result-panel h3 {
   margin-top: 0;
   font-size: 16px;
+  color: var(--ls-text-primary);
 }
 </style>

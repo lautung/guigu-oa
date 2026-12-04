@@ -1,23 +1,32 @@
 <template>
-  <div class="workbench-page">
+  <div class="ls-page workbench-page">
     <header class="workbench-head">
       <div class="workbench-head-text">
+        <div class="workbench-meta-top">
+          <span class="workbench-date ls-tnum">{{ dateLabel }}</span>
+          <span v-if="userStore.name" class="meta-sep">·</span>
+          <span v-if="userStore.name" class="workbench-user">欢迎回来，{{ userStore.name }}</span>
+        </div>
         <h2 class="workbench-title">工作台</h2>
         <p class="workbench-meta">
-          <span class="workbench-date">{{ dateLabel }}</span>
-          <span class="meta-sep">·</span>
-          <span class="pending-headline">{{ headline }}</span>
+          <span class="pending-headline ls-tnum">{{ headline }}</span>
         </p>
       </div>
       <div class="workbench-actions">
-        <el-button @click="go(PATHS.WORK_START)">发起审批</el-button>
-        <el-button type="primary" @click="go(PATHS.WORK_PENDING)">处理待办</el-button>
+        <el-button @click="go(PATHS.WORK_START)">
+          <el-icon class="btn-icon"><component :is="shellIcon('Plus')" /></el-icon>
+          发起审批
+        </el-button>
+        <el-button type="primary" @click="go(PATHS.WORK_PENDING)">
+          <el-icon class="btn-icon"><component :is="shellIcon('CircleCheck')" /></el-icon>
+          处理待办
+        </el-button>
       </div>
     </header>
 
     <div
       v-if="status === 'loading'"
-      class="workbench-card workbench-skeleton"
+      class="ls-card workbench-skeleton"
       :data-rows="WORKBENCH_SKELETON_ROWS"
     >
       <el-skeleton :rows="WORKBENCH_SKELETON_ROWS" animated />
@@ -35,20 +44,27 @@
           :class="{ 'is-primary': kpi.emphasis }"
           @click="go(kpi.path)"
         >
-          <span class="kpi-label">{{ kpi.label }}</span>
-          <strong class="kpi-value">{{ kpi.value }}</strong>
-          <span class="kpi-hint">{{ kpi.hint }}<span class="kpi-arrow">→</span></span>
+          <span class="kpi-top">
+            <span class="kpi-label">{{ kpi.label }}</span>
+            <span class="kpi-arrow">→</span>
+          </span>
+          <span class="kpi-bottom">
+            <strong class="kpi-value ls-tnum">{{ kpi.value }}</strong>
+            <span class="kpi-hint" :class="{ 'is-pill': kpi.emphasis }">
+              <span v-if="kpi.emphasis" class="kpi-dot" />
+              {{ kpi.hint }}
+            </span>
+          </span>
         </button>
       </div>
 
       <div class="workbench-grid">
-        <section class="workbench-card recent-card">
-          <header class="card-head">
-            <h3 class="card-title">近期审批</h3>
+        <DataCard title="近期审批" no-padding class="recent-card">
+          <template #header-extra>
             <el-button link size="small" class="card-link" @click="go(PATHS.WORK_PENDING)">
-              查看全部
+              查看全部 →
             </el-button>
-          </header>
+          </template>
 
           <div v-if="recent.length === 0" class="workbench-empty">
             <el-empty description="当前没有待处理事项">
@@ -58,7 +74,7 @@
             </el-empty>
           </div>
 
-          <div v-else class="table-scroll">
+          <div v-else class="ls-table-scroll">
             <el-table
               :data="recent"
               size="small"
@@ -67,9 +83,9 @@
               @row-click="openRecent"
             >
               <el-table-column prop="title" label="标题" min-width="170" show-overflow-tooltip />
-              <el-table-column prop="processTypeName" label="类型" width="104" />
-              <el-table-column prop="name" label="发起人" width="90" />
-              <el-table-column label="状态" width="92">
+              <el-table-column prop="processTypeName" label="类型" width="108" />
+              <el-table-column prop="name" label="发起人" width="94" />
+              <el-table-column label="状态" width="96">
                 <template #default="{ row }">
                   <el-tag size="small" :type="row.statusTagType">{{ row.statusLabel }}</el-tag>
                 </template>
@@ -77,19 +93,16 @@
               <el-table-column prop="createTime" label="提交时间" width="160" />
             </el-table>
           </div>
-        </section>
+        </DataCard>
 
         <aside class="workbench-side">
-          <section class="workbench-card notice-card">
-            <header class="card-head">
-              <h3 class="card-title">公告</h3>
-              <div class="card-head-actions">
-                <span class="unread-count">{{ unreadLabel }}</span>
-                <el-button link size="small" class="card-link" @click="go(PATHS.NOTICE)">
-                  全部
-                </el-button>
-              </div>
-            </header>
+          <DataCard title="公告" no-padding class="notice-card">
+            <template #header-extra>
+              <span class="unread-count ls-tnum">{{ unreadLabel }}</span>
+              <el-button link size="small" class="card-link" @click="go(PATHS.NOTICE)">
+                全部
+              </el-button>
+            </template>
 
             <ul v-if="notices.length" class="notice-list">
               <li v-for="notice in notices" :key="notice.id">
@@ -97,21 +110,19 @@
                   <span class="notice-dot" :class="{ unread: !notice.read }" />
                   <span class="notice-body">
                     <span class="notice-title">{{ notice.title }}</span>
-                    <small class="notice-meta"
-                      ><DictTag :dict-type="DICT_TYPES.noticeType" :value="notice.type" /> ·
-                      {{ notice.publishTime }}</small
-                    >
+                    <small class="notice-meta ls-tnum">
+                      <DictTag :dict-type="DICT_TYPES.noticeType" :value="notice.type" />
+                      <span>·</span>
+                      <span>{{ notice.publishTime }}</span>
+                    </small>
                   </span>
                 </button>
               </li>
             </ul>
             <p v-else class="notice-empty">暂无未读公告</p>
-          </section>
+          </DataCard>
 
-          <section class="workbench-card quick-card">
-            <header class="card-head">
-              <h3 class="card-title">快捷入口</h3>
-            </header>
+          <DataCard title="快捷入口" class="quick-card">
             <div class="quick-grid">
               <button
                 v-for="link in quickLinks"
@@ -120,11 +131,13 @@
                 class="quick-link"
                 @click="go(link.path)"
               >
-                <el-icon class="quick-icon"><component :is="shellIcon(link.icon)" /></el-icon>
-                <span>{{ link.title }}</span>
+                <span class="quick-icon-wrap">
+                  <el-icon class="quick-icon"><component :is="shellIcon(link.icon)" /></el-icon>
+                </span>
+                <span class="quick-title">{{ link.title }}</span>
               </button>
             </div>
-          </section>
+          </DataCard>
         </aside>
       </div>
     </template>
@@ -135,6 +148,7 @@
 import { computed, onBeforeUnmount, onMounted, shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
 
+import DataCard from '@/components/DataCard.vue'
 import DictTag from '@/components/DictTag.vue'
 import ListLoadError from '@/components/ListLoadError.vue'
 import { DICT_TYPES } from '@/config/dict'
@@ -142,8 +156,8 @@ import { createNoticeUnreadSource } from '@/notice/unread'
 import { openRequestScope } from '@/request/request-scope'
 import { createSnapshotRead } from '@/request/snapshot-read'
 import { PATHS, noticeDetailPath } from '@/router/paths'
-import { useUserStore } from '@/store/modules/user'
 import { shellIcon } from '@/shell/shell-icons'
+import { useUserStore } from '@/store/modules/user'
 import type {
   NoticeFeedItem,
   PageResult,
@@ -241,18 +255,11 @@ onBeforeUnmount(() => workbenchRead.release())
 </script>
 
 <style lang="scss" scoped>
-.workbench-page {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-
 .workbench-head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
+  gap: 12px 16px;
   flex-wrap: wrap;
 }
 
@@ -260,173 +267,209 @@ onBeforeUnmount(() => workbenchRead.release())
   min-width: 0;
 }
 
-.workbench-title {
-  margin: 0 0 4px;
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--el-text-color-primary);
-}
-
-.workbench-meta {
+.workbench-meta-top {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 6px;
-  margin: 0;
   font-size: 12px;
-  color: var(--el-text-color-secondary);
+  font-weight: 500;
+  color: var(--ls-text-muted);
 }
 
 .meta-sep {
-  color: var(--el-border-color);
+  color: var(--ls-border-strong);
+}
+
+.workbench-title {
+  margin: 4px 0 4px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ls-text-primary);
+}
+
+.workbench-meta {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ls-text-secondary);
 }
 
 .workbench-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   flex-shrink: 0;
 }
 
-.workbench-card {
-  min-width: 0;
-  background: var(--el-bg-color);
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 10px;
-  overflow: hidden;
+.btn-icon {
+  margin-right: 4px;
 }
 
 .workbench-skeleton {
-  padding: 18px;
+  padding: 20px;
 }
 
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
 }
 
 .kpi-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
+  justify-content: space-between;
+  gap: 14px;
   min-width: 0;
-  padding: 14px 16px;
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 10px;
-  background: var(--el-bg-color);
-  color: var(--el-text-color-primary);
+  padding: 16px 18px;
+  border: 1px solid var(--ls-border);
+  border-radius: var(--ls-radius-md);
+  background: var(--ls-surface);
+  color: var(--ls-text-primary);
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s ease;
+  box-shadow: var(--ls-shadow-xs);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
 }
 
 .kpi-card:hover,
 .kpi-card:focus-visible {
-  border-color: var(--el-color-primary-light-5);
+  border-color: var(--ls-primary-border);
+  box-shadow: var(--ls-shadow-sm);
+  transform: translateY(-1px);
   outline: none;
 }
 
 .kpi-card.is-primary {
-  border-color: var(--el-color-primary-light-7);
-  background: linear-gradient(180deg, var(--el-color-primary-light-9), var(--el-bg-color) 72%);
+  border-color: var(--ls-primary-border);
+  background: linear-gradient(135deg, var(--ls-primary-tint) 0%, var(--ls-surface) 75%);
+}
+
+.kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
 }
 
 .kpi-label {
   font-size: 12px;
-  color: var(--el-text-color-secondary);
+  font-weight: 600;
+  color: var(--ls-text-secondary);
+}
+
+.kpi-card.is-primary .kpi-label {
+  color: var(--ls-primary);
+}
+
+.kpi-arrow {
+  font-size: 13px;
+  color: var(--ls-text-subtle);
+  transition: transform 0.15s ease;
+}
+
+.kpi-card:hover .kpi-arrow {
+  transform: translateX(2px);
+  color: var(--ls-primary);
+}
+
+.kpi-bottom {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
 }
 
 .kpi-value {
   font-size: 28px;
-  line-height: 1.1;
+  line-height: 1.05;
   font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .kpi-card.is-primary .kpi-value {
-  color: var(--el-color-primary);
+  color: var(--ls-primary);
 }
 
 .kpi-hint {
-  display: flex;
-  align-items: center;
-  gap: 3px;
   font-size: 11px;
-  color: var(--el-text-color-secondary);
+  color: var(--ls-text-muted);
 }
 
-.kpi-arrow {
-  color: var(--el-text-color-placeholder);
+.kpi-hint.is-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--ls-radius-pill);
+  background: var(--ls-primary-tint);
+  color: var(--ls-primary);
+  font-weight: 500;
+}
+
+.kpi-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .workbench-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-  gap: 12px;
+  gap: 14px;
   align-items: start;
 }
 
 .workbench-side {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   min-width: 0;
 }
 
-.card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--el-border-color-lighter);
-}
-
-.card-title {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--el-text-color-primary);
-}
-
-.card-head-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .unread-count {
+  padding: 2px 8px;
+  border-radius: var(--ls-radius-pill);
+  background: var(--ls-surface-subtle);
   font-size: 11px;
-  color: var(--el-text-color-secondary);
-}
-
-.table-scroll {
-  overflow-x: auto;
+  font-weight: 500;
+  color: var(--ls-text-secondary);
 }
 
 .recent-table {
-  min-width: 640px;
+  min-width: 620px;
+}
+
+.recent-table :deep(.el-table__row) {
+  cursor: pointer;
 }
 
 .workbench-empty {
-  padding: 26px 0;
+  padding: 28px 16px;
 }
 
 .notice-list {
   list-style: none;
   margin: 0;
-  padding: 6px 14px 10px;
+  padding: 4px 16px 8px;
 }
 
 .notice-item {
   display: flex;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
-  padding: 8px 0;
+  padding: 10px 0;
   border: 0;
-  border-bottom: 1px dashed var(--el-border-color-lighter);
+  border-bottom: 1px solid var(--ls-border-subtle);
   background: transparent;
-  color: var(--el-text-color-primary);
+  color: var(--ls-text-primary);
   text-align: left;
   cursor: pointer;
 }
@@ -437,7 +480,7 @@ onBeforeUnmount(() => workbenchRead.release())
 
 .notice-item:hover .notice-title,
 .notice-item:focus-visible .notice-title {
-  color: var(--el-color-primary);
+  color: var(--ls-primary);
 }
 
 .notice-item:focus-visible {
@@ -445,76 +488,100 @@ onBeforeUnmount(() => workbenchRead.release())
 }
 
 .notice-dot {
-  width: 6px;
-  height: 6px;
-  margin-top: 5px;
+  width: 7px;
+  height: 7px;
+  margin-top: 6px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--el-border-color);
+  background: var(--ls-border-strong);
 }
 
 .notice-dot.unread {
-  background: var(--el-color-danger);
+  background: var(--ls-danger);
 }
 
 .notice-body {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
 }
 
 .notice-title {
   overflow: hidden;
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1.45;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .notice-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 11px;
-  color: var(--el-text-color-secondary);
+  color: var(--ls-text-muted);
 }
 
 .notice-empty {
   margin: 0;
-  padding: 20px 14px;
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
+  padding: 24px 16px;
+  font-size: 13px;
+  color: var(--ls-text-muted);
   text-align: center;
 }
 
 .quick-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  padding: 12px;
+  gap: 10px;
 }
 
 .quick-link {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
   min-width: 0;
-  padding: 9px 10px;
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 8px;
-  background: var(--el-fill-color-lighter);
-  color: var(--el-text-color-regular);
-  font-size: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--ls-border);
+  border-radius: var(--ls-radius-sm);
+  background: var(--ls-surface-subtle);
+  color: var(--ls-text-primary);
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .quick-link:hover,
 .quick-link:focus-visible {
-  border-color: var(--el-color-primary-light-5);
-  color: var(--el-color-primary);
+  border-color: var(--ls-primary-border);
+  background: var(--ls-primary-tint);
+  color: var(--ls-primary);
   outline: none;
 }
 
-.quick-icon {
+.quick-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--ls-radius-sm);
+  background: var(--ls-surface);
+  border: 1px solid var(--ls-border-subtle);
+  color: var(--ls-primary);
   flex-shrink: 0;
+}
+
+.quick-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @media (max-width: 1180px) {

@@ -1,28 +1,34 @@
 <template>
-  <div class="config-page monitor-page">
-    <div class="page-header">
-      <h2 class="page-title">服务监控</h2>
-      <el-button class="refresh-button" :loading="status === 'loading'" @click="load"
-        >刷新</el-button
-      >
-    </div>
+  <div class="ls-page monitor-page">
+    <PageHeader
+      title="服务监控"
+      subtitle="采集宿主机 CPU 负载、JVM 内存线程、磁盘挂载与数据库连接池"
+    >
+      <template #actions>
+        <el-button class="refresh-button" :loading="status === 'loading'" @click="load"
+          >刷新</el-button
+        >
+      </template>
+    </PageHeader>
 
     <ListLoadError v-if="status === 'failed'" status="failed" :error="error" @retry="load" />
 
-    <div v-if="view" v-loading="status === 'loading' && !loaded" class="metric-grid">
-      <section v-for="card in cards" :key="card.key" class="metric-card">
-        <h3 class="metric-title">{{ card.title }}</h3>
+    <div v-if="view" v-loading="status === 'loading' && !loaded" class="ls-metric-grid metric-grid">
+      <DataCard v-for="card in cards" :key="card.key" class="metric-card">
+        <template #header>
+          <h3 class="ls-metric-title metric-title">{{ card.title }}</h3>
+        </template>
         <template v-if="card.section.available">
-          <dl class="metric-lines">
-            <div v-for="line in card.section.lines" :key="line.label" class="metric-line">
+          <dl class="ls-metric-lines">
+            <div v-for="line in card.section.lines" :key="line.label" class="ls-metric-line">
               <dt>{{ line.label }}</dt>
-              <dd>{{ line.value }}</dd>
+              <dd class="ls-tnum">{{ line.value }}</dd>
             </div>
           </dl>
           <div v-for="disk in card.section.disks" :key="disk.mountPoint" class="disk-row">
             <div class="disk-head">
-              <span class="disk-mount">{{ disk.mountPoint }}</span>
-              <span class="disk-text"
+              <span class="disk-mount ls-mono">{{ disk.mountPoint }}</span>
+              <span class="disk-text ls-tnum"
                 >已用 {{ disk.used }} / 共 {{ disk.total }}（{{ disk.percentLabel }}）</span
               >
             </div>
@@ -33,8 +39,8 @@
             />
           </div>
         </template>
-        <p v-else class="metric-unavailable">不可用</p>
-      </section>
+        <p v-else class="ls-metric-unavailable metric-unavailable">不可用</p>
+      </DataCard>
     </div>
   </div>
 </template>
@@ -42,7 +48,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 
+import DataCard from '@/components/DataCard.vue'
 import ListLoadError from '@/components/ListLoadError.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import {
   presentServerMetrics,
   serverMetricsRequest,
@@ -105,73 +113,8 @@ onBeforeUnmount(() => snapshotRead.release())
   min-width: 0;
 }
 
-.page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 20px;
-  color: #303133;
-}
-
-.metric-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 12px;
-  min-height: 120px;
-}
-
-.metric-card {
-  margin: 0;
-  padding: 16px;
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 8px;
-  background: var(--el-bg-color);
-}
-
-.metric-title {
-  margin: 0 0 12px;
-  font-size: 15px;
-  color: var(--el-text-color-primary);
-}
-
-.metric-lines {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.metric-line {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 13px;
-
-  dt {
-    color: var(--el-text-color-secondary);
-  }
-
-  dd {
-    margin: 0;
-    color: var(--el-text-color-primary);
-    text-align: right;
-    word-break: break-all;
-  }
-}
-
-.metric-unavailable {
-  margin: 0;
-  font-size: 13px;
-  color: var(--el-text-color-secondary);
-}
-
 .disk-row {
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 
   &:last-child {
     margin-bottom: 0;
@@ -182,17 +125,17 @@ onBeforeUnmount(() => snapshotRead.release())
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
   font-size: 13px;
 }
 
 .disk-mount {
-  color: var(--el-text-color-primary);
+  color: var(--ls-text-primary);
   word-break: break-all;
 }
 
 .disk-text {
-  color: var(--el-text-color-secondary);
+  color: var(--ls-text-secondary);
   text-align: right;
 }
 </style>
