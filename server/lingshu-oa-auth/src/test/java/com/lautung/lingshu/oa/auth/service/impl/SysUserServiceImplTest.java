@@ -6,6 +6,7 @@ import com.lautung.lingshu.oa.auth.service.SysPostService;
 import com.lautung.lingshu.oa.auth.service.SysUserPostService;
 import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
 import com.lautung.lingshu.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
 import com.lautung.lingshu.oa.security.session.TokenSessionService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
@@ -215,5 +216,33 @@ class SysUserServiceImplTest {
         InOrder order = inOrder(tokenSessionService);
         order.verify(tokenSessionService).invalidateAllForUser(7L);
         order.verify(tokenSessionService).enableUser(7L);
+    }
+
+    @Test
+    void banAndUnbanDelegateToTokenSessionServiceAndRejectSelfOrMissingUser() {
+        TokenSessionService tokenSessionService = mock(TokenSessionService.class);
+        ReflectionTestUtils.setField(service, "tokenSessionService", tokenSessionService);
+        LoginUserInfoHelper.setUserId(1L);
+        try {
+            BusinessException selfBan = assertThrows(BusinessException.class, () -> service.banUser(1L, 600L));
+            assertEquals(201, selfBan.getCode());
+            assertEquals("不能封禁当前登录用户", selfBan.getMessage());
+
+            when(mapper.selectById(99L)).thenReturn(null);
+            BusinessException missingBan = assertThrows(BusinessException.class, () -> service.banUser(99L, 600L));
+            assertEquals(201, missingBan.getCode());
+            assertEquals("用户不存在", missingBan.getMessage());
+
+            SysUser target = new SysUser();
+            target.setId(7L);
+            when(mapper.selectById(7L)).thenReturn(target);
+            service.banUser(7L, 600L);
+            verify(tokenSessionService).disableUser(7L, 600L);
+
+            service.unbanUser(7L);
+            verify(tokenSessionService).enableUser(7L);
+        } finally {
+            LoginUserInfoHelper.clear();
+        }
     }
 }

@@ -16,6 +16,7 @@ vi.mock('element-plus', async (importOriginal) => {
 })
 
 const sysUserApi = vi.hoisted(() => ({
+  banUser: vi.fn(),
   downloadImportTemplate: vi.fn(),
   exportUsers: vi.fn(),
   findDeptTree: vi.fn(),
@@ -25,6 +26,7 @@ const sysUserApi = vi.hoisted(() => ({
   removeById: vi.fn(),
   resetPassword: vi.fn(),
   saveOrUpdate: vi.fn(),
+  unbanUser: vi.fn(),
   updateStatus: vi.fn(),
 }))
 const sysMenuApi = vi.hoisted(() => ({
@@ -162,6 +164,8 @@ beforeEach(() => {
   sysUserApi.removeById.mockResolvedValue(ok(null))
   sysUserApi.resetPassword.mockResolvedValue(ok(null))
   sysUserApi.saveOrUpdate.mockResolvedValue(ok(null))
+  sysUserApi.banUser.mockResolvedValue(ok(null))
+  sysUserApi.unbanUser.mockResolvedValue(ok(null))
   sysUserApi.updateStatus.mockResolvedValue(ok(null))
   sysUserApi.exportUsers.mockResolvedValue(new Blob(['xlsx']))
   sysUserApi.downloadImportTemplate.mockResolvedValue(new Blob(['xlsx']))
@@ -249,6 +253,16 @@ describe('SysUser list page', () => {
 
     await wrapper.vm.remove(3)
     expect(sysUserApi.removeById).toHaveBeenCalledWith(3)
+
+    wrapper.vm.openBanDialog(3, 'bob')
+    expect(wrapper.vm.banDialogVisible).toBe(true)
+    wrapper.vm.banSeconds = 900
+    await wrapper.vm.submitBan()
+    expect(sysUserApi.banUser).toHaveBeenCalledWith(3, 900)
+    expect(wrapper.vm.banDialogVisible).toBe(false)
+
+    await wrapper.vm.handleUnban(3, 'bob')
+    expect(sysUserApi.unbanUser).toHaveBeenCalledWith(3)
   })
 
   it('filters by the left dept tree, resets to page one, and clears on a second click', async () => {

@@ -16,6 +16,7 @@ import com.lautung.lingshu.oa.model.system.SysUser;
 import com.lautung.lingshu.oa.security.authz.BackofficeCheck;
 import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
 import com.lautung.lingshu.oa.security.password.PasswordCodec;
+import com.lautung.lingshu.oa.vo.system.SysUserBanRequest;
 import com.lautung.lingshu.oa.vo.system.SysUserDetailVo;
 import com.lautung.lingshu.oa.vo.system.SysUserQueryVo;
 import com.lautung.lingshu.oa.vo.system.SysUserResetPasswordRequest;
@@ -229,6 +230,25 @@ public class SysUserController {
         // 复用改密语句：新哈希与 token_version + 1 在同一条 UPDATE 里落库，
         // 目标用户此前签发的全部会话立即失效（ADR 0029），操作者自己的令牌不受影响。
         service.changePassword(id, passwordCodec.encode(request.getNewPassword()));
+        return Result.ok();
+    }
+
+    @BackofficeCheck(value = "/system/sysUser", permission = "system:user:edit")
+    @Operation(summary = "临时封禁用户")
+    @OperLog(title = "用户·临时封禁", businessType = BusinessType.UPDATE)
+    @PostMapping("{id}/ban")
+    public Result ban(@PathVariable Long id,
+                      @Valid @RequestBody SysUserBanRequest request) {
+        service.banUser(id, request.getSeconds());
+        return Result.ok();
+    }
+
+    @BackofficeCheck(value = "/system/sysUser", permission = "system:user:edit")
+    @Operation(summary = "解除用户封禁")
+    @OperLog(title = "用户·解除封禁", businessType = BusinessType.UPDATE)
+    @PostMapping("{id}/unban")
+    public Result unban(@PathVariable Long id) {
+        service.unbanUser(id);
         return Result.ok();
     }
 

@@ -51,7 +51,9 @@ import {
   attendanceDayStatusLabel,
   attendanceDayStatusTagType,
   monthRecordsRequest,
+  presentLeaveBalanceStrip,
   presentMonth,
+  presentMonthCalendar,
   applicationEditable,
   applicationStatusLabel,
   applicationStatusTagType,
@@ -988,6 +990,31 @@ describe('config/attendance', () => {
         { id: 1, name: '年假', balanceRequired: 1, availableHoursText: '8' },
         { id: 2, name: '事假', balanceRequired: 0, availableHoursText: '' },
       ])
+
+      expect(
+        presentLeaveBalanceStrip([
+          { id: 1, name: '年假', balanceRequired: 1, availableHoursText: '8' },
+          { id: 2, name: '事假', balanceRequired: 0, availableHoursText: '' },
+        ]),
+      ).toEqual([{ id: 1, name: '年假', balanceRequired: 1, availableHoursText: '8' }])
+    })
+
+    it('projects month days into a 7-column Monday-first calendar grid', () => {
+      // 2026-12-01 is Tuesday (weekday 2) -> 1 leading blank cell before day 1.
+      const cells = presentMonthCalendar(
+        presentMonth({
+          month: '2026-12',
+          days: [
+            { date: '2026-12-01', weekday: 2, dayType: 1, workday: true, status: 1 },
+            { date: '2026-12-02', weekday: 3, dayType: 1, workday: true, status: 1 },
+          ],
+        }),
+      )
+      expect(cells).toHaveLength(7)
+      expect(cells[0].blank).toBe(true)
+      expect(cells[1]).toEqual(expect.objectContaining({ blank: false, dayNumber: '1' }))
+      expect(cells[2]).toEqual(expect.objectContaining({ blank: false, dayNumber: '2' }))
+      expect(cells[3].blank).toBe(true)
     })
   })
 })

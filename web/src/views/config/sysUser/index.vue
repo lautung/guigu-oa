@@ -86,7 +86,7 @@
                   <span class="ls-tnum">{{ scope.row.createTime }}</span>
                 </template>
               </el-table-column>
-              <el-table-column label="操作" width="330" align="center">
+              <el-table-column label="操作" width="400" align="center">
                 <template #default="scope">
                   <el-button v-hasPermi="permissions.edit" link @click="openEdit(scope.row.id)"
                     >编辑</el-button
@@ -107,6 +107,18 @@
                     link
                     @click="openResetPassword(scope.row.id, scope.row.username)"
                     >重置密码</el-button
+                  >
+                  <el-button
+                    v-hasPermi="permissions.edit"
+                    link
+                    @click="openBanDialog(scope.row.id, scope.row.username)"
+                    >封禁</el-button
+                  >
+                  <el-button
+                    v-hasPermi="permissions.edit"
+                    link
+                    @click="handleUnban(scope.row.id, scope.row.username)"
+                    >解封</el-button
                   >
                   <el-button v-hasPermi="permissions.remove" link @click="remove(scope.row.id)"
                     >删除</el-button
@@ -217,6 +229,31 @@
 
     <AssignRolesDialog ref="assignRolesDialog" v-model="assignRolesVisible" :user="assignUser" />
 
+    <el-dialog v-model="banDialogVisible" :title="banDialogTitle" width="440px" destroy-on-close>
+      <el-form label-width="90px">
+        <el-form-item label="封禁时长">
+          <el-select v-model="banSeconds" style="width: 100%">
+            <el-option
+              v-for="option in banDurationOptions"
+              :key="option.seconds"
+              :label="option.label"
+              :value="option.seconds"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="自定义(秒)">
+          <el-input-number v-model="banSeconds" :min="banMinSeconds" :max="banMaxSeconds" />
+        </el-form-item>
+      </el-form>
+      <p class="import-hint">临时封禁作用于在线会话与登录拦截，不改变账号停用开关。</p>
+      <template #footer>
+        <div>
+          <el-button @click="banDialogVisible = false">取消</el-button>
+          <el-button type="primary" :loading="banning" @click="submitBan">确认封禁</el-button>
+        </div>
+      </template>
+    </el-dialog>
+
     <el-dialog v-model="importDialogVisible" title="导入用户" width="720px" destroy-on-close>
       <div class="import-toolbar">
         <el-button link type="primary" @click="handleDownloadTemplate">下载模板</el-button>
@@ -281,6 +318,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch, defineComponent } fro
 import { onBeforeRouteLeave } from 'vue-router'
 
 import {
+  banUser,
   downloadImportTemplate,
   exportUsers,
   findDeptTree,
@@ -290,6 +328,7 @@ import {
   removeById,
   resetPassword,
   saveOrUpdate,
+  unbanUser,
   updateStatus,
 } from '@/api/sysUser'
 import DataCard from '@/components/DataCard.vue'
@@ -299,6 +338,9 @@ import PageHeader from '@/components/PageHeader.vue'
 import { useAssignRoles } from '@/config/assign-roles-browser'
 import {
   ALL_DEPTS_ID,
+  BAN_DURATION_OPTIONS,
+  BAN_MAX_SECONDS,
+  BAN_MIN_SECONDS,
   emptyForm,
   emptyResetPasswordForm,
   formRules,
@@ -437,6 +479,13 @@ export default defineComponent({
       importResult: null as UserImportResultView | null,
       importError: '',
       importAccept: IMPORT_ACCEPT,
+      banDialogVisible: false,
+      banning: false,
+      banTarget: null as { id: EntityId; username?: string } | null,
+      banSeconds: BAN_DURATION_OPTIONS[1].seconds as number,
+      banDurationOptions: BAN_DURATION_OPTIONS,
+      banMinSeconds: BAN_MIN_SECONDS,
+      banMaxSeconds: BAN_MAX_SECONDS,
     }
   },
   computed: {
@@ -452,6 +501,10 @@ export default defineComponent({
     resetDialogTitle() {
       const username = this.resetTarget?.username
       return username ? `重置密码 — ${username}` : '重置密码'
+    },
+    banDialogTitle() {
+      const username = this.banTarget?.username
+      return username ? `临时封禁 — ${username}` : '临时封禁'
     },
     importSummary(): string {
       return this.importResult ? importResultSummary(this.importResult) : ''
@@ -639,6 +692,31 @@ export default defineComponent({
     toggleStatus(id: EntityId, statusEnabled: boolean) {
       const nextStatus = statusEnabled ? 0 : 1
       return this.list.runWrite(() => updateStatus(id, nextStatus), '操作成功')
+    },
+    openBanDialog(id: EntityId, username?: string) {
+      this.banTarget = { id, username }
+      this.banSeconds = BAN_DURATION_OPTIONS[1].seconds
+      this.banDialogVisible = true
+    },
+    async submitBan() {
+      const target = this.banTarget
+      if (!target) return
+      this.banning = true
+      try {
+        if (await this.list.runWrite(() => banUser(target.id, this.banSeconds), '已临时封禁')) {
+          this.banDialogVisible = false
+        }
+      } finally {
+        this.banning = false
+      }
+    },
+    handleUnban(id: EntityId, username?: string) {
+      const nameLabel = username ? `「${username}」` : '该用户'
+      return this.list.confirmRemove(
+        `确认解除${nameLabel}的临时封禁？`,
+        () => unbanUser(id),
+        '已解除封禁',
+      )
     },
   },
 })

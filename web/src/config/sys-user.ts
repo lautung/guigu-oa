@@ -34,6 +34,16 @@ export const RESET_PASSWORD_MAX_LENGTH = 100
 
 export const RESET_PASSWORD_LENGTH_MESSAGE = '密码长度必须在 6 到 100 位之间'
 
+export const BAN_DURATION_OPTIONS = [
+  { label: '15 分钟', seconds: 15 * 60 },
+  { label: '1 小时', seconds: 60 * 60 },
+  { label: '24 小时', seconds: 24 * 60 * 60 },
+  { label: '7 天', seconds: 7 * 24 * 60 * 60 },
+] as const
+
+export const BAN_MIN_SECONDS = 1
+export const BAN_MAX_SECONDS = 30 * 24 * 60 * 60
+
 export interface ResetPasswordForm {
   newPassword: string
   confirmPassword: string
@@ -155,6 +165,23 @@ export function resetPasswordRequest(id: EntityId, newPassword: string): ApiRequ
     method: 'post',
     url: `${SYS_USER_API}/${id}/resetPassword`,
     data: { newPassword },
+  }
+}
+
+/** 管理员临时封禁账号（#346 US 10）：与 sys_user.status 正交，按秒生效。 */
+export function banUserRequest(id: EntityId, seconds: number): ApiRequestConfig {
+  return {
+    method: 'post',
+    url: `${SYS_USER_API}/${id}/ban`,
+    data: { seconds },
+  }
+}
+
+/** 管理员解除账号临时封禁（#346 US 10）。 */
+export function unbanUserRequest(id: EntityId): ApiRequestConfig {
+  return {
+    method: 'post',
+    url: `${SYS_USER_API}/${id}/unban`,
   }
 }
 
