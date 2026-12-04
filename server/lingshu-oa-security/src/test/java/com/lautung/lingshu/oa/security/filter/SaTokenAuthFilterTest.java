@@ -6,13 +6,13 @@ import cn.dev33.satoken.dao.SaTokenDaoDefaultImpl;
 import cn.dev33.satoken.filter.SaTokenContextFilterForJakartaServlet;
 import cn.dev33.satoken.listener.SaTokenEventCenter;
 import cn.dev33.satoken.listener.SaTokenListener;
-import cn.dev33.satoken.strategy.SaStrategy;
 import cn.dev33.satoken.servlet.model.SaRequestForServlet;
 import cn.dev33.satoken.servlet.model.SaResponseForServlet;
 import cn.dev33.satoken.servlet.model.SaStorageForServlet;
+import cn.dev33.satoken.stp.StpUtil;
+import cn.dev33.satoken.strategy.SaStrategy;
 import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
-import com.lautung.lingshu.oa.security.revocation.TokenRevocation;
-import com.lautung.lingshu.oa.security.session.OnlineSessionRegistry;
+import com.lautung.lingshu.oa.security.session.SaTokenSessionListener;
 import com.lautung.lingshu.oa.security.session.TokenSessionService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
@@ -32,15 +32,11 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 class SaTokenAuthFilterTest {
 
-    private OnlineSessionRegistry onlineSessionRegistry;
-    private TokenRevocation tokenRevocation;
     private TokenSessionService tokenSessionService;
     private SaTokenAuthFilter authFilter;
     private SaTokenContextFilterForJakartaServlet contextFilter;
@@ -63,11 +59,10 @@ class SaTokenAuthFilterTest {
         SaManager.setSaTokenDao(new SaTokenDaoDefaultImpl());
         previousListeners = new ArrayList<>(SaTokenEventCenter.getListenerList());
         SaTokenEventCenter.setListenerList(new ArrayList<>());
+        SaTokenEventCenter.registerListener(new SaTokenSessionListener());
 
-        onlineSessionRegistry = mock(OnlineSessionRegistry.class);
-        tokenRevocation = mock(TokenRevocation.class);
-        tokenSessionService = new TokenSessionService(onlineSessionRegistry, tokenRevocation);
-        authFilter = new SaTokenAuthFilter(tokenRevocation, onlineSessionRegistry);
+        tokenSessionService = new TokenSessionService();
+        authFilter = new SaTokenAuthFilter(tokenSessionService);
         contextFilter = new SaTokenContextFilterForJakartaServlet();
     }
 
@@ -91,9 +86,9 @@ class SaTokenAuthFilterTest {
     }
 
     @Test
-    void validTokenBindsRequestContextAndTouchesSession() throws Exception {
+    void validTokenBindsRequestContextAndTouchesNativeTokenSession() throws Exception {
         TokenSessionService.TokenPair pair = tokenSessionService.issueTokens(
-                7L, "alice", "爱丽丝", "203.0.113.10", "Chrome", 0L);
+                7L, "alice", "爱丽丝", "203.0.113.10", "Chrome");
 
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/admin/system/index/info");
         request.addHeader("token", pair.token());
@@ -112,14 +107,14 @@ class SaTokenAuthFilterTest {
         assertEquals(7L, capturedUserId.get());
         assertEquals("alice", capturedUsername.get());
         assertEquals(pair.sessionId(), capturedSessionId.get());
-        verify(onlineSessionRegistry).touch(pair.sessionId());
+        assertNotNull(StpUtil.getTokenSessionByToken(pair.token()).get(TokenSessionService.KEY_LAST_TOUCH_AT));
     }
 
     @Test
     void disabledUserTokenIsRejectedWith401AndCode209() throws Exception {
         TokenSessionService.TokenPair pair = tokenSessionService.issueTokens(
-                7L, "alice", "爱丽丝", "203.0.113.10", "Chrome", 0L);
-        tokenSessionService.disableUser(7L);
+                7L, "alice", "爱丽丝", "203.0.113.10", "Chrome");
+        tokenSessionService.disableUser(7L, 300);
 
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/admin/system/index/info");
         request.addHeader("token", pair.token());
@@ -132,10 +127,10 @@ class SaTokenAuthFilterTest {
     }
 
     @Test
-    void revokedSessionIdIsRejectedWith401AndCode208() throws Exception {
+    void kickedOutSessionIsRejectedWith401AndCode208() throws Exception {
         TokenSessionService.TokenPair pair = tokenSessionService.issueTokens(
-                7L, "alice", "爱丽丝", "203.0.113.10", "Chrome", 0L);
-        when(tokenRevocation.isRevoked(pair.sessionId())).thenReturn(true);
+                7L, "alice", "爱丽丝", "203.0.113.10", "Chrome");
+        tokenSessionService.forceLogout(pair.sessionId());
 
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/admin/system/index/info");
         request.addHeader("token", pair.token());

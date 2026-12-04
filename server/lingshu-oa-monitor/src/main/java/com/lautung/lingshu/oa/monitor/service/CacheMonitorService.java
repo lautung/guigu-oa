@@ -31,15 +31,15 @@ import java.util.concurrent.TimeUnit;
  *       游标窗口切页（与在线列表同口径），单页上限 {@link #MAX_KEY_COUNT}（超界 201），
  *       每键附 TTL（秒，-1 无过期）。</li>
  *   <li>清理：单键删除只收 {@code perm:} 前缀，清空只收 {@code perm:cache:*}；
- *       其余前缀只读——删掉 {@code token:revoked:*} 等于把已退出的会话复活。</li>
+ *       其余前缀只读——禁止通过清理端点误删 Sa-Token 会话与令牌键（{@code token:*} / {@code satoken:*}）。</li>
  * </ul>
  */
 @Service
 public class CacheMonitorService {
 
-    /** 缓存列表的浏览白名单（ADR 0060/0062）：六个前缀，空值或白名单外一律 201。 */
+    /** 缓存列表的浏览白名单（ADR 0060/0062，#353 切至 Sa-Token 键前缀）：六个前缀，空值或白名单外一律 201。 */
     static final Set<String> LIST_PREFIXES = Set.of(
-            "perm:", "login:session:", "login:attempt:", "token:revoked:", "config:", "dict:");
+            "perm:", "token:", "satoken:", "login:attempt:", "config:", "dict:");
 
     /** 单键删除的清理白名单：只允许权限缓存家族（perm:*），ADR 0060。 */
     static final String DELETE_PREFIX = "perm:";

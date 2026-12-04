@@ -10,10 +10,6 @@ import com.lautung.lingshu.oa.security.login.RedisLoginAttemptLimiter;
 import com.lautung.lingshu.oa.security.login.Slf4jLoginAudit;
 import com.lautung.lingshu.oa.security.password.HutoolBcryptPasswordCodec;
 import com.lautung.lingshu.oa.security.password.PasswordCodec;
-import com.lautung.lingshu.oa.security.revocation.RedisTokenRevocation;
-import com.lautung.lingshu.oa.security.revocation.TokenRevocation;
-import com.lautung.lingshu.oa.security.session.OnlineSessionRegistry;
-import com.lautung.lingshu.oa.security.session.RedisOnlineSessionRegistry;
 import com.lautung.lingshu.oa.security.session.SaTokenSessionListener;
 import com.lautung.lingshu.oa.security.session.TokenSessionService;
 import jakarta.servlet.DispatcherType;
@@ -47,39 +43,21 @@ public class SaTokenSecurityConfig {
     }
 
     @Bean
-    public TokenRevocation tokenRevocation(RedisTemplate<String, String> redisTemplate) {
-        return new RedisTokenRevocation(redisTemplate);
-    }
-
-    /** 在线会话登记端口（ADR 0060）：登录写登记、核验写最后活跃、强退 = 吊销 + 注销。 */
-    @Bean
-    public OnlineSessionRegistry onlineSessionRegistry(
-            RedisTemplate<String, String> redisTemplate,
-            TokenRevocation tokenRevocation
-    ) {
-        return new RedisOnlineSessionRegistry(redisTemplate, tokenRevocation);
+    public TokenSessionService tokenSessionService() {
+        return new TokenSessionService();
     }
 
     @Bean
-    public TokenSessionService tokenSessionService(
-            OnlineSessionRegistry onlineSessionRegistry,
-            TokenRevocation tokenRevocation
-    ) {
-        return new TokenSessionService(onlineSessionRegistry, tokenRevocation);
-    }
-
-    @Bean
-    public SaTokenSessionListener saTokenSessionListener(OnlineSessionRegistry onlineSessionRegistry) {
-        return new SaTokenSessionListener(onlineSessionRegistry);
+    public SaTokenSessionListener saTokenSessionListener() {
+        return new SaTokenSessionListener();
     }
 
     @Bean
     public FilterRegistrationBean<SaTokenAuthFilter> saTokenAuthFilter(
-            TokenRevocation tokenRevocation,
-            OnlineSessionRegistry onlineSessionRegistry
+            TokenSessionService tokenSessionService
     ) {
         FilterRegistrationBean<SaTokenAuthFilter> registration =
-                new FilterRegistrationBean<>(new SaTokenAuthFilter(tokenRevocation, onlineSessionRegistry));
+                new FilterRegistrationBean<>(new SaTokenAuthFilter(tokenSessionService));
         registration.addUrlPatterns("/*");
         registration.setOrder(0);
         registration.setDispatcherTypes(EnumSet.of(DispatcherType.REQUEST));

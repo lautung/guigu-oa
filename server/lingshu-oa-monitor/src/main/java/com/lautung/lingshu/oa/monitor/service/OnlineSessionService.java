@@ -7,7 +7,7 @@ import com.lautung.lingshu.oa.model.monitor.SessionTime;
 import com.lautung.lingshu.oa.monitor.mapper.OnlineSessionUser;
 import com.lautung.lingshu.oa.monitor.mapper.OnlineSessionUserMapper;
 import com.lautung.lingshu.oa.security.custom.AccountStatus;
-import com.lautung.lingshu.oa.security.session.OnlineSessionRegistry;
+import com.lautung.lingshu.oa.security.session.TokenSessionService;
 import com.lautung.lingshu.oa.vo.monitor.OnlineSessionQueryVo;
 import com.lautung.lingshu.oa.vo.monitor.OnlineSessionVo;
 import org.springframework.stereotype.Service;
@@ -23,23 +23,20 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
- * 在线用户列表的读侧（ADR 0060）：登记来自 security 端口，失效口径在这里按用户行现值判定。
- *
- * <p>用户不存在/已删/停用/登记时的 {@code tokenVersion} 与现值不一致的会话直接不展示，
- * 也不删登记键——键由 TTL 收尾，退出与强退才主动删。列举与分页都在内存里完成，
- * 因为登记本来就是 Redis 的运行时产物（一行 = 一次登录）。
+ * 在线用户列表的读侧（#353 切至 Sa-Token 原生在线会话）：会话来自 security 端口，
+ * 失效口径按用户行现值过滤（不存在/已删/停用直接不展示，键留给 Sa-Token 生命周期与 TTL 收尾）。
  */
 @Service
 public class OnlineSessionService {
 
-    private final OnlineSessionRegistry onlineSessionRegistry;
+    private final TokenSessionService tokenSessionService;
 
     private final OnlineSessionUserMapper userMapper;
 
     public OnlineSessionService(
-            OnlineSessionRegistry onlineSessionRegistry,
+            TokenSessionService tokenSessionService,
             OnlineSessionUserMapper userMapper) {
-        this.onlineSessionRegistry = onlineSessionRegistry;
+        this.tokenSessionService = tokenSessionService;
         this.userMapper = userMapper;
     }
 
@@ -62,7 +59,7 @@ public class OnlineSessionService {
     }
 
     private List<OnlineSession> liveSessions() {
-        List<OnlineSession> sessions = onlineSessionRegistry.list();
+        List<OnlineSession> sessions = tokenSessionService.listOnlineSessions();
         if (sessions.isEmpty()) {
             return List.of();
         }
@@ -77,20 +74,14 @@ public class OnlineSessionService {
         Map<Long, OnlineSessionUser> users = userMapper.findByIds(userIds).stream()
                 .collect(Collectors.toMap(OnlineSessionUser::getId, Function.identity()));
         return sessions.stream()
-                .filter(session -> isLive(session, users.get(session.userId())))
+                .filter(session -> isLive(users.get(session.userId())))
                 .toList();
     }
 
-    private static boolean isLive(OnlineSession session, OnlineSessionUser user) {
-        if (user == null || !Objects.equals(0, user.getIsDeleted())) {
-            return false;
-        }
-        // 与认证链同一口径（AccountStatus/SessionVerifier），避免「能认证、列表不可见」的分叉。
-        if (!AccountStatus.isEnabled(user.getStatus())) {
-            return false;
-        }
-        // 改密递增 token_version，旧会话从这里退场（ADR 0029/0060）。
-        return user.tokenVersionOrDefault() == session.tokenVersion();
+    private static boolean isLive(OnlineSessionUser user) {
+        return user != null
+                && Objects.equals(0, user.getIsDeleted())
+                && AccountStatus.isEnabled(user.getStatus());
     }
 
     private static boolean matchesUsername(OnlineSession session, OnlineSessionQueryVo queryVo) {

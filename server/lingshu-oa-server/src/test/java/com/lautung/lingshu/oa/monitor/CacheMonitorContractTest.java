@@ -160,7 +160,7 @@ class CacheMonitorContractTest {
 
         // 白名单六个前缀放行（即便还没有任何匹配键）。
         for (String allowed : new String[]{
-                "perm:", "login:session:", "login:attempt:", "token:revoked:", "config:", "dict:"}) {
+                "perm:", "token:", "satoken:", "login:attempt:", "config:", "dict:"}) {
             mockMvc.perform(get("/admin/monitor/cache/keys").param("prefix", allowed)
                             .header("token", token))
                     .andExpect(status().isOk())
@@ -174,7 +174,8 @@ class CacheMonitorContractTest {
     void theKeysListOnlySurfacesKeysUnderTheRequestedPrefix() throws Exception {
         redis().opsForValue().set("admin", "[{\"authority\":\"legacy\"}]");
         redis().opsForValue().set("perm:cache:admin", "[{\"authority\":\"current\"}]");
-        redis().opsForValue().set("token:revoked:s-1", "1");
+        redis().opsForValue().set("token:login:token:t-1", "1");
+        redis().opsForValue().set("satoken:refresh-pair:r-1", "{}");
 
         mockMvc.perform(get("/admin/monitor/cache/keys").param("prefix", "perm:")
                         .header("token", authTokens.token(1L, "admin")))
@@ -183,10 +184,19 @@ class CacheMonitorContractTest {
                 .andExpect(jsonPath("$.data.keys.length()").value(1))
                 .andExpect(jsonPath("$.data.keys[0].key").value("perm:cache:admin"));
 
-        mockMvc.perform(get("/admin/monitor/cache/keys").param("prefix", "token:revoked:")
+        mockMvc.perform(get("/admin/monitor/cache/keys").param("prefix", "token:")
+                        .header("token", authTokens.token(1L, "admin")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.keys[*].key",
+                        org.hamcrest.Matchers.hasItem("token:login:token:t-1")))
+                .andExpect(jsonPath("$.data.keys[*].key",
+                        org.hamcrest.Matchers.everyItem(org.hamcrest.Matchers.startsWith("token:"))));
+
+        mockMvc.perform(get("/admin/monitor/cache/keys").param("prefix", "satoken:")
                         .header("token", authTokens.token(1L, "admin")))
                 .andExpect(jsonPath("$.data.keys.length()").value(1))
-                .andExpect(jsonPath("$.data.keys[0].key").value("token:revoked:s-1"));
+                .andExpect(jsonPath("$.data.keys[0].key").value("satoken:refresh-pair:r-1"));
     }
 
     @Test
@@ -274,9 +284,10 @@ class CacheMonitorContractTest {
     void singleKeyDeleteOnlyAllowsThePermPrefix() throws Exception {
         String token = authTokens.token(1L, "admin");
         redis().opsForValue().set("perm:cache:alice", "{}");
-        redis().opsForValue().set("token:revoked:s-1", "1");
+        redis().opsForValue().set("token:login:token:t-1", "1");
+        redis().opsForValue().set("token:login:token-session:t-1", "{}");
+        redis().opsForValue().set("satoken:refresh-pair:r-1", "{}");
         redis().opsForValue().set("login:attempt:admin", "1");
-        redis().opsForHash().putAll("login:session:s-1", java.util.Map.of("userId", "1"));
         redis().opsForValue().set("admin", "[{\"authority\":\"legacy\"}]");
 
         mockMvc.perform(delete("/admin/monitor/cache/keys").param("key", "perm:cache:alice")
@@ -285,9 +296,13 @@ class CacheMonitorContractTest {
                 .andExpect(jsonPath("$.code").value(200));
         assertFalse(redis().hasKey("perm:cache:alice"));
 
-        // 非白名单键（含三个运行时前缀与裸 username 键）一律 201 且原键不动。
+        // 非白名单键（含 Sa-Token 会话/令牌键与裸 username 键）一律 201 且原键不动。
         for (String forbidden : new String[]{
-                "token:revoked:s-1", "login:attempt:admin", "login:session:s-1", "admin"}) {
+                "token:login:token:t-1",
+                "token:login:token-session:t-1",
+                "satoken:refresh-pair:r-1",
+                "login:attempt:admin",
+                "admin"}) {
             mockMvc.perform(delete("/admin/monitor/cache/keys").param("key", forbidden)
                             .header("token", token))
                     .andExpect(status().isOk())
@@ -313,9 +328,9 @@ class CacheMonitorContractTest {
         redis().opsForValue().set("perm:cache:alice", "{}");
         redis().opsForValue().set("perm:cache:bob", "{}");
         redis().opsForValue().set("perm:other:note", "keep");
-        redis().opsForValue().set("token:revoked:s-1", "1");
+        redis().opsForValue().set("token:login:token:t-1", "1");
+        redis().opsForValue().set("satoken:refresh-pair:r-1", "{}");
         redis().opsForValue().set("login:attempt:admin", "1");
-        redis().opsForHash().putAll("login:session:s-1", java.util.Map.of("userId", "1"));
 
         mockMvc.perform(delete("/admin/monitor/cache/perm").header("token", token))
                 .andExpect(status().isOk())
@@ -324,8 +339,8 @@ class CacheMonitorContractTest {
 
         assertFalse(redis().hasKey("perm:cache:alice"));
         assertFalse(redis().hasKey("perm:cache:bob"));
-        for (String keep : new String[]{"perm:other:note", "token:revoked:s-1",
-                "login:attempt:admin", "login:session:s-1"}) {
+        for (String keep : new String[]{"perm:other:note", "token:login:token:t-1",
+                "satoken:refresh-pair:r-1", "login:attempt:admin"}) {
             assertTrue(redis().hasKey(keep), keep + " 不在清理范围内");
         }
     }

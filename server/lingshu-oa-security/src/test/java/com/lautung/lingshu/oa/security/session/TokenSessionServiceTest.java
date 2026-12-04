@@ -3,16 +3,21 @@ package com.lautung.lingshu.oa.security.session;
 import cn.dev33.satoken.SaManager;
 import cn.dev33.satoken.config.SaTokenConfig;
 import cn.dev33.satoken.dao.SaTokenDaoDefaultImpl;
+import cn.dev33.satoken.exception.NotLoginException;
 import cn.dev33.satoken.listener.SaTokenEventCenter;
 import cn.dev33.satoken.listener.SaTokenListener;
+import cn.dev33.satoken.session.SaSession;
 import cn.dev33.satoken.stp.StpUtil;
 import cn.dev33.satoken.temp.SaTempUtil;
-import com.lautung.lingshu.oa.security.revocation.TokenRevocation;
+import com.lautung.lingshu.oa.model.monitor.OnlineSession;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -22,15 +27,13 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 
 class TokenSessionServiceTest {
 
-    private OnlineSessionRegistry onlineSessionRegistry;
-    private TokenRevocation tokenRevocation;
+    private static final String CHROME_WINDOWS =
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36";
+
+    private MutableClock clock;
     private TokenSessionService service;
     private List<SaTokenListener> previousListeners;
 
@@ -49,10 +52,9 @@ class TokenSessionServiceTest {
         previousListeners = new ArrayList<>(SaTokenEventCenter.getListenerList());
         SaTokenEventCenter.setListenerList(new ArrayList<>());
 
-        onlineSessionRegistry = mock(OnlineSessionRegistry.class);
-        tokenRevocation = mock(TokenRevocation.class);
-        SaTokenEventCenter.registerListener(new SaTokenSessionListener(onlineSessionRegistry));
-        service = new TokenSessionService(onlineSessionRegistry, tokenRevocation);
+        clock = new MutableClock(Instant.parse("2026-06-01T02:00:00Z"), ZoneId.of("Asia/Shanghai"));
+        SaTokenEventCenter.registerListener(new SaTokenSessionListener());
+        service = new TokenSessionService(clock);
     }
 
     @AfterEach
@@ -62,9 +64,9 @@ class TokenSessionServiceTest {
     }
 
     @Test
-    void issueTokensRegistersOnlineSessionAndCreatesIndexedRefreshToken() {
+    void issueTokensWritesNativeSessionMetadataAndIndexedRefreshToken() {
         TokenSessionService.TokenPair pair = service.issueTokens(
-                1L, "admin", "管理员", "203.0.113.10", "Chrome", 0L);
+                1L, "admin", "管理员", "203.0.113.10", CHROME_WINDOWS);
 
         assertNotNull(pair.token());
         assertNotNull(pair.refreshToken());
@@ -73,20 +75,29 @@ class TokenSessionServiceTest {
         assertEquals(1L, service.parseRefreshTokenUserId(pair.refreshToken()));
         assertTrue(SaTempUtil.getTempTokenList("1").contains(pair.refreshToken()));
 
-        ArgumentCaptor<OnlineSessionLogin> loginCaptor = ArgumentCaptor.forClass(OnlineSessionLogin.class);
-        verify(onlineSessionRegistry).register(loginCaptor.capture());
-        assertEquals(pair.sessionId(), loginCaptor.getValue().sessionId());
-        assertEquals(1L, loginCaptor.getValue().userId());
-        assertEquals("admin", loginCaptor.getValue().username());
+        List<OnlineSession> sessions = service.listOnlineSessions();
+        assertEquals(1, sessions.size());
+        OnlineSession session = sessions.get(0);
+        assertEquals(pair.sessionId(), session.sessionId());
+        assertEquals(1L, session.userId());
+        assertEquals("admin", session.username());
+        assertEquals("管理员", session.name());
+        assertEquals("203.0.113.10", session.ip());
+        assertEquals("Chrome", session.browser());
+        assertEquals("Windows", session.os());
+        assertNotNull(session.loginTime());
+        assertEquals(session.loginTime(), session.lastActive());
     }
 
     @Test
-    void refreshReplacesAccessTokenWithoutRotatingRefreshTokenOrRemovingSession() {
+    void refreshReplacesAccessTokenPreservingLoginTimeAndSessionId() {
         TokenSessionService.TokenPair pair = service.issueTokens(
-                1L, "admin", "管理员", "203.0.113.10", "Chrome", 0L);
+                1L, "admin", "管理员", "203.0.113.10", CHROME_WINDOWS);
+        String originalLoginTime = service.listOnlineSessions().get(0).loginTime().toString();
 
+        clock.advance(Duration.ofMinutes(5));
         TokenSessionService.TokenPair refreshed = service.refresh(
-                pair.refreshToken(), 1L, "admin", "管理员", 0L);
+                pair.refreshToken(), 1L, "admin", "管理员");
 
         assertEquals(pair.refreshToken(), refreshed.refreshToken());
         assertEquals(pair.sessionId(), refreshed.sessionId());
@@ -94,36 +105,128 @@ class TokenSessionServiceTest {
         assertNull(StpUtil.getLoginIdByToken(pair.token()));
         assertEquals("1", String.valueOf(StpUtil.getLoginIdByToken(refreshed.token())));
         assertEquals(1L, service.parseRefreshTokenUserId(pair.refreshToken()));
-        verify(onlineSessionRegistry, never()).remove(pair.sessionId());
+
+        List<OnlineSession> sessions = service.listOnlineSessions();
+        assertEquals(1, sessions.size());
+        assertEquals(pair.sessionId(), sessions.get(0).sessionId());
+        assertEquals(originalLoginTime, sessions.get(0).loginTime().toString());
+        assertNotEquals(originalLoginTime, sessions.get(0).lastActive().toString());
     }
 
     @Test
     void singleDeviceLogoutInvalidatesOnlyItsPairedTokens() {
         TokenSessionService.TokenPair first = service.issueTokens(
-                1L, "admin", "管理员", "203.0.113.10", "Chrome", 0L);
+                1L, "admin", "管理员", "203.0.113.10", CHROME_WINDOWS);
         TokenSessionService.TokenPair second = service.issueTokens(
-                1L, "admin", "管理员", "203.0.113.11", "Safari", 0L);
+                1L, "admin", "管理员", "203.0.113.11", CHROME_WINDOWS);
 
         service.logout(first.token(), null);
 
         assertNull(StpUtil.getLoginIdByToken(first.token()));
         assertNull(service.parseRefreshTokenUserId(first.refreshToken()));
-        verify(onlineSessionRegistry).remove(first.sessionId());
-        verify(tokenRevocation).revoke(first.sessionId());
 
         assertEquals("1", String.valueOf(StpUtil.getLoginIdByToken(second.token())));
         assertEquals(1L, service.parseRefreshTokenUserId(second.refreshToken()));
-        verify(onlineSessionRegistry, never()).remove(second.sessionId());
+
+        List<OnlineSession> sessions = service.listOnlineSessions();
+        assertEquals(1, sessions.size());
+        assertEquals(second.sessionId(), sessions.get(0).sessionId());
+    }
+
+    @Test
+    void forceLogoutKicksOutChosenSessionAndDeletesPairedRefreshToken() {
+        TokenSessionService.TokenPair first = service.issueTokens(
+                1L, "admin", "管理员", "203.0.113.10", CHROME_WINDOWS);
+        TokenSessionService.TokenPair second = service.issueTokens(
+                1L, "admin", "管理员", "203.0.113.11", CHROME_WINDOWS);
+
+        assertTrue(service.forceLogout(first.sessionId()));
+        assertFalse(service.forceLogout("no-such-session"));
+
+        assertNull(StpUtil.getLoginIdByToken(first.token()));
+        assertEquals(NotLoginException.KICK_OUT, StpUtil.stpLogic.getLoginIdNotHandle(first.token()));
+        assertNull(service.parseRefreshTokenUserId(first.refreshToken()));
+
+        assertEquals("1", String.valueOf(StpUtil.getLoginIdByToken(second.token())));
+        assertEquals(1L, service.parseRefreshTokenUserId(second.refreshToken()));
+        List<OnlineSession> sessions = service.listOnlineSessions();
+        assertEquals(1, sessions.size());
+        assertEquals(second.sessionId(), sessions.get(0).sessionId());
+    }
+
+    @Test
+    void sameTerminalMutexReplacesOldAccessAndDeletesPairedRefreshToken() {
+        SaManager.getConfig().setIsConcurrent(false);
+
+        TokenSessionService.TokenPair first = service.issueTokens(
+                1L, "admin", "管理员", "203.0.113.10", CHROME_WINDOWS);
+        TokenSessionService.TokenPair second = service.issueTokens(
+                1L, "admin", "管理员", "203.0.113.11", CHROME_WINDOWS);
+
+        assertNull(StpUtil.getLoginIdByToken(first.token()));
+        assertEquals(NotLoginException.BE_REPLACED, StpUtil.stpLogic.getLoginIdNotHandle(first.token()));
+        assertNull(service.parseRefreshTokenUserId(first.refreshToken()));
+
+        assertEquals("1", String.valueOf(StpUtil.getLoginIdByToken(second.token())));
+        assertEquals(1L, service.parseRefreshTokenUserId(second.refreshToken()));
+        List<OnlineSession> sessions = service.listOnlineSessions();
+        assertEquals(1, sessions.size());
+        assertEquals(second.sessionId(), sessions.get(0).sessionId());
+    }
+
+    @Test
+    void maxLoginCountEvictsOldestSessionAndDeletesPairedRefreshToken() {
+        SaManager.getConfig().setIsConcurrent(true).setMaxLoginCount(1);
+
+        TokenSessionService.TokenPair first = service.issueTokens(
+                1L, "admin", "管理员", "203.0.113.10", CHROME_WINDOWS);
+        TokenSessionService.TokenPair second = service.issueTokens(
+                1L, "admin", "管理员", "203.0.113.11", CHROME_WINDOWS);
+
+        assertNull(StpUtil.getLoginIdByToken(first.token()));
+        assertNull(service.parseRefreshTokenUserId(first.refreshToken()));
+
+        assertEquals("1", String.valueOf(StpUtil.getLoginIdByToken(second.token())));
+        assertEquals(1L, service.parseRefreshTokenUserId(second.refreshToken()));
+        List<OnlineSession> sessions = service.listOnlineSessions();
+        assertEquals(1, sessions.size());
+        assertEquals(second.sessionId(), sessions.get(0).sessionId());
+    }
+
+    @Test
+    void touchUpdatesLastActiveWithSixtySecondThrottle() {
+        TokenSessionService.TokenPair pair = service.issueTokens(
+                1L, "admin", "管理员", "203.0.113.10", CHROME_WINDOWS);
+        SaSession tokenSession = StpUtil.getTokenSessionByToken(pair.token());
+        String initialLastActive = tokenSession.getString(TokenSessionService.KEY_LAST_ACTIVE);
+
+        clock.advance(Duration.ofSeconds(10));
+        service.touch(tokenSession);
+        String afterFirstTouch = StpUtil.getTokenSessionByToken(pair.token())
+                .getString(TokenSessionService.KEY_LAST_ACTIVE);
+        assertNotEquals(initialLastActive, afterFirstTouch);
+
+        clock.advance(Duration.ofSeconds(30));
+        service.touch(tokenSession);
+        String withinThrottle = StpUtil.getTokenSessionByToken(pair.token())
+                .getString(TokenSessionService.KEY_LAST_ACTIVE);
+        assertEquals(afterFirstTouch, withinThrottle);
+
+        clock.advance(Duration.ofSeconds(31));
+        service.touch(tokenSession);
+        String afterWindow = StpUtil.getTokenSessionByToken(pair.token())
+                .getString(TokenSessionService.KEY_LAST_ACTIVE);
+        assertNotEquals(afterFirstTouch, afterWindow);
     }
 
     @Test
     void invalidateAllForUserRevokesAllAccessAndRefreshTokens() {
         TokenSessionService.TokenPair first = service.issueTokens(
-                1L, "admin", "管理员", "203.0.113.10", "Chrome", 0L);
+                1L, "admin", "管理员", "203.0.113.10", CHROME_WINDOWS);
         TokenSessionService.TokenPair second = service.issueTokens(
-                1L, "admin", "管理员", "203.0.113.11", "Safari", 0L);
+                1L, "admin", "管理员", "203.0.113.11", CHROME_WINDOWS);
         TokenSessionService.TokenPair otherUser = service.issueTokens(
-                2L, "user", "普通用户", "203.0.113.12", "Chrome", 0L);
+                2L, "user", "普通用户", "203.0.113.12", CHROME_WINDOWS);
 
         service.invalidateAllForUser(1L);
 
@@ -134,16 +237,48 @@ class TokenSessionServiceTest {
 
         assertEquals("2", String.valueOf(StpUtil.getLoginIdByToken(otherUser.token())));
         assertEquals(2L, service.parseRefreshTokenUserId(otherUser.refreshToken()));
+        List<OnlineSession> sessions = service.listOnlineSessions();
+        assertEquals(1, sessions.size());
+        assertEquals(otherUser.sessionId(), sessions.get(0).sessionId());
     }
 
     @Test
-    void disableAndEnableUserToggleSaTokenDisableState() {
+    void temporaryDisableAndUntieDisableToggleSaTokenDisableState() {
         assertFalse(service.isDisabled(1L));
 
-        service.disableUser(1L);
+        service.disableUser(1L, 300);
         assertTrue(service.isDisabled(1L));
 
         service.enableUser(1L);
         assertFalse(service.isDisabled(1L));
+    }
+
+    private static final class MutableClock extends Clock {
+        private Instant current;
+        private final ZoneId zone;
+
+        private MutableClock(Instant current, ZoneId zone) {
+            this.current = current;
+            this.zone = zone;
+        }
+
+        void advance(Duration duration) {
+            current = current.plus(duration);
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return zone;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return new MutableClock(current, zone);
+        }
+
+        @Override
+        public Instant instant() {
+            return current;
+        }
     }
 }
