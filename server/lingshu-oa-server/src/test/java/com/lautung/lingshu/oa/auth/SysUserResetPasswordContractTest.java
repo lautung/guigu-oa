@@ -1,6 +1,7 @@
 package com.lautung.lingshu.oa.auth;
 
 import com.jayway.jsonpath.JsonPath;
+import com.lautung.lingshu.oa.security.password.PasswordCodec;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,7 +10,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -51,7 +51,7 @@ class SysUserResetPasswordContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private PasswordEncoder passwordEncoder;
+    private PasswordCodec passwordCodec;
 
     @AfterEach
     void clearFixtures() {
@@ -102,7 +102,7 @@ class SysUserResetPasswordContractTest {
         assertFalse(response.contains(NEW_PASSWORD), "响应不得回显明文密码: " + response);
 
         assertEquals(1L, tokenVersion(targetId), "重置密码必须推进目标用户的令牌版本");
-        assertTrue(passwordEncoder.matches(NEW_PASSWORD, passwordHash(targetId)),
+        assertTrue(passwordCodec.matches(NEW_PASSWORD, passwordHash(targetId)),
                 "新密码必须以 BCrypt 哈希落库");
 
         // 改密前签发的 access/refresh 都立即作废（ADR 0029 的同一机制）。

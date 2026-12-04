@@ -15,6 +15,7 @@ import com.lautung.lingshu.oa.common.result.Result;
 import com.lautung.lingshu.oa.model.system.SysUser;
 import com.lautung.lingshu.oa.security.authz.BackofficeCheck;
 import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
+import com.lautung.lingshu.oa.security.password.PasswordCodec;
 import com.lautung.lingshu.oa.vo.system.SysUserDetailVo;
 import com.lautung.lingshu.oa.vo.system.SysUserQueryVo;
 import com.lautung.lingshu.oa.vo.system.SysUserResetPasswordRequest;
@@ -28,7 +29,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -54,7 +54,7 @@ public class SysUserController {
     private SysUserService service;
 
     @Autowired
-    private PasswordEncoder passwordEncoder;
+    private PasswordCodec passwordCodec;
 
     @Autowired
     private DataScopeResolver dataScopeResolver;
@@ -185,7 +185,7 @@ public class SysUserController {
     public Result save(@Valid @RequestBody SysUserSaveRequest request) {
         SysUser user = request.toEntity();
         // 密码必填由 DTO 保证；提交的明文一律编码后落库，不再有把空串写进密码列的分支（ADR 0034）。
-        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setPassword(passwordCodec.encode(request.getPassword()));
 
         // 岗位与用户同一事务（#248）：非法岗位集合不留下半个用户。
         service.saveUser(user, request.getPostIds());
@@ -205,11 +205,11 @@ public class SysUserController {
         }
         String submittedPassword = user.getPassword();
         boolean passwordChanged = StringUtils.hasText(submittedPassword)
-                && !passwordEncoder.matches(submittedPassword, existing.getPassword());
+                && !passwordCodec.matches(submittedPassword, existing.getPassword());
         // 密码列只由 updateUser 事务内的 changePassword 写；部门/岗位校验先于改密，
         // 非法归属不会留下已改的密码与作废的会话（#260 二轮）。update_time 由公共字段
         // 处理器填（ADR 0031），updateById 不会因空更新失败。
-        String encodedPassword = passwordChanged ? passwordEncoder.encode(submittedPassword) : null;
+        String encodedPassword = passwordChanged ? passwordCodec.encode(submittedPassword) : null;
         user.setPassword(null);
         // postIds 未传保留、空列表清空；同步与用户行更新同一事务（#248）。
         service.updateUser(user, request.getPostIds(), encodedPassword);
@@ -228,7 +228,7 @@ public class SysUserController {
         }
         // 复用改密语句：新哈希与 token_version + 1 在同一条 UPDATE 里落库，
         // 目标用户此前签发的全部会话立即失效（ADR 0029），操作者自己的令牌不受影响。
-        service.changePassword(id, passwordEncoder.encode(request.getNewPassword()));
+        service.changePassword(id, passwordCodec.encode(request.getNewPassword()));
         return Result.ok();
     }
 

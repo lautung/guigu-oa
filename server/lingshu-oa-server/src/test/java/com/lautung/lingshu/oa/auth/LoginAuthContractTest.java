@@ -17,7 +17,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import com.lautung.lingshu.oa.auth.service.SysUserService;
 import com.lautung.lingshu.oa.model.system.SysUser;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import com.lautung.lingshu.oa.security.password.PasswordCodec;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
@@ -60,7 +60,7 @@ public class LoginAuthContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private PasswordEncoder passwordEncoder;
+    private PasswordCodec passwordCodec;
 
     @Autowired
     private JwtHelper jwtHelper;
@@ -182,7 +182,7 @@ public class LoginAuthContractTest {
 
         String upgradedPassword = sysUserService.getById(1L).getPassword();
         org.junit.jupiter.api.Assertions.assertTrue(upgradedPassword.startsWith("$2"));
-        org.junit.jupiter.api.Assertions.assertTrue(passwordEncoder.matches("111111", upgradedPassword));
+        org.junit.jupiter.api.Assertions.assertTrue(passwordCodec.matches("111111", upgradedPassword));
     }
 
     @Test
@@ -215,7 +215,7 @@ public class LoginAuthContractTest {
         SysUser createdUser = sysUserService.getUserByUserName("new-contract-user");
         String createdHash = createdUser.getPassword();
         org.junit.jupiter.api.Assertions.assertTrue(createdHash.startsWith("$2"));
-        org.junit.jupiter.api.Assertions.assertTrue(passwordEncoder.matches("first-secret", createdHash));
+        org.junit.jupiter.api.Assertions.assertTrue(passwordCodec.matches("first-secret", createdHash));
 
         mockMvc.perform(put("/admin/system/sysUser/update")
                         .header("token", token)
@@ -225,7 +225,7 @@ public class LoginAuthContractTest {
                 .andExpect(jsonPath("$.code").value(200));
         String changedHash = sysUserService.getById(createdUser.getId()).getPassword();
         org.junit.jupiter.api.Assertions.assertTrue(changedHash.startsWith("$2"));
-        org.junit.jupiter.api.Assertions.assertTrue(passwordEncoder.matches("changed-secret", changedHash));
+        org.junit.jupiter.api.Assertions.assertTrue(passwordCodec.matches("changed-secret", changedHash));
     }
 
     @Test
