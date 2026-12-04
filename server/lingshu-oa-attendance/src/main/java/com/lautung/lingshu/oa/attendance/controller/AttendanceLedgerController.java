@@ -9,6 +9,7 @@ import com.lautung.lingshu.oa.framework.operlog.BusinessType;
 import com.lautung.lingshu.oa.framework.operlog.OperLog;
 import com.lautung.lingshu.oa.framework.page.PageWindow;
 import com.lautung.lingshu.oa.model.system.DataScope;
+import com.lautung.lingshu.oa.security.authz.BackofficeCheck;
 import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
 import com.lautung.lingshu.oa.security.datascope.DataScopeProvider;
 import com.lautung.lingshu.oa.vo.attendance.AttendanceLedgerGrantRequest;
@@ -18,7 +19,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -50,7 +50,7 @@ public class AttendanceLedgerController {
     @Autowired
     private DataScopeProvider dataScopeProvider;
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/leave')")
+    @BackofficeCheck("/business/attendance/leave")
     @Operation(summary = "发放流水分页（按数据范围，可按类型/日期筛选）")
     @GetMapping("{page}/{limit}")
     public Result pageQuery(@PathVariable Long page,
@@ -60,7 +60,7 @@ public class AttendanceLedgerController {
         return Result.ok(attendanceLedgerService.page(pageParam, queryVo, scope()));
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/leave')")
+    @BackofficeCheck("/business/attendance/leave")
     @Operation(summary = "发放成员候选（按数据范围）")
     @GetMapping("users")
     public Result users(@RequestParam(required = false) String name) {
@@ -68,7 +68,7 @@ public class AttendanceLedgerController {
                 name == null || name.isBlank() ? null : name.trim(), null, scope()));
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/leave','attendance:ledger:grant')")
+    @BackofficeCheck(value = "/business/attendance/leave", permission = "attendance:ledger:grant")
     @Operation(summary = "发放/调整（一次多人，每人一行；负数冲抵）")
     @OperLog(title = "考勤·假期发放", businessType = BusinessType.CREATE)
     @PostMapping("grant")
