@@ -68,6 +68,8 @@ public class SaTokenAuthFilter extends OncePerRequestFilter {
             AuthenticationRejections.write(response, AuthFailureSemantics.forNotLoginType(e.getType()));
         } catch (DisableServiceException e) {
             AuthenticationRejections.write(response, AuthFailureSemantics.forDisableTime(e.getDisableTime()));
+        } finally {
+            LoginUserInfoHelper.clear();
         }
     }
 }

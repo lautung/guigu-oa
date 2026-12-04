@@ -87,27 +87,32 @@ function asRecord(value: unknown): Record<string, unknown> | undefined {
     : undefined
 }
 
+const AUTH_208_REASONS = new Set<AuthFailureReason>([
+  'BE_REPLACED',
+  'KICK_OUT',
+  'TOKEN_TIMEOUT',
+  'INVALID_TOKEN',
+])
+
+const AUTH_209_REASONS = new Set<AuthFailureReason>(['ACCOUNT_BANNED', 'ACCOUNT_DISABLED'])
+
+const AUTH_208_MESSAGE_HINTS: ReadonlyArray<[string, AuthFailureReason]> = [
+  ['顶下线', 'BE_REPLACED'],
+  ['强制下线', 'KICK_OUT'],
+  ['踢下线', 'KICK_OUT'],
+]
+
 function resolveAuthReason(response: Partial<ApiResponse<unknown>>): AuthFailureReason | undefined {
   const data = asRecord(response.data)
-  const rawReason = typeof data?.reason === 'string' ? data.reason.trim() : ''
+  const rawReason =
+    typeof data?.reason === 'string' ? (data.reason.trim() as AuthFailureReason) : ''
   if (response.code === 208) {
-    if (
-      rawReason === 'BE_REPLACED' ||
-      rawReason === 'KICK_OUT' ||
-      rawReason === 'TOKEN_TIMEOUT' ||
-      rawReason === 'INVALID_TOKEN'
-    ) {
-      return rawReason
-    }
+    if (rawReason && AUTH_208_REASONS.has(rawReason)) return rawReason
     const msg = response.message || ''
-    if (msg.includes('顶下线')) return 'BE_REPLACED'
-    if (msg.includes('强制下线') || msg.includes('踢下线')) return 'KICK_OUT'
-    return 'INVALID_TOKEN'
+    return AUTH_208_MESSAGE_HINTS.find(([hint]) => msg.includes(hint))?.[1] ?? 'INVALID_TOKEN'
   }
   if (response.code === 209) {
-    if (rawReason === 'ACCOUNT_BANNED' || rawReason === 'ACCOUNT_DISABLED') {
-      return rawReason
-    }
+    if (rawReason && AUTH_209_REASONS.has(rawReason)) return rawReason
     return (response.message || '').includes('封禁') ? 'ACCOUNT_BANNED' : 'ACCOUNT_DISABLED'
   }
   if (response.code === 210) {

@@ -2,6 +2,7 @@ package com.lautung.lingshu.oa.auth.controller;
 
 import com.lautung.lingshu.oa.auth.grant.BackofficeGrant;
 import com.lautung.lingshu.oa.auth.register.RegisterAttemptLimiter;
+import com.lautung.lingshu.oa.auth.service.AuthSessionService;
 import com.lautung.lingshu.oa.auth.service.ProfileService;
 import com.lautung.lingshu.oa.auth.service.SysRoleService;
 import com.lautung.lingshu.oa.auth.service.SysUserService;
@@ -13,9 +14,7 @@ import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
 import com.lautung.lingshu.oa.model.system.SysUser;
 import com.lautung.lingshu.oa.security.address.ClientAddressResolver;
 import com.lautung.lingshu.oa.security.cache.PermissionCacheKey;
-import com.lautung.lingshu.oa.security.custom.AccountStatus;
 import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
-import com.lautung.lingshu.oa.security.login.LoginAttemptLimiter;
 import com.lautung.lingshu.oa.security.login.LoginAudit;
 import com.lautung.lingshu.oa.security.login.LoginEvent;
 import com.lautung.lingshu.oa.security.login.LoginEventKind;
@@ -62,8 +61,10 @@ public class IndexController {
     static final String REGISTER_PASSWORD_MISMATCH_MESSAGE = "两次输入的密码不一致";
     static final String REGISTER_SUCCESS_MESSAGE = "注册成功";
 
-    private static final String LOGIN_TOO_FREQUENT_MESSAGE = "登录尝试过于频繁，请稍后再试";
     private static final String LOGIN_INVALID_INPUT_MESSAGE = "请输入用户名和密码";
+
+    @Autowired
+    private AuthSessionService authSessionService;
 
     @Autowired
     private SysUserService sysUserService;
@@ -79,9 +80,6 @@ public class IndexController {
 
     @Autowired
     private TokenSessionService tokenSessionService;
-
-    @Autowired
-    private LoginAttemptLimiter loginAttemptLimiter;
 
     @Autowired
     private PasswordCodec passwordCodec;
@@ -125,62 +123,12 @@ public class IndexController {
             return AuthenticationRejections.entity(AuthFailureSemantics.INVALID_TOKEN, loginFieldError);
         }
 
-        String username = loginVo.getUsername();
-        String sourceAddress = clientAddressResolver.resolve(request);
-        String userAgent = request.getHeader("User-Agent");
-        if (loginAttemptLimiter.isBlocked(username, sourceAddress)) {
-            loginAudit.recordLogOnly(new LoginEvent(
-                    LoginEventType.LOCKED, username, sourceAddress, userAgent, "登录尝试过于频繁，未校验密码"));
-            return AuthenticationRejections.entity(
-                    AuthFailureSemantics.INVALID_TOKEN, LOGIN_TOO_FREQUENT_MESSAGE);
-        }
-
-        SysUser user = sysUserService.getUserByUserName(username);
-        if (user == null || !passwordCodec.matches(loginVo.getPassword(), user.getPassword())) {
-            loginAttemptLimiter.recordFailure(username, sourceAddress, userAgent);
-            return AuthenticationRejections.entity(AuthFailureSemantics.INVALID_TOKEN);
-        }
-
-        if (loginAttemptLimiter.isBlocked(username, sourceAddress)) {
-            loginAudit.recordLogOnly(new LoginEvent(
-                    LoginEventType.LOCKED, username, sourceAddress, userAgent, "登录尝试过于频繁，未签发令牌"));
-            return AuthenticationRejections.entity(
-                    AuthFailureSemantics.INVALID_TOKEN, LOGIN_TOO_FREQUENT_MESSAGE);
-        }
-
-        if (!AccountStatus.isEnabled(user.getStatus())) {
-            loginAudit.record(new LoginEvent(
-                    LoginEventType.FAILURE, username, sourceAddress, userAgent, "账号已停用"));
-            return AuthenticationRejections.entity(AuthFailureSemantics.ACCOUNT_DISABLED);
-        }
-
-        if (tokenSessionService.isDisabled(user.getId())) {
-            loginAudit.record(new LoginEvent(
-                    LoginEventType.FAILURE, username, sourceAddress, userAgent, "账号已封禁"));
-            return AuthenticationRejections.entity(
-                    AuthFailureSemantics.forDisableTime(tokenSessionService.getDisableTime(user.getId())));
-        }
-
-        if (passwordCodec.upgradeEncoding(user.getPassword())) {
-            SysUser upgraded = new SysUser();
-            upgraded.setId(user.getId());
-            upgraded.setPassword(passwordCodec.encode(loginVo.getPassword()));
-            sysUserService.updateById(upgraded);
-        }
-
-        loginAttemptLimiter.recordSuccess(username, sourceAddress);
-        TokenSessionService.TokenPair tokenPair = tokenSessionService.issueTokens(
-                user.getId(),
-                user.getUsername(),
-                user.getName(),
-                sourceAddress,
-                userAgent);
-        loginAudit.record(new LoginEvent(LoginEventType.SUCCESS, username, sourceAddress, userAgent, null));
-
-        Map<String, Object> map = new HashMap<>();
-        map.put("token", tokenPair.token());
-        map.put("refreshToken", tokenPair.refreshToken());
-        return ResponseEntity.ok(Result.ok(map));
+        AuthSessionService.AuthOutcome outcome = authSessionService.login(
+                loginVo.getUsername(),
+                loginVo.getPassword(),
+                clientAddressResolver.resolve(request),
+                request.getHeader("User-Agent"));
+        return toAuthResponse(outcome);
     }
 
     private String loginFieldMessage(LoginVo loginVo) {
@@ -379,33 +327,22 @@ public class IndexController {
     @PostMapping("refresh")
     public ResponseEntity<Result> refresh(@RequestBody(required = false) RefreshTokenVo refreshTokenVo) {
         String refreshToken = refreshTokenVo == null ? null : refreshTokenVo.getRefreshToken();
-        Long userId = tokenSessionService.parseRefreshTokenUserId(refreshToken);
-        if (userId == null) {
-            return AuthenticationRejections.entity(AuthFailureSemantics.INVALID_TOKEN);
-        }
-        if (tokenSessionService.isDisabled(userId)) {
-            return AuthenticationRejections.entity(
-                    AuthFailureSemantics.forDisableTime(tokenSessionService.getDisableTime(userId)));
-        }
-        SysUser user = sysUserService.getById(userId);
-        if (user == null) {
-            tokenSessionService.deleteRefreshToken(refreshToken);
-            return AuthenticationRejections.entity(AuthFailureSemantics.INVALID_TOKEN);
-        }
-        if (!AccountStatus.isEnabled(user.getStatus())) {
-            return AuthenticationRejections.entity(AuthFailureSemantics.ACCOUNT_DISABLED);
-        }
+        return toAuthResponse(authSessionService.refresh(refreshToken));
+    }
 
-        TokenSessionService.TokenPair refreshed = tokenSessionService.refresh(
-                refreshToken,
-                user.getId(),
-                user.getUsername(),
-                user.getName());
-        Map<String, Object> tokenMap = new HashMap<>();
-        tokenMap.put("token", refreshed.token());
-        // Keep the refresh token's original 7-day expiry instead of extending it on each refresh.
-        tokenMap.put("refreshToken", refreshed.refreshToken());
-        return ResponseEntity.ok(Result.ok(tokenMap));
+    private static ResponseEntity<Result> toAuthResponse(AuthSessionService.AuthOutcome outcome) {
+        return switch (outcome) {
+            case AuthSessionService.AuthOutcome.Success success -> {
+                Map<String, Object> tokenMap = new HashMap<>();
+                tokenMap.put("token", success.tokenPair().token());
+                // Keep the refresh token's original 7-day expiry instead of extending it on each refresh.
+                tokenMap.put("refreshToken", success.tokenPair().refreshToken());
+                yield ResponseEntity.ok(Result.ok(tokenMap));
+            }
+            case AuthSessionService.AuthOutcome.Failure failure -> failure.messageOverride() == null
+                    ? AuthenticationRejections.entity(failure.failure())
+                    : AuthenticationRejections.entity(failure.failure(), failure.messageOverride());
+        };
     }
 
     private void refreshCachedAuthorities(String username, List<String> permsList) {

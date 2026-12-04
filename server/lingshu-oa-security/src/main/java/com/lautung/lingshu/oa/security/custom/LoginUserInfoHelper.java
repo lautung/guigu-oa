@@ -34,10 +34,6 @@ public class LoginUserInfoHelper {
     }
 
     public static Long getUserId() {
-        Long local = userId.get();
-        if (local != null) {
-            return local;
-        }
         if (SaHolder.getContext().isValid()) {
             Object stored = SaHolder.getStorage().get(STORAGE_USER_ID);
             if (stored != null) {
@@ -48,7 +44,7 @@ public class LoginUserInfoHelper {
                 return TokenSessionService.parseLoginId(loginId);
             }
         }
-        return null;
+        return userId.get();
     }
 
     public static void removeUserId() {
@@ -60,17 +56,13 @@ public class LoginUserInfoHelper {
     }
 
     public static String getUsername() {
-        String local = username.get();
-        if (local != null) {
-            return local;
-        }
         if (SaHolder.getContext().isValid()) {
             Object stored = SaHolder.getStorage().get(STORAGE_USERNAME);
             if (stored != null) {
                 return String.valueOf(stored);
             }
         }
-        return null;
+        return username.get();
     }
 
     public static void removeUsername() {
@@ -83,20 +75,22 @@ public class LoginUserInfoHelper {
     }
 
     public static String getSessionId() {
-        String local = sessionId.get();
-        if (local != null) {
-            return local;
-        }
         if (SaHolder.getContext().isValid()) {
             Object stored = SaHolder.getStorage().get(STORAGE_SESSION_ID);
             if (stored != null) {
                 return String.valueOf(stored);
             }
         }
-        return null;
+        return sessionId.get();
     }
 
     public static void removeSessionId() {
+        sessionId.remove();
+    }
+
+    public static void clear() {
+        userId.remove();
+        username.remove();
         sessionId.remove();
     }
 }

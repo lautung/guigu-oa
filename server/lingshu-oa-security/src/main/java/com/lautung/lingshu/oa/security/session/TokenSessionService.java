@@ -11,13 +11,11 @@ import com.lautung.lingshu.oa.model.monitor.OnlineSession;
 import com.lautung.lingshu.oa.model.monitor.SessionTime;
 import com.lautung.lingshu.oa.security.login.UserAgentParser;
 import org.springframework.util.StringUtils;
-import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -54,9 +52,11 @@ public class TokenSessionService {
     public static final String KEY_ROTATED = "rotated";
 
     private static final String REFRESH_PAIR_PREFIX = "satoken:refresh-pair:";
+    private static final int REFRESH_LOCK_STRIPES = 64;
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     private final Clock clock;
+    private final Object[] refreshLocks;
 
     public TokenSessionService() {
         this(Clock.systemDefaultZone());
@@ -64,9 +64,25 @@ public class TokenSessionService {
 
     public TokenSessionService(Clock clock) {
         this.clock = Objects.requireNonNull(clock, "clock");
+        this.refreshLocks = new Object[REFRESH_LOCK_STRIPES];
+        for (int i = 0; i < REFRESH_LOCK_STRIPES; i++) {
+            this.refreshLocks[i] = new Object();
+        }
     }
 
     public record TokenPair(String token, String refreshToken, String sessionId) {
+    }
+
+    private record RefreshPair(
+            String accessToken,
+            String sessionId,
+            Long userId,
+            String username,
+            String name,
+            String ip,
+            String userAgent,
+            String loginTime
+    ) {
     }
 
     public TokenPair issueTokens(
@@ -118,44 +134,59 @@ public class TokenSessionService {
             String username,
             String name
     ) {
-        Map<String, Object> pair = getRefreshPair(refreshToken);
-        String oldAccessToken = pair == null ? null : asString(pair.get("accessToken"));
-        String sessionId = pair == null ? null : asString(pair.get(KEY_SESSION_ID));
-        if (!StringUtils.hasText(sessionId)) {
-            sessionId = UUID.randomUUID().toString();
+        if (!StringUtils.hasText(refreshToken) || userId == null) {
+            return null;
         }
-        String ip = pair == null ? "" : asString(pair.get(KEY_IP));
-        String userAgent = pair == null ? "" : asString(pair.get(KEY_USER_AGENT));
-        String loginTime = pair == null ? null : asString(pair.get(KEY_LOGIN_TIME));
-        String now = currentSessionTime().toString();
-        if (!StringUtils.hasText(loginTime)) {
-            loginTime = now;
-        }
-
-        if (StringUtils.hasText(oldAccessToken)) {
-            SaSession oldTokenSession = StpUtil.stpLogic.getTokenSessionByToken(oldAccessToken, false);
-            if (oldTokenSession != null) {
-                oldTokenSession.set(KEY_ROTATED, Boolean.TRUE);
+        String trimmedRefresh = refreshToken.trim();
+        Object lock = refreshLocks[(trimmedRefresh.hashCode() & 0x7fffffff) % REFRESH_LOCK_STRIPES];
+        synchronized (lock) {
+            Long parsedUserId = parseRefreshTokenUserId(trimmedRefresh);
+            long remainingTtl = SaTempUtil.getTimeout(trimmedRefresh);
+            if (!Objects.equals(parsedUserId, userId) || (remainingTtl <= 0 && remainingTtl != -1)) {
+                return null;
             }
-            StpUtil.logoutByTokenValue(oldAccessToken);
-        }
 
-        SaLoginParameter loginParameter = new SaLoginParameter()
-                .setRightNowCreateTokenSession(true);
-        String newAccessToken = loginAndGetToken(userId, loginParameter);
-        String browser = UserAgentParser.browser(userAgent);
-        String os = UserAgentParser.os(userAgent);
-        writeTokenSessionMetadata(
-                newAccessToken, sessionId, refreshToken, username, name,
-                ip, userAgent, browser, os, loginTime, now);
+            RefreshPair pair = getRefreshPair(trimmedRefresh);
+            String oldAccessToken = pair == null ? null : pair.accessToken();
+            String sessionId = pair == null ? null : pair.sessionId();
+            if (!StringUtils.hasText(sessionId)) {
+                sessionId = UUID.randomUUID().toString();
+            }
+            String ip = pair == null || pair.ip() == null ? "" : pair.ip();
+            String userAgent = pair == null || pair.userAgent() == null ? "" : pair.userAgent();
+            String loginTime = pair == null ? null : pair.loginTime();
+            String now = currentSessionTime().toString();
+            if (!StringUtils.hasText(loginTime)) {
+                loginTime = now;
+            }
 
-        long remainingTtl = SaTempUtil.getTimeout(refreshToken);
-        if (remainingTtl > 0 || remainingTtl == -1) {
+            if (StringUtils.hasText(oldAccessToken)) {
+                SaSession oldTokenSession = StpUtil.stpLogic.getTokenSessionByToken(oldAccessToken, false);
+                if (oldTokenSession != null) {
+                    oldTokenSession.set(KEY_ROTATED, Boolean.TRUE);
+                }
+                StpUtil.logoutByTokenValue(oldAccessToken);
+            }
+
+            SaLoginParameter loginParameter = new SaLoginParameter()
+                    .setRightNowCreateTokenSession(true);
+            String newAccessToken = loginAndGetToken(userId, loginParameter);
+            String browser = UserAgentParser.browser(userAgent);
+            String os = UserAgentParser.os(userAgent);
+            writeTokenSessionMetadata(
+                    newAccessToken, sessionId, trimmedRefresh, username, name,
+                    ip, userAgent, browser, os, loginTime, now);
+
+            long ttlAfter = SaTempUtil.getTimeout(trimmedRefresh);
+            if (ttlAfter <= 0 && ttlAfter != -1) {
+                StpUtil.logoutByTokenValue(newAccessToken);
+                return null;
+            }
             saveRefreshPair(
-                    refreshToken, newAccessToken, sessionId, userId, username, name,
-                    ip, userAgent, loginTime, remainingTtl);
+                    trimmedRefresh, newAccessToken, sessionId, userId, username, name,
+                    ip, userAgent, loginTime, ttlAfter);
+            return new TokenPair(newAccessToken, trimmedRefresh, sessionId);
         }
-        return new TokenPair(newAccessToken, refreshToken, sessionId);
     }
 
     /** 60 秒节流刷新在线会话的最后活跃时间；通过 {@code SaSession.update()} 保持原 TTL 不续期。 */
@@ -176,19 +207,9 @@ public class TokenSessionService {
 
     /** 枚举 Sa-Token 当前所有有效在线会话。 */
     public List<OnlineSession> listOnlineSessions() {
-        String tokenPrefix = StpUtil.stpLogic.splicingKeyTokenValue("");
-        List<String> keys = StpUtil.searchTokenValue("", 0, -1, false);
-        if (keys == null || keys.isEmpty()) {
-            return List.of();
-        }
         List<OnlineSession> sessions = new ArrayList<>();
-        for (String key : keys) {
-            String accessToken = extractToken(key, tokenPrefix);
-            if (!StringUtils.hasText(accessToken)) {
-                continue;
-            }
-            Object loginId = StpUtil.getLoginIdByToken(accessToken);
-            Long userId = parseLoginId(loginId);
+        for (String accessToken : scanActiveAccessTokens()) {
+            Long userId = parseLoginId(StpUtil.getLoginIdByToken(accessToken));
             if (userId == null) {
                 continue;
             }
@@ -196,10 +217,7 @@ public class TokenSessionService {
             if (tokenSession == null) {
                 continue;
             }
-            String sessionId = tokenSession.getString(KEY_SESSION_ID);
-            if (!StringUtils.hasText(sessionId)) {
-                sessionId = accessToken;
-            }
+            String sessionId = resolveSessionId(tokenSession, accessToken);
             String userAgent = tokenSession.getString(KEY_USER_AGENT);
             String browser = tokenSession.getString(KEY_BROWSER);
             if (!StringUtils.hasText(browser)) {
@@ -228,18 +246,12 @@ public class TokenSessionService {
         if (!StringUtils.hasText(sessionId)) {
             return false;
         }
-        String tokenPrefix = StpUtil.stpLogic.splicingKeyTokenValue("");
-        List<String> keys = StpUtil.searchTokenValue("", 0, -1, false);
-        if (keys == null || keys.isEmpty()) {
-            return false;
-        }
-        for (String key : keys) {
-            String accessToken = extractToken(key, tokenPrefix);
-            if (!StringUtils.hasText(accessToken) || StpUtil.getLoginIdByToken(accessToken) == null) {
+        for (String accessToken : scanActiveAccessTokens()) {
+            if (StpUtil.getLoginIdByToken(accessToken) == null) {
                 continue;
             }
             SaSession tokenSession = StpUtil.stpLogic.getTokenSessionByToken(accessToken, false);
-            if (tokenSession != null && sessionId.equals(tokenSession.getString(KEY_SESSION_ID))) {
+            if (tokenSession != null && sessionId.equals(resolveSessionId(tokenSession, accessToken))) {
                 String refreshToken = tokenSession.getString(KEY_REFRESH_TOKEN);
                 StpUtil.kickoutByTokenValue(accessToken);
                 if (StringUtils.hasText(refreshToken)) {
@@ -249,6 +261,27 @@ public class TokenSessionService {
             }
         }
         return false;
+    }
+
+    private List<String> scanActiveAccessTokens() {
+        String tokenPrefix = StpUtil.stpLogic.splicingKeyTokenValue("");
+        List<String> keys = StpUtil.searchTokenValue("", 0, -1, false);
+        if (keys == null || keys.isEmpty()) {
+            return List.of();
+        }
+        List<String> tokens = new ArrayList<>(keys.size());
+        for (String key : keys) {
+            String accessToken = extractToken(key, tokenPrefix);
+            if (StringUtils.hasText(accessToken)) {
+                tokens.add(accessToken);
+            }
+        }
+        return tokens;
+    }
+
+    private static String resolveSessionId(SaSession tokenSession, String accessToken) {
+        String sessionId = tokenSession.getString(KEY_SESSION_ID);
+        return StringUtils.hasText(sessionId) ? sessionId : accessToken;
     }
 
     public void logout(String accessToken, String refreshToken) {
@@ -270,12 +303,9 @@ public class TokenSessionService {
         if (StringUtils.hasText(refreshToken)) {
             String trimmedRefresh = refreshToken.trim();
             refreshTokens.add(trimmedRefresh);
-            Map<String, Object> pair = getRefreshPair(trimmedRefresh);
-            if (pair != null) {
-                String pairedAccess = asString(pair.get("accessToken"));
-                if (StringUtils.hasText(pairedAccess)) {
-                    accessTokens.add(pairedAccess);
-                }
+            RefreshPair pair = getRefreshPair(trimmedRefresh);
+            if (pair != null && StringUtils.hasText(pair.accessToken())) {
+                accessTokens.add(pair.accessToken());
             }
         }
 
@@ -350,21 +380,6 @@ public class TokenSessionService {
         SaTempUtil.deleteToken(trimmed);
     }
 
-    /**
-     * 测试支持：脱离 HTTP 请求上下文直接签发合法的 Sa-Token Access Token。
-     */
-    public String issueAccessTokenForTest(Long userId, String username, String name) {
-        String sessionId = UUID.randomUUID().toString();
-        SaLoginParameter loginParameter = new SaLoginParameter()
-                .setRightNowCreateTokenSession(true);
-        String accessToken = StpUtil.stpLogic.createLoginSession(userId, loginParameter);
-        String now = currentSessionTime().toString();
-        writeTokenSessionMetadata(
-                accessToken, sessionId, null, username, name,
-                "", "", "Unknown", "Unknown", now, now);
-        return accessToken;
-    }
-
     public static String refreshPairKey(String refreshToken) {
         return REFRESH_PAIR_PREFIX + refreshToken;
     }
@@ -429,22 +444,22 @@ public class TokenSessionService {
             String loginTime,
             long timeoutSeconds
     ) {
-        Map<String, Object> pair = new LinkedHashMap<>();
-        pair.put("accessToken", accessToken);
-        pair.put(KEY_SESSION_ID, sessionId);
-        pair.put("userId", userId);
-        pair.put(KEY_USERNAME, username == null ? "" : username);
-        pair.put(KEY_NAME, name == null ? "" : name);
-        pair.put(KEY_IP, ip == null ? "" : ip);
-        pair.put(KEY_USER_AGENT, userAgent == null ? "" : userAgent);
-        pair.put(KEY_LOGIN_TIME, loginTime);
+        RefreshPair pair = new RefreshPair(
+                accessToken,
+                sessionId,
+                userId,
+                username == null ? "" : username,
+                name == null ? "" : name,
+                ip == null ? "" : ip,
+                userAgent == null ? "" : userAgent,
+                loginTime);
         SaManager.getSaTokenDao().set(
                 refreshPairKey(refreshToken),
                 OBJECT_MAPPER.writeValueAsString(pair),
                 timeoutSeconds);
     }
 
-    private Map<String, Object> getRefreshPair(String refreshToken) {
+    private RefreshPair getRefreshPair(String refreshToken) {
         if (!StringUtils.hasText(refreshToken)) {
             return null;
         }
@@ -452,7 +467,7 @@ public class TokenSessionService {
         if (!StringUtils.hasText(json)) {
             return null;
         }
-        return OBJECT_MAPPER.readValue(json, new TypeReference<Map<String, Object>>() {});
+        return OBJECT_MAPPER.readValue(json, RefreshPair.class);
     }
 
     private static String extractToken(String key, String prefix) {
@@ -460,10 +475,6 @@ public class TokenSessionService {
             return null;
         }
         return key.startsWith(prefix) ? key.substring(prefix.length()) : key;
-    }
-
-    private static String asString(Object value) {
-        return value == null ? null : String.valueOf(value);
     }
 
     public static Long parseLoginId(Object value) {

@@ -8,6 +8,7 @@ import com.lautung.lingshu.oa.auth.mapper.SysUserMapper;
 import com.lautung.lingshu.oa.auth.service.SysPostService;
 import com.lautung.lingshu.oa.auth.service.SysUserPostService;
 import com.lautung.lingshu.oa.auth.service.SysUserService;
+import com.lautung.lingshu.oa.security.custom.AccountStatus;
 import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
 import com.lautung.lingshu.oa.security.session.TokenSessionService;
 import com.lautung.lingshu.oa.vo.system.SysUserDetailVo;
@@ -18,6 +19,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.io.Serializable;
 import java.util.Collection;
@@ -53,17 +56,22 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     public void updateStatus(Long id, Integer status) {
         //根据userid查询用户对象
         SysUser sysUser = baseMapper.selectById(id);
+        if (sysUser == null) {
+            return;
+        }
         //设置修改状态值
         sysUser.setStatus(status);
         //调用方法进行修改
         baseMapper.updateById(sysUser);
         if (tokenSessionService != null && status != null) {
-            if (status == 0) {
-                tokenSessionService.disableUser(id);
-            } else if (status == 1) {
-                // 重新启用前先清掉停用前签发的全部 Access/Refresh 令牌，防止旧凭证随解封复活。
-                tokenSessionService.invalidateAllForUser(id);
-                tokenSessionService.enableUser(id);
+            if (!AccountStatus.isEnabled(status)) {
+                runAfterCommit(() -> tokenSessionService.disableUser(id));
+            } else {
+                runAfterCommit(() -> {
+                    // 重新启用前先清掉停用前签发的全部 Access/Refresh 令牌，防止旧凭证随解封复活。
+                    tokenSessionService.invalidateAllForUser(id);
+                    tokenSessionService.enableUser(id);
+                });
             }
         }
     }
@@ -73,7 +81,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     public void changePassword(Long id, String encodedPassword) {
         baseMapper.changePassword(id, encodedPassword);
         if (tokenSessionService != null) {
-            tokenSessionService.invalidateAllForUser(id);
+            runAfterCommit(() -> tokenSessionService.invalidateAllForUser(id));
         }
     }
 
@@ -127,11 +135,8 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         free.eq(SysUser::getId, id).set(SysUser::getUsername, null);
         baseMapper.update(null, free);
         boolean removed = super.removeById(id);
-        if (removed && tokenSessionService != null) {
-            Long userId = TokenSessionService.parseLoginId(id);
-            if (userId != null) {
-                tokenSessionService.invalidateAllForUser(userId);
-            }
+        if (removed) {
+            invalidateUsersAfterCommit(List.of(id));
         }
         return removed;
     }
@@ -150,15 +155,37 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         free.in(SysUser::getId, ids).set(SysUser::getUsername, null);
         baseMapper.update(null, free);
         boolean removed = super.removeByIds(ids);
-        if (removed && tokenSessionService != null) {
-            for (Object id : ids) {
-                Long userId = TokenSessionService.parseLoginId(id);
-                if (userId != null) {
-                    tokenSessionService.invalidateAllForUser(userId);
-                }
-            }
+        if (removed) {
+            invalidateUsersAfterCommit(ids);
         }
         return removed;
+    }
+
+    private void invalidateUsersAfterCommit(Collection<?> ids) {
+        if (tokenSessionService == null || ids.isEmpty()) {
+            return;
+        }
+        List<Long> userIds = ids.stream()
+                .map(TokenSessionService::parseLoginId)
+                .filter(Objects::nonNull)
+                .toList();
+        if (userIds.isEmpty()) {
+            return;
+        }
+        runAfterCommit(() -> userIds.forEach(tokenSessionService::invalidateAllForUser));
+    }
+
+    private static void runAfterCommit(Runnable action) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    action.run();
+                }
+            });
+            return;
+        }
+        action.run();
     }
 
     private void ensureUsernameAvailable(String username, Long excludeId) {
@@ -208,22 +235,43 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     /**
      * 更新与岗位同步同一事务（#248）：postIds 未传保留、空列表清空、非空替换；
      * 显式 deptId 校验存在且启用（#249），非法集合不改用户行也不改关联行。
-     * 改密也在同一事务内、且晚于部门/岗位校验：校验失败时旧密码与旧令牌都不动（#260 二轮）。
+     * 改密与状态联动在事务提交后作废/同步 Redis 会话，避免回滚导致令牌误清。
      */
     @Transactional
     @Override
     public void updateUser(SysUser user, List<Long> postIds, String encodedPassword) {
         ensureDeptAssignable(user.getDeptId());
         List<Long> normalized = postIds == null ? null : sysPostService.validateAssignablePostIds(postIds);
-        if (encodedPassword != null) {
-            changePassword(user.getId(), encodedPassword);
-        }
+        SysUser existing = user.getId() == null ? null : baseMapper.selectById(user.getId());
         if (!updateById(user)) {
             throw new BusinessException(201, "用户不存在");
         }
         if (normalized != null) {
             sysUserPostService.replaceUserPosts(user.getId(), normalized);
         }
+        if (encodedPassword != null) {
+            baseMapper.changePassword(user.getId(), encodedPassword);
+        }
+        if (tokenSessionService == null) {
+            return;
+        }
+        Long targetId = user.getId();
+        Integer requestedStatus = user.getStatus();
+        boolean wasDisabled = existing != null && !AccountStatus.isEnabled(existing.getStatus());
+        boolean passwordUpdated = encodedPassword != null;
+        runAfterCommit(() -> {
+            if (passwordUpdated) {
+                tokenSessionService.invalidateAllForUser(targetId);
+            }
+            if (requestedStatus != null) {
+                if (!AccountStatus.isEnabled(requestedStatus)) {
+                    tokenSessionService.disableUser(targetId);
+                } else if (wasDisabled || tokenSessionService.isDisabled(targetId)) {
+                    tokenSessionService.invalidateAllForUser(targetId);
+                    tokenSessionService.enableUser(targetId);
+                }
+            }
+        });
     }
 
     @Override

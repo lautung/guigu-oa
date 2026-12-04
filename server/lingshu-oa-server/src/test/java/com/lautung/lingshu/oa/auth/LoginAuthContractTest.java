@@ -571,6 +571,53 @@ public class LoginAuthContractTest {
     }
 
     @Test
+    public void disablingAndReenablingUserViaUpdateEndpointSyncsSaTokenSessions() throws Exception {
+        String adminToken = loginToken("admin", "111111");
+        saveContractUser(adminToken, "new-contract-user", "111111");
+        SysUser user = sysUserService.getUserByUserName("new-contract-user");
+
+        String loginBody = mockMvc.perform(post("/admin/system/index/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"new-contract-user\",\"password\":\"111111\"}"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String accessToken = JsonPath.read(loginBody, "$.data.token");
+        String refreshToken = JsonPath.read(loginBody, "$.data.refreshToken");
+
+        // 通过编辑用户接口将 status 设为 0（停用）：既有双令牌必须立即被 401 + 209 拒绝。
+        mockMvc.perform(put("/admin/system/sysUser/update")
+                        .header("token", adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"id\":" + user.getId() + ",\"name\":\"停用测试\",\"status\":0}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200));
+
+        mockMvc.perform(get("/admin/system/index/info").header("token", accessToken))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(209));
+        mockMvc.perform(post("/admin/system/index/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + refreshToken + "\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(209));
+
+        // 通过编辑用户接口重新启用：停用前签发的旧令牌不能随解封复活。
+        mockMvc.perform(put("/admin/system/sysUser/update")
+                        .header("token", adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"id\":" + user.getId() + ",\"name\":\"停用测试\",\"status\":1}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200));
+
+        mockMvc.perform(get("/admin/system/index/info").header("token", accessToken))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(208));
+        assertRefreshRejected(refreshToken);
+    }
+
+    @Test
     public void disabledUserCannotEnter() throws Exception {
         mockMvc.perform(post("/admin/system/index/login")
                         .contentType(MediaType.APPLICATION_JSON)

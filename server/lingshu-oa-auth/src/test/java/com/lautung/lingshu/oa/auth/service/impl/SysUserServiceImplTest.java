@@ -1,6 +1,9 @@
 package com.lautung.lingshu.oa.auth.service.impl;
 
+import com.lautung.lingshu.oa.auth.mapper.SysDeptMapper;
 import com.lautung.lingshu.oa.auth.mapper.SysUserMapper;
+import com.lautung.lingshu.oa.auth.service.SysPostService;
+import com.lautung.lingshu.oa.auth.service.SysUserPostService;
 import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
 import com.lautung.lingshu.oa.model.system.SysUser;
 import com.lautung.lingshu.oa.security.session.TokenSessionService;
@@ -167,6 +170,49 @@ class SysUserServiceImplTest {
 
         InOrder order = inOrder(tokenSessionService);
         order.verify(tokenSessionService).disableUser(7L);
+        order.verify(tokenSessionService).invalidateAllForUser(7L);
+        order.verify(tokenSessionService).enableUser(7L);
+    }
+
+    @Test
+    void updateUserSyncsDisableAndReEnableWithoutInvalidatingAlreadyEnabledUser() {
+        TokenSessionService tokenSessionService = mock(TokenSessionService.class);
+        SysPostService sysPostService = mock(SysPostService.class);
+        SysUserPostService sysUserPostService = mock(SysUserPostService.class);
+        SysDeptMapper sysDeptMapper = mock(SysDeptMapper.class);
+        ReflectionTestUtils.setField(service, "tokenSessionService", tokenSessionService);
+        ReflectionTestUtils.setField(service, "sysPostService", sysPostService);
+        ReflectionTestUtils.setField(service, "sysUserPostService", sysUserPostService);
+        ReflectionTestUtils.setField(service, "sysDeptMapper", sysDeptMapper);
+
+        SysUser enabledExisting = new SysUser();
+        enabledExisting.setId(7L);
+        enabledExisting.setStatus(1);
+        when(mapper.selectById(7L)).thenReturn(enabledExisting);
+        when(mapper.updateById(any(SysUser.class))).thenReturn(1);
+
+        SysUser keepEnabled = new SysUser();
+        keepEnabled.setId(7L);
+        keepEnabled.setStatus(1);
+        service.updateUser(keepEnabled, null, null);
+        verify(tokenSessionService, never()).invalidateAllForUser(7L);
+        verify(tokenSessionService, never()).disableUser(7L);
+
+        SysUser disableUpdate = new SysUser();
+        disableUpdate.setId(7L);
+        disableUpdate.setStatus(0);
+        service.updateUser(disableUpdate, null, null);
+        verify(tokenSessionService).disableUser(7L);
+
+        SysUser disabledExisting = new SysUser();
+        disabledExisting.setId(7L);
+        disabledExisting.setStatus(0);
+        when(mapper.selectById(7L)).thenReturn(disabledExisting);
+        SysUser reEnableUpdate = new SysUser();
+        reEnableUpdate.setId(7L);
+        reEnableUpdate.setStatus(1);
+        service.updateUser(reEnableUpdate, null, null);
+        InOrder order = inOrder(tokenSessionService);
         order.verify(tokenSessionService).invalidateAllForUser(7L);
         order.verify(tokenSessionService).enableUser(7L);
     }

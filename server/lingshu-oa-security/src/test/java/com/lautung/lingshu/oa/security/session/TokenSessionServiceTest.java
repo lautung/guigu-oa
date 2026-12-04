@@ -253,6 +253,32 @@ class TokenSessionServiceTest {
         assertFalse(service.isDisabled(1L));
     }
 
+    @Test
+    void refreshReturnsNullAndLeavesNoActiveSessionWhenRefreshTokenWasRevoked() {
+        TokenSessionService.TokenPair pair = service.issueTokens(
+                1L, "admin", "管理员", "203.0.113.10", CHROME_WINDOWS);
+        service.logout(pair.token(), pair.refreshToken());
+
+        TokenSessionService.TokenPair resurrected = service.refresh(
+                pair.refreshToken(), 1L, "admin", "管理员");
+
+        assertNull(resurrected);
+        assertTrue(service.listOnlineSessions().isEmpty());
+    }
+
+    @Test
+    void forceLogoutMatchesAccessTokenFallbackWhenSessionIdAttributeIsBlank() {
+        String accessToken = StpUtil.stpLogic.createLoginSession(
+                1L, new cn.dev33.satoken.stp.parameter.SaLoginParameter().setRightNowCreateTokenSession(true));
+        SaSession tokenSession = StpUtil.getTokenSessionByToken(accessToken);
+        tokenSession.set(TokenSessionService.KEY_USERNAME, "admin");
+        tokenSession.set(TokenSessionService.KEY_LOGIN_TIME, "2026-06-01 10:00:00");
+        tokenSession.set(TokenSessionService.KEY_LAST_ACTIVE, "2026-06-01 10:00:00");
+
+        assertTrue(service.forceLogout(accessToken));
+        assertNull(StpUtil.getLoginIdByToken(accessToken));
+    }
+
     private static final class MutableClock extends Clock {
         private Instant current;
         private final ZoneId zone;
