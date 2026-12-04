@@ -176,6 +176,9 @@ describe('WorkMyApplications', () => {
     expect(wrapper.vm.leaveTypeOptionLabel(wrapper.vm.leaveTypeOptions[0])).toBe(
       '年假（可用 8 小时）',
     )
+    expect(wrapper.vm.balanceStrip).toEqual([
+      { id: 1, name: '年假', balanceRequired: 1, availableHoursText: '8' },
+    ])
   })
 
   it('validates and creates a leave draft', async () => {

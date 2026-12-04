@@ -158,6 +158,12 @@ describe('办事考勤记录页', () => {
     }
     expect(wrapper.vm.monthView.days).toHaveLength(11)
     expect(wrapper.vm.monthView.days[10].statusLabel).toBe('—')
+    expect(wrapper.vm.viewMode).toBe('calendar')
+    expect(wrapper.find('.calendar-grid').exists()).toBe(true)
+
+    wrapper.vm.viewMode = 'list'
+    await flushPromises()
+    expect(wrapper.find('.day-list').exists()).toBe(true)
 
     // 余额区：可用小时、在途与负余额同屏。
     expect(wrapper.vm.balances).toEqual([

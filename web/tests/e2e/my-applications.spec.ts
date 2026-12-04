@@ -117,7 +117,9 @@ test('桌面：两页签渲染请假与加班状态', async ({ page }) => {
   test.skip((page.viewportSize()?.width || 0) <= 768, '表单交互在桌面覆盖')
   const state = await setup(page)
 
-  await expect(page.getByText('年假')).toBeVisible()
+  await expect(page.locator('.balance-strip').getByText('年假')).toBeVisible()
+  await expect(page.locator('.balance-strip')).toContainText('8 小时')
+  await expect(page.locator('.apply-list').getByText('年假')).toBeVisible()
   await expect(page.getByText('审批中')).toBeVisible()
   await expect(page.getByText('已拒绝')).toBeVisible()
   await expect(page.getByText('回家')).toBeVisible()

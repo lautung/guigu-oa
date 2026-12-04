@@ -275,6 +275,32 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     @Override
+    public void banUser(Long id, long seconds) {
+        if (seconds <= 0) {
+            throw new BusinessException(201, "封禁时长必须大于 0 秒");
+        }
+        if (Objects.equals(id, LoginUserInfoHelper.getUserId())) {
+            throw new BusinessException(201, "不能封禁当前登录用户");
+        }
+        if (id == null || baseMapper.selectById(id) == null) {
+            throw new BusinessException(201, "用户不存在");
+        }
+        if (tokenSessionService != null) {
+            tokenSessionService.disableUser(id, seconds);
+        }
+    }
+
+    @Override
+    public void unbanUser(Long id) {
+        if (id == null || baseMapper.selectById(id) == null) {
+            throw new BusinessException(201, "用户不存在");
+        }
+        if (tokenSessionService != null) {
+            tokenSessionService.enableUser(id);
+        }
+    }
+
+    @Override
     public SysUserDetailVo findDetail(Long id) {
         SysUser user = id == null ? null : getById(id);
         if (user == null) {

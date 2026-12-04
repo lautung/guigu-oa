@@ -23,6 +23,7 @@ import type {
   AttendanceLedgerQuery,
   AttendanceLedgerRecord,
   AttendanceMemberRecord,
+  AttendanceMonthCalendarCell,
   AttendanceMonthRecord,
   AttendanceMonthView,
   AttendanceMyLeaveTypeRecord,
@@ -607,6 +608,47 @@ export function presentMonth(record: AttendanceMonthRecord = {}): AttendanceMont
   }
 }
 
+export const CALENDAR_WEEKDAY_HEADERS = ['一', '二', '三', '四', '五', '六', '日'] as const
+
+function isoWeekdayOfDate(dateText: string): number {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateText)
+  if (!match) return 1
+  const utcDay = new Date(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])),
+  ).getUTCDay()
+  return utcDay === 0 ? 7 : utcDay
+}
+
+/**
+ * 将当月逐日数组投影为周一至周日 7 列月历网格（#341 US 5）：
+ * 首日前按 ISO 周序补齐前导空格，保留全部真实日期。
+ */
+export function presentMonthCalendar(
+  monthView: AttendanceMonthView | null | undefined,
+): AttendanceMonthCalendarCell[] {
+  const days = monthView?.days || []
+  if (days.length === 0) return []
+  const leadingBlanks = isoWeekdayOfDate(days[0].date) - 1
+  const cells: AttendanceMonthCalendarCell[] = []
+  for (let i = 0; i < leadingBlanks; i += 1) {
+    cells.push({ key: `blank-head-${i}`, blank: true, dayNumber: '' })
+  }
+  for (const day of days) {
+    const dayNumber = day.date.length >= 10 ? String(Number(day.date.slice(8, 10))) : day.date
+    cells.push({
+      key: day.date,
+      blank: false,
+      dayNumber,
+      day,
+    })
+  }
+  const trailing = (7 - (cells.length % 7)) % 7
+  for (let i = 0; i < trailing; i += 1) {
+    cells.push({ key: `blank-tail-${i}`, blank: true, dayNumber: '' })
+  }
+  return cells
+}
+
 // ---------------- 补卡处理 ----------------
 
 export const REPAIR_API = `${ATTENDANCE_API}/repair`
@@ -1062,6 +1104,13 @@ export function presentMyLeaveTypes(
       availableHoursText:
         record.availableHours == null ? '' : attendanceHoursText(record.availableHours),
     }))
+}
+
+/** 提取需要扣减余额的请假类型供「我的申请」余额条展示（#341 US 5）。 */
+export function presentLeaveBalanceStrip(
+  types: AttendanceMyLeaveTypeView[] = [],
+): AttendanceMyLeaveTypeView[] {
+  return types.filter((type) => type.balanceRequired === 1 && type.availableHoursText !== '')
 }
 
 function applyTimeText(value: string | null | undefined): string {

@@ -1131,6 +1131,13 @@ export interface AttendanceMonthView {
   days: AttendanceDayStatusView[]
 }
 
+export interface AttendanceMonthCalendarCell {
+  key: string
+  blank: boolean
+  dayNumber: string
+  day?: AttendanceDayStatusView
+}
+
 /** 月度统计的请假分列（#283）：一个类型一行。 */
 export interface AttendanceLeaveStatRecord {
   leaveTypeName?: string

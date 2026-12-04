@@ -7,6 +7,7 @@ import com.lautung.lingshu.oa.model.system.DataScope;
 import com.lautung.lingshu.oa.model.system.SysUser;
 import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
 import com.lautung.lingshu.oa.security.password.PasswordCodec;
+import com.lautung.lingshu.oa.vo.system.SysUserBanRequest;
 import com.lautung.lingshu.oa.vo.system.SysUserQueryVo;
 import com.lautung.lingshu.oa.vo.system.SysUserResetPasswordRequest;
 import com.lautung.lingshu.oa.vo.system.SysUserSaveRequest;
@@ -313,5 +314,17 @@ class SysUserControllerTest {
 
         verify(passwordCodec, never()).encode(any());
         verify(service, never()).changePassword(any(), any());
+    }
+
+    @Test
+    void bansAndUnbansUserThroughService() {
+        SysUserBanRequest banRequest = new SysUserBanRequest();
+        banRequest.setSeconds(1800L);
+
+        assertEquals(200, controller.ban(3L, banRequest).getCode());
+        assertEquals(200, controller.unban(3L).getCode());
+
+        verify(service).banUser(3L, 1800L);
+        verify(service).unbanUser(3L);
     }
 }

@@ -571,6 +571,81 @@ public class LoginAuthContractTest {
     }
 
     @Test
+    public void temporaryBanAndUnbanEndpointsAreOrthogonalToStatusAndSyncSaToken() throws Exception {
+        String adminToken = loginToken("admin", "111111");
+        saveContractUser(adminToken, "new-contract-user", "111111");
+        SysUser target = sysUserService.getUserByUserName("new-contract-user");
+
+        String loginBody = mockMvc.perform(post("/admin/system/index/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"new-contract-user\",\"password\":\"111111\"}"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String accessToken = JsonPath.read(loginBody, "$.data.token");
+        String refreshToken = JsonPath.read(loginBody, "$.data.refreshToken");
+
+        // 管理员自己不能封禁自己。
+        mockMvc.perform(post("/admin/system/sysUser/1/ban")
+                        .header("token", adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"seconds\":600}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(201))
+                .andExpect(jsonPath("$.message").value("不能封禁当前登录用户"));
+
+        // 无效时长被 DTO @Valid 拒绝。
+        mockMvc.perform(post("/admin/system/sysUser/{id}/ban", target.getId())
+                        .header("token", adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"seconds\":0}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(201))
+                .andExpect(jsonPath("$.message").value("封禁时长必须大于 0 秒"));
+
+        // 临时封禁 600 秒：现存双令牌与登录立即 401 + 209 (ACCOUNT_BANNED)，同时数据库 status 保持 1。
+        mockMvc.perform(post("/admin/system/sysUser/{id}/ban", target.getId())
+                        .header("token", adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"seconds\":600}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200));
+
+        assertEquals(1, sysUserService.getById(target.getId()).getStatus());
+        mockMvc.perform(get("/admin/system/index/info").header("token", accessToken))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(209))
+                .andExpect(jsonPath("$.data.reason").value("ACCOUNT_BANNED"))
+                .andExpect(jsonPath("$.message").value("账号已被临时封禁"));
+        mockMvc.perform(post("/admin/system/index/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + refreshToken + "\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(209))
+                .andExpect(jsonPath("$.data.reason").value("ACCOUNT_BANNED"));
+        mockMvc.perform(post("/admin/system/index/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"new-contract-user\",\"password\":\"111111\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(209))
+                .andExpect(jsonPath("$.data.reason").value("ACCOUNT_BANNED"));
+
+        // 解除封禁后可恢复登录。
+        mockMvc.perform(post("/admin/system/sysUser/{id}/unban", target.getId())
+                        .header("token", adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200));
+
+        mockMvc.perform(post("/admin/system/index/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"new-contract-user\",\"password\":\"111111\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.token").isNotEmpty());
+    }
+
+    @Test
     public void disablingAndReenablingUserViaUpdateEndpointSyncsSaTokenSessions() throws Exception {
         String adminToken = loginToken("admin", "111111");
         saveContractUser(adminToken, "new-contract-user", "111111");

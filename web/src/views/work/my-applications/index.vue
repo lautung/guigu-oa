@@ -8,6 +8,15 @@
     <DataCard>
       <el-tabs v-model="activeKind" class="apply-tabs">
         <el-tab-pane label="请假" name="leave">
+          <div v-if="balanceStrip.length" class="balance-strip" aria-label="假期可用余额">
+            <span class="balance-strip-label">可用余额</span>
+            <div class="balance-strip-items">
+              <span v-for="item in balanceStrip" :key="item.id" class="balance-pill ls-tnum">
+                <strong>{{ item.name }}</strong>
+                <span>{{ item.availableHoursText }} 小时</span>
+              </span>
+            </div>
+          </div>
           <div class="tab-toolbar">
             <el-button type="primary" @click="openLeaveCreate">新建请假</el-button>
           </div>
@@ -282,6 +291,7 @@ import {
   presentLeaveApplication,
   presentLeaveApplications,
   presentLeaveApplyForm,
+  presentLeaveBalanceStrip,
   presentMyLeaveTypes,
   presentOvertimeApplication,
   presentOvertimeApplications,
@@ -341,6 +351,7 @@ export default defineComponent({
     const leaveTotal = computed(() => leaveOpening.value.value?.total || 0)
     const overtimeTotal = computed(() => overtimeOpening.value.value?.total || 0)
     const leaveTypeOptions = computed(() => typeOpening.value.value || [])
+    const balanceStrip = computed(() => presentLeaveBalanceStrip(leaveTypeOptions.value))
 
     const leaveFormRef = ref()
     const overtimeFormRef = ref()
@@ -631,6 +642,7 @@ export default defineComponent({
       leaveTotal,
       overtimeTotal,
       leaveTypeOptions,
+      balanceStrip,
       leaveFormVisible,
       overtimeFormVisible,
       leaveForm,
@@ -671,6 +683,47 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
+.balance-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--ls-border-subtle);
+  border-radius: var(--ls-radius-sm);
+  background: var(--ls-surface-subtle);
+}
+
+.balance-strip-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ls-text-muted);
+}
+
+.balance-strip-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.balance-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--ls-border);
+  border-radius: var(--ls-radius-pill);
+  background: var(--ls-surface);
+  font-size: 12px;
+  color: var(--ls-text-secondary);
+
+  strong {
+    font-weight: 600;
+    color: var(--ls-text-primary);
+  }
+}
+
 .tab-toolbar {
   display: flex;
   justify-content: flex-end;

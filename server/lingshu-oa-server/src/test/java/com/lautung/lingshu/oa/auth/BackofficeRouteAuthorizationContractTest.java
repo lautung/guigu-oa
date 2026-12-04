@@ -157,7 +157,8 @@ class BackofficeRouteAuthorizationContractTest {
         expect(SysUserController.class, "/system/sysUser", null,
                 "updateStatus", "index", "get", "save", "updateById", "remove", "resetPassword",
                 "depts", "posts", "importTemplate");
-        expect(SysUserController.class, "/system/sysUser", "system:user:edit", "updateStatus");
+        expect(SysUserController.class, "/system/sysUser", "system:user:edit",
+                "updateStatus", "ban", "unban");
         expect(SysUserController.class, "/system/sysUser", "system:user:add", "save");
         expect(SysUserController.class, "/system/sysUser", "system:user:edit", "updateById");
         expect(SysUserController.class, "/system/sysUser", "system:user:remove", "remove");

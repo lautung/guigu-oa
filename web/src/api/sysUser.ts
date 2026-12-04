@@ -1,10 +1,12 @@
 import request, { requestBinary, type ScopedRequestConfig } from '@/request/request'
 import {
+  banUserRequest,
   deptTreeRequest,
   getRequest,
   postOptionsRequest,
   removeRequest,
   resetPasswordRequest,
+  unbanUserRequest,
   updateStatusRequest,
   writeRequest,
 } from '@/config/sys-user'
@@ -37,6 +39,16 @@ export function updateStatus(id: EntityId, status: number): Promise<ApiResponse<
 /** 管理员重置密码（#250）：成功后目标用户全部会话失效，操作者不受影响。 */
 export function resetPassword(id: EntityId, newPassword: string): Promise<ApiResponse<void>> {
   return request(resetPasswordRequest(id, newPassword))
+}
+
+/** 管理员临时封禁用户（#346 US 10）。 */
+export function banUser(id: EntityId, seconds: number): Promise<ApiResponse<void>> {
+  return request(banUserRequest(id, seconds))
+}
+
+/** 管理员解除用户临时封禁（#346 US 10）。 */
+export function unbanUser(id: EntityId): Promise<ApiResponse<void>> {
+  return request(unbanUserRequest(id))
 }
 
 /** 用户页只读部门树（#249）：只判 `/system/sysUser` 页面授予，维护入口在部门管理页。 */

@@ -46,4 +46,12 @@ public interface SysUserService extends IService<SysUser> {
      * 先于改密，校验失败不会留下已改的密码与作废的会话（#260 二轮）。
      */
     void updateUser(SysUser user, List<Long> postIds, String encodedPassword);
+
+    /**
+     * 临时封禁用户（#346 US 10）：与 {@code sys_user.status} 正交，仅作用于 Sa-Token 封禁态。
+     */
+    void banUser(Long id, long seconds);
+
+    /** 解除临时封禁（#346 US 10）。 */
+    void unbanUser(Long id);
 }
