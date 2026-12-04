@@ -14,7 +14,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.prepost.PreAuthorize;
+import com.lautung.lingshu.oa.security.authz.BackofficeCheck;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -41,7 +41,7 @@ public class OaProcessTemplateController {
     private OaProcessApproverRuleService approverRuleService;
 
     //分页查询审批模板
-    @PreAuthorize("@backofficeGate.isAllowed('/system/processSet/processTemplate')")
+    @BackofficeCheck("/system/processSet/processTemplate")
     @Operation(summary = "获取分页审批模板数据")
     @GetMapping("{page}/{limit}")
     public Result index(@PathVariable Long page,
@@ -53,7 +53,7 @@ public class OaProcessTemplateController {
         return Result.ok(pageModel);
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/processSet/processTemplate')")
+    @BackofficeCheck("/system/processSet/processTemplate")
     @Operation(summary = "获取")
     @GetMapping("get/{id}")
     public Result get(@PathVariable Long id) {
@@ -61,7 +61,7 @@ public class OaProcessTemplateController {
         return Result.ok(processTemplate);
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/processSet/processTemplate','process:template:add')")
+    @BackofficeCheck(value = "/system/processSet/processTemplate", permission = "process:template:add")
     @Operation(summary = "新增")
     @PostMapping("save")
     public Result save(@Valid @RequestBody ProcessTemplateSaveRequest request) {
@@ -70,7 +70,7 @@ public class OaProcessTemplateController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/processSet/processTemplate','process:template:edit')")
+    @BackofficeCheck(value = "/system/processSet/processTemplate", permission = "process:template:edit")
     @Operation(summary = "修改")
     @PutMapping("update")
     public Result updateById(@Valid @RequestBody ProcessTemplateUpdateRequest request) {
@@ -78,7 +78,7 @@ public class OaProcessTemplateController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/processSet/processTemplate','process:template:remove')")
+    @BackofficeCheck(value = "/system/processSet/processTemplate", permission = "process:template:remove")
     @Operation(summary = "删除")
     @DeleteMapping("remove/{id}")
     public Result remove(@PathVariable Long id) {
@@ -86,7 +86,7 @@ public class OaProcessTemplateController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/processSet/processTemplate','process:template:upload')")
+    @BackofficeCheck(value = "/system/processSet/processTemplate", permission = "process:template:upload")
     @Operation(summary = "上传流程定义")
     @PostMapping("/uploadProcessDefinition")
     public Result uploadProcessDefinition(@RequestParam("file") MultipartFile file) {
@@ -106,14 +106,14 @@ public class OaProcessTemplateController {
     }
 
     // 审批人规则（ADR 0069，#285）：节点清单 + 当前规则一次读取；保存是未发布模板的整体替换。
-    @PreAuthorize("@backofficeGate.isAllowed('/system/processSet/processTemplate')")
+    @BackofficeCheck("/system/processSet/processTemplate")
     @Operation(summary = "读取审批人规则配置")
     @GetMapping("/approverRules/{templateId}")
     public Result approverRules(@PathVariable Long templateId) {
         return Result.ok(approverRuleService.readConfig(templateId));
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/processSet/processTemplate','process:template:edit')")
+    @BackofficeCheck(value = "/system/processSet/processTemplate", permission = "process:template:edit")
     @Operation(summary = "保存审批人规则（整体替换）")
     @PutMapping("/approverRules/{templateId}")
     public Result replaceApproverRules(
@@ -125,7 +125,7 @@ public class OaProcessTemplateController {
 
     // 规则目标选项（#286）：模板设置页审批人配置的目标下拉专用只读端点（启用角色 + 启用岗位），
     // 挂审批模板页授予，不借道 /admin/system/sysRole/findAll 与 /admin/system/sysUser/posts。
-    @PreAuthorize("@backofficeGate.isAllowed('/system/processSet/processTemplate')")
+    @BackofficeCheck("/system/processSet/processTemplate")
     @Operation(summary = "审批人规则目标选项")
     @GetMapping("/ruleTargets")
     public Result ruleTargets() {
@@ -133,7 +133,7 @@ public class OaProcessTemplateController {
     }
 
     //部署流程定义（发布）
-    @PreAuthorize("@backofficeGate.isAllowed('/system/processSet/processTemplate','process:template:publish')")
+    @BackofficeCheck(value = "/system/processSet/processTemplate", permission = "process:template:publish")
     @Operation(summary = "发布")
     @PostMapping("/publish/{id}")
     public Result publish(@PathVariable Long id) {

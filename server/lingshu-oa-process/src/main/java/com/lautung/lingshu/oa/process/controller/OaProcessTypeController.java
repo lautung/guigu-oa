@@ -12,7 +12,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.prepost.PreAuthorize;
+import com.lautung.lingshu.oa.security.authz.BackofficeCheck;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -32,14 +32,14 @@ public class OaProcessTypeController {
     private OaProcessTypeService processTypeService;
 
     //查询所有审批分类
-    @PreAuthorize("@backofficeGate.isAllowed('/system/processSet/processType')")
+    @BackofficeCheck("/system/processSet/processType")
     @GetMapping("findAll")
     public Result findAll() {
         List<ProcessType> list = processTypeService.list();
         return Result.ok(list);
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/processSet/processType')")
+    @BackofficeCheck("/system/processSet/processType")
     @Operation(summary = "获取分页列表")
     @GetMapping("{page}/{limit}")
     public Result index(@PathVariable Long page,
@@ -49,7 +49,7 @@ public class OaProcessTypeController {
         return Result.ok(pageModel);
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/processSet/processType')")
+    @BackofficeCheck("/system/processSet/processType")
     @Operation(summary = "获取")
     @GetMapping("get/{id}")
     public Result get(@PathVariable Long id) {
@@ -57,7 +57,7 @@ public class OaProcessTypeController {
         return Result.ok(processType);
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/processSet/processType','process:type:add')")
+    @BackofficeCheck(value = "/system/processSet/processType", permission = "process:type:add")
     @Operation(summary = "新增")
     @PostMapping("save")
     public Result save(@Valid @RequestBody ProcessTypeSaveRequest request) {
@@ -65,7 +65,7 @@ public class OaProcessTypeController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/processSet/processType','process:type:edit')")
+    @BackofficeCheck(value = "/system/processSet/processType", permission = "process:type:edit")
     @Operation(summary = "修改")
     @PutMapping("update")
     public Result updateById(@Valid @RequestBody ProcessTypeUpdateRequest request) {
@@ -73,7 +73,7 @@ public class OaProcessTypeController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/processSet/processType','process:type:remove')")
+    @BackofficeCheck(value = "/system/processSet/processType", permission = "process:type:remove")
     @Operation(summary = "删除")
     @DeleteMapping("remove/{id}")
     public Result remove(@PathVariable Long id) {

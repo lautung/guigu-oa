@@ -10,7 +10,7 @@ import com.lautung.lingshu.oa.security.session.OnlineSessionRegistry;
 import com.lautung.lingshu.oa.vo.monitor.OnlineSessionQueryVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.security.access.prepost.PreAuthorize;
+import com.lautung.lingshu.oa.security.authz.BackofficeCheck;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -39,7 +39,7 @@ public class OnlineSessionController {
         this.onlineSessionRegistry = onlineSessionRegistry;
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/monitor/online')")
+    @BackofficeCheck("/monitor/online")
     @Operation(summary = "在线用户分页查询")
     @GetMapping("{page}/{limit}")
     public Result index(@PathVariable Long page,
@@ -49,7 +49,7 @@ public class OnlineSessionController {
                 page, limit, queryVo, LoginUserInfoHelper.getSessionId()));
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/monitor/online','monitor:online:forceLogout')")
+    @BackofficeCheck(value = "/monitor/online", permission = "monitor:online:forceLogout")
     @Operation(summary = "强制一个会话下线")
     @OperLog(title = "在线用户·强退", businessType = BusinessType.OTHER)
     @PostMapping("{sessionId}/forceLogout")
