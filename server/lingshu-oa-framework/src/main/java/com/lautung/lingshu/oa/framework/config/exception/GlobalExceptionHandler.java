@@ -1,5 +1,6 @@
 package com.lautung.lingshu.oa.framework.config.exception;
 
+import com.lautung.lingshu.oa.common.exception.BackofficeAccessDeniedException;
 import com.lautung.lingshu.oa.common.result.Result;
 import com.lautung.lingshu.oa.common.validation.ValidationMessages;
 import org.springframework.security.access.AccessDeniedException;
@@ -97,6 +98,15 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     @ResponseBody
     public Result error(AccessDeniedException e) throws AccessDeniedException {
+        return Result.fail().code(205).message("没有操作权限");
+    }
+
+    /**
+     * 自定义后台门禁拒绝异常
+     */
+    @ExceptionHandler(BackofficeAccessDeniedException.class)
+    @ResponseBody
+    public Result error(BackofficeAccessDeniedException e) {
         return Result.fail().code(205).message("没有操作权限");
     }
 }
