@@ -3,9 +3,9 @@ package com.lautung.lingshu.oa.auth.service.impl;
 import com.lautung.lingshu.oa.auth.profile.ProfileAvatarStore;
 import com.lautung.lingshu.oa.auth.service.SysUserService;
 import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
+import com.lautung.lingshu.oa.security.password.PasswordCodec;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -26,12 +26,12 @@ class ProfileServiceImplTest {
 
     private final SysUserService sysUserService = mock(SysUserService.class);
 
-    private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
+    private final PasswordCodec passwordCodec = mock(PasswordCodec.class);
 
     private final ProfileAvatarStore avatarStore = mock(ProfileAvatarStore.class);
 
     private final ProfileServiceImpl service = new ProfileServiceImpl(
-            sysUserService, passwordEncoder, avatarStore);
+            sysUserService, passwordCodec, avatarStore);
 
     @Test
     void missingUserIsRejectedBeforeTheObjectIsWritten() {

@@ -7,6 +7,7 @@ import com.lautung.lingshu.oa.auth.service.SysUserPostService;
 import com.lautung.lingshu.oa.auth.service.SysUserService;
 import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
 import com.lautung.lingshu.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.security.password.PasswordCodec;
 import com.lautung.lingshu.oa.vo.system.UserImportResultVo;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
@@ -14,7 +15,6 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.ByteArrayOutputStream;
@@ -50,17 +50,17 @@ class SysUserExcelServiceImplTest {
 
     private final SysPostService sysPostService = mock(SysPostService.class);
 
-    private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
+    private final PasswordCodec passwordCodec = mock(PasswordCodec.class);
 
     private final SysUserExcelServiceImpl service = new SysUserExcelServiceImpl(
             sysUserService, sysUserPostService, sysDeptService, sysPostService,
-            new ObjectMapper(), passwordEncoder);
+            new ObjectMapper(), passwordCodec);
 
     @Test
     void aRuntimeFailureOnOneRowDoesNotAbortTheRestOfTheBatch() throws Exception {
         when(sysDeptService.list()).thenReturn(List.of());
         when(sysPostService.list()).thenReturn(List.of());
-        when(passwordEncoder.encode(PASSWORD)).thenReturn(ENCODED_PASSWORD);
+        when(passwordCodec.encode(PASSWORD)).thenReturn(ENCODED_PASSWORD);
         doThrow(new IllegalStateException("db down"))
                 .doNothing()
                 .when(sysUserService).saveUser(any(), anyList());
@@ -79,7 +79,7 @@ class SysUserExcelServiceImplTest {
     void importAcceptsExactlyTheRowLimitAndSkipsTrailingBlankRows() throws Exception {
         when(sysDeptService.list()).thenReturn(List.of());
         when(sysPostService.list()).thenReturn(List.of());
-        when(passwordEncoder.encode(PASSWORD)).thenReturn(ENCODED_PASSWORD);
+        when(passwordCodec.encode(PASSWORD)).thenReturn(ENCODED_PASSWORD);
 
         UserImportResultVo result = service.importUsers(
                 workbook(SysUserExcelService.MAX_IMPORT_ROWS), PASSWORD);
@@ -106,12 +106,12 @@ class SysUserExcelServiceImplTest {
     void encodesTheInitialPasswordOnceAndWritesItToEveryRow() throws Exception {
         when(sysDeptService.list()).thenReturn(List.of());
         when(sysPostService.list()).thenReturn(List.of());
-        when(passwordEncoder.encode(PASSWORD)).thenReturn(ENCODED_PASSWORD);
+        when(passwordCodec.encode(PASSWORD)).thenReturn(ENCODED_PASSWORD);
         ArgumentCaptor<SysUser> users = ArgumentCaptor.forClass(SysUser.class);
 
         service.importUsers(workbook(2), PASSWORD);
 
-        verify(passwordEncoder, times(1)).encode(PASSWORD);
+        verify(passwordCodec, times(1)).encode(PASSWORD);
         verify(sysUserService, times(2)).saveUser(users.capture(), anyList());
         assertEquals(List.of(ENCODED_PASSWORD, ENCODED_PASSWORD),
                 users.getAllValues().stream().map(SysUser::getPassword).toList());
@@ -133,7 +133,7 @@ class SysUserExcelServiceImplTest {
                 () -> service.importUsers(workbook(1), "x".repeat(101)));
         assertEquals("初始密码长度必须在 6 到 100 位之间", tooLong.getMsg());
 
-        verify(passwordEncoder, never()).encode(any());
+        verify(passwordCodec, never()).encode(any());
         verify(sysDeptService, never()).list();
         verify(sysUserService, never()).saveUser(any(), anyList());
     }
@@ -142,7 +142,7 @@ class SysUserExcelServiceImplTest {
     void acceptsTheColumnBoundaryAndRejectsOneColumnMore() throws Exception {
         when(sysDeptService.list()).thenReturn(List.of());
         when(sysPostService.list()).thenReturn(List.of());
-        when(passwordEncoder.encode(PASSWORD)).thenReturn(ENCODED_PASSWORD);
+        when(passwordCodec.encode(PASSWORD)).thenReturn(ENCODED_PASSWORD);
 
         UserImportResultVo result = service.importUsers(
                 workbookWithColumns(SysUserExcelService.MAX_IMPORT_COLUMNS, 1), PASSWORD);

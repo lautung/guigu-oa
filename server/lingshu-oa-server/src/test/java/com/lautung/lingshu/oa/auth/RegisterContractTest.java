@@ -2,6 +2,7 @@ package com.lautung.lingshu.oa.auth;
 
 import com.jayway.jsonpath.JsonPath;
 import com.lautung.lingshu.oa.security.login.LoginAttemptLimiter;
+import com.lautung.lingshu.oa.security.password.PasswordCodec;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -12,7 +13,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
@@ -80,7 +80,7 @@ class RegisterContractTest {
     private RedisTemplate<String, String> redisTemplate;
 
     @Autowired
-    private PasswordEncoder passwordEncoder;
+    private PasswordCodec passwordCodec;
 
     @Autowired
     private LoginAttemptLimiter loginAttemptLimiter;
@@ -146,7 +146,7 @@ class RegisterContractTest {
         assertEquals(1, intValue(user, "status"), "a registered user is enabled immediately");
         assertNull(user.get("dept_id"), "a registered user has no dept");
         assertNotEquals("secret1", user.get("password"), "the password must be hashed, never stored raw");
-        assertTrue(passwordEncoder.matches("secret1", (String) user.get("password")),
+        assertTrue(passwordCodec.matches("secret1", (String) user.get("password")),
                 "the stored hash must verify the submitted password");
         assertEquals(0, roleCount(((Number) user.get("id")).longValue()),
                 "registration must never write sys_user_role");
