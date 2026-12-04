@@ -6,7 +6,7 @@ import com.lautung.lingshu.oa.framework.operlog.OperLog;
 import com.lautung.lingshu.oa.monitor.service.CacheMonitorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.security.access.prepost.PreAuthorize;
+import com.lautung.lingshu.oa.security.authz.BackofficeCheck;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -30,14 +30,14 @@ public class CacheMonitorController {
         this.cacheMonitorService = cacheMonitorService;
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/monitor/cache')")
+    @BackofficeCheck("/monitor/cache")
     @Operation(summary = "Redis INFO 五段快照")
     @GetMapping
     public Result info() {
         return Result.ok(cacheMonitorService.info());
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/monitor/cacheList')")
+    @BackofficeCheck("/monitor/cacheList")
     @Operation(summary = "按白名单前缀分页浏览缓存键")
     @GetMapping("/keys")
     public Result keys(@RequestParam(required = false) String prefix,
@@ -46,7 +46,7 @@ public class CacheMonitorController {
         return Result.ok(cacheMonitorService.keys(prefix, cursor, count));
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/monitor/cacheList','monitor:cache:clean')")
+    @BackofficeCheck(value = "/monitor/cacheList", permission = "monitor:cache:clean")
     @Operation(summary = "删除一个 perm: 前缀的缓存键")
     @OperLog(title = "缓存列表·删除键", businessType = BusinessType.DELETE)
     @DeleteMapping("/keys")
@@ -55,7 +55,7 @@ public class CacheMonitorController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/monitor/cacheList','monitor:cache:clean')")
+    @BackofficeCheck(value = "/monitor/cacheList", permission = "monitor:cache:clean")
     @Operation(summary = "清空全部权限缓存键")
     @OperLog(title = "缓存列表·清空权限缓存", businessType = BusinessType.CLEAR)
     @DeleteMapping("/perm")

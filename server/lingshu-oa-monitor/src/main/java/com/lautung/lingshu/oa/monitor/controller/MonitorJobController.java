@@ -8,7 +8,7 @@ import com.lautung.lingshu.oa.vo.monitor.MonitorJobUpdateRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.springframework.security.access.prepost.PreAuthorize;
+import com.lautung.lingshu.oa.security.authz.BackofficeCheck;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -35,14 +35,14 @@ public class MonitorJobController {
         this.monitorJobService = monitorJobService;
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/monitor/job')")
+    @BackofficeCheck("/monitor/job")
     @Operation(summary = "定时任务列表：可用性 + 最近一次执行摘要")
     @GetMapping
     public Result list() {
         return Result.ok(monitorJobService.list());
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/monitor/job')")
+    @BackofficeCheck("/monitor/job")
     @Operation(summary = "最近 N 条执行记录（缺省 20）")
     @GetMapping("{id}/logs")
     public Result logs(@PathVariable Long id,
@@ -50,7 +50,7 @@ public class MonitorJobController {
         return Result.ok(monitorJobService.logs(id, limit));
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/monitor/job','monitor:job:edit')")
+    @BackofficeCheck(value = "/monitor/job", permission = "monitor:job:edit")
     @Operation(summary = "编辑 cron / 启停 / 并发 / 备注（null 不覆盖）")
     @OperLog(title = "定时任务·修改", businessType = BusinessType.UPDATE)
     @PutMapping("{id}")
@@ -61,7 +61,7 @@ public class MonitorJobController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/monitor/job','monitor:job:run')")
+    @BackofficeCheck(value = "/monitor/job", permission = "monitor:job:run")
     @Operation(summary = "手动执行：异步触发，立即返回")
     @OperLog(title = "定时任务·手动执行", businessType = BusinessType.OTHER)
     @PostMapping("{id}/run")

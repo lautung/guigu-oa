@@ -4,7 +4,7 @@ import com.lautung.lingshu.oa.common.result.Result;
 import com.lautung.lingshu.oa.monitor.service.DataMonitorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.security.access.prepost.PreAuthorize;
+import com.lautung.lingshu.oa.security.authz.BackofficeCheck;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -24,7 +24,7 @@ public class DataMonitorController {
         this.dataMonitorService = dataMonitorService;
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/monitor/data')")
+    @BackofficeCheck("/monitor/data")
     @Operation(summary = "数据监控快照")
     @GetMapping
     public Result index() {
