@@ -20,9 +20,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.Serializable;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * <p>
@@ -59,6 +61,8 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
             if (status == 0) {
                 tokenSessionService.disableUser(id);
             } else if (status == 1) {
+                // 重新启用前先清掉停用前签发的全部 Access/Refresh 令牌，防止旧凭证随解封复活。
+                tokenSessionService.invalidateAllForUser(id);
                 tokenSessionService.enableUser(id);
             }
         }
@@ -115,14 +119,46 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         }
     }
 
-    //删除让位（ADR 0042）：软删行对查询不可见但仍占唯一索引，同事务先置空用户名再软删。
+    //删除让位（ADR 0042）：软删行对查询不可见但仍占唯一索引，同事务先置空用户名再软删，同时作废会话避免 2h Access Token 继续命中已删除用户。
     @Transactional
     @Override
     public boolean removeById(Serializable id) {
         LambdaUpdateWrapper<SysUser> free = new LambdaUpdateWrapper<>();
         free.eq(SysUser::getId, id).set(SysUser::getUsername, null);
         baseMapper.update(null, free);
-        return super.removeById(id);
+        boolean removed = super.removeById(id);
+        if (removed && tokenSessionService != null) {
+            Long userId = TokenSessionService.parseLoginId(id);
+            if (userId != null) {
+                tokenSessionService.invalidateAllForUser(userId);
+            }
+        }
+        return removed;
+    }
+
+    @Transactional
+    @Override
+    public boolean removeByIds(Collection<?> list) {
+        if (list == null || list.isEmpty()) {
+            return false;
+        }
+        List<?> ids = list.stream().filter(Objects::nonNull).toList();
+        if (ids.isEmpty()) {
+            return false;
+        }
+        LambdaUpdateWrapper<SysUser> free = new LambdaUpdateWrapper<>();
+        free.in(SysUser::getId, ids).set(SysUser::getUsername, null);
+        baseMapper.update(null, free);
+        boolean removed = super.removeByIds(ids);
+        if (removed && tokenSessionService != null) {
+            for (Object id : ids) {
+                Long userId = TokenSessionService.parseLoginId(id);
+                if (userId != null) {
+                    tokenSessionService.invalidateAllForUser(userId);
+                }
+            }
+        }
+        return removed;
     }
 
     private void ensureUsernameAvailable(String username, Long excludeId) {

@@ -2,6 +2,7 @@ package com.lautung.lingshu.oa.security.custom;
 
 import cn.dev33.satoken.context.SaHolder;
 import cn.dev33.satoken.stp.StpUtil;
+import com.lautung.lingshu.oa.security.session.TokenSessionService;
 
 public class LoginUserInfoHelper {
 
@@ -40,11 +41,11 @@ public class LoginUserInfoHelper {
         if (SaHolder.getContext().isValid()) {
             Object stored = SaHolder.getStorage().get(STORAGE_USER_ID);
             if (stored != null) {
-                return parseLong(stored);
+                return TokenSessionService.parseLoginId(stored);
             }
             Object loginId = StpUtil.getLoginIdDefaultNull();
             if (loginId != null) {
-                return parseLong(loginId);
+                return TokenSessionService.parseLoginId(loginId);
             }
         }
         return null;
@@ -97,16 +98,5 @@ public class LoginUserInfoHelper {
 
     public static void removeSessionId() {
         sessionId.remove();
-    }
-
-    private static Long parseLong(Object value) {
-        if (value instanceof Number number) {
-            return number.longValue();
-        }
-        try {
-            return Long.parseLong(String.valueOf(value));
-        } catch (NumberFormatException e) {
-            return null;
-        }
     }
 }

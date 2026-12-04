@@ -10,15 +10,21 @@ import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -119,7 +125,37 @@ class SysUserServiceImplTest {
     }
 
     @Test
-    void updateStatusSyncsSaTokenDisableState() {
+    void removeByIdInvalidatesAllTokensWhenUserIsSoftDeleted() {
+        TokenSessionService tokenSessionService = mock(TokenSessionService.class);
+        ReflectionTestUtils.setField(service, "tokenSessionService", tokenSessionService);
+        when(mapper.update(isNull(), any())).thenReturn(1);
+        when(mapper.deleteById(7L)).thenReturn(1);
+
+        assertTrue(service.removeById(7L));
+        verify(tokenSessionService).invalidateAllForUser(7L);
+
+        when(mapper.deleteById(8L)).thenReturn(0);
+        assertFalse(service.removeById(8L));
+        verify(tokenSessionService, never()).invalidateAllForUser(8L);
+    }
+
+    @Test
+    void removeByIdsInvalidatesAllTokensWhenUsersAreSoftDeleted() {
+        TokenSessionService tokenSessionService = mock(TokenSessionService.class);
+        ReflectionTestUtils.setField(service, "tokenSessionService", tokenSessionService);
+        when(mapper.update(isNull(), any())).thenReturn(2);
+        when(mapper.deleteByIds(anyCollection())).thenReturn(2);
+
+        assertTrue(service.removeByIds(List.of(7L, 8L)));
+
+        verify(mapper).update(isNull(), any());
+        verify(mapper).deleteByIds(anyCollection());
+        verify(tokenSessionService).invalidateAllForUser(7L);
+        verify(tokenSessionService).invalidateAllForUser(8L);
+    }
+
+    @Test
+    void updateStatusSyncsSaTokenDisableStateAndInvalidatesBeforeReEnable() {
         TokenSessionService tokenSessionService = mock(TokenSessionService.class);
         ReflectionTestUtils.setField(service, "tokenSessionService", tokenSessionService);
         SysUser user = new SysUser();
@@ -127,9 +163,11 @@ class SysUserServiceImplTest {
         when(mapper.selectById(7L)).thenReturn(user);
 
         service.updateStatus(7L, 0);
-        verify(tokenSessionService).disableUser(7L);
-
         service.updateStatus(7L, 1);
-        verify(tokenSessionService).enableUser(7L);
+
+        InOrder order = inOrder(tokenSessionService);
+        order.verify(tokenSessionService).disableUser(7L);
+        order.verify(tokenSessionService).invalidateAllForUser(7L);
+        order.verify(tokenSessionService).enableUser(7L);
     }
 }

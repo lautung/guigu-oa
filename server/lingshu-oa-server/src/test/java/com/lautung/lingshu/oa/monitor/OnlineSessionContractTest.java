@@ -303,10 +303,22 @@ class OnlineSessionContractTest {
 
     @Test
     void temporaryBanRejectsLoginRefreshAndActiveAccessTokenAndUntieRestoresAccess() throws Exception {
+        String adminToken = login("admin", "111111", "203.0.113.10", CHROME_WINDOWS).accessToken();
         LoginTokens user = login("user", "111111", "203.0.113.25", SAFARI_MAC);
+
+        mockMvc.perform(get("/admin/monitor/online/1/10").header("token", adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.total").value(2))
+                .andExpect(jsonPath("$.data.records[*].sessionId",
+                        org.hamcrest.Matchers.hasItem(user.sessionId())));
 
         tokenSessionService.disableUser(2L, 300);
 
+        mockMvc.perform(get("/admin/monitor/online/1/10").header("token", adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.records[*].sessionId",
+                        org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem(user.sessionId()))));
         mockMvc.perform(get("/admin/system/index/info").header("token", user.accessToken()))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(209));
@@ -323,6 +335,11 @@ class OnlineSessionContractTest {
 
         tokenSessionService.enableUser(2L);
 
+        mockMvc.perform(get("/admin/monitor/online/1/10").header("token", adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.total").value(2))
+                .andExpect(jsonPath("$.data.records[*].sessionId",
+                        org.hamcrest.Matchers.hasItem(user.sessionId())));
         mockMvc.perform(get("/admin/system/index/info").header("token", user.accessToken()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200));

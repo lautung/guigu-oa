@@ -101,18 +101,7 @@ public class TokenSessionService {
         if (!StringUtils.hasText(refreshToken)) {
             return null;
         }
-        Object value = SaTempUtil.parseToken(refreshToken.trim());
-        if (value == null) {
-            return null;
-        }
-        if (value instanceof Number number) {
-            return number.longValue();
-        }
-        try {
-            return Long.parseLong(String.valueOf(value));
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        return parseLoginId(SaTempUtil.parseToken(refreshToken.trim()));
     }
 
     public boolean isDisabled(Long userId) {
@@ -175,7 +164,7 @@ public class TokenSessionService {
             return;
         }
         long nowMillis = clock.millis();
-        Long lastTouchAt = parseLong(tokenSession.get(KEY_LAST_TOUCH_AT));
+        Long lastTouchAt = parseLoginId(tokenSession.get(KEY_LAST_TOUCH_AT));
         if (lastTouchAt != null && (nowMillis - lastTouchAt) < TOUCH_THROTTLE_MILLIS) {
             return;
         }
@@ -199,7 +188,7 @@ public class TokenSessionService {
                 continue;
             }
             Object loginId = StpUtil.getLoginIdByToken(accessToken);
-            Long userId = parseLong(loginId);
+            Long userId = parseLoginId(loginId);
             if (userId == null) {
                 continue;
             }
@@ -477,7 +466,7 @@ public class TokenSessionService {
         return value == null ? null : String.valueOf(value);
     }
 
-    private static Long parseLong(Object value) {
+    public static Long parseLoginId(Object value) {
         if (value instanceof Number number) {
             return number.longValue();
         }
@@ -485,7 +474,7 @@ public class TokenSessionService {
             return null;
         }
         try {
-            return Long.parseLong(String.valueOf(value));
+            return Long.parseLong(String.valueOf(value).trim());
         } catch (NumberFormatException e) {
             return null;
         }

@@ -11,6 +11,7 @@ import cn.dev33.satoken.servlet.model.SaStorageForServlet;
 import cn.dev33.satoken.stp.StpUtil;
 import cn.dev33.satoken.strategy.SaStrategy;
 import com.lautung.lingshu.oa.common.result.AuthFailureSemantics;
+import com.lautung.lingshu.oa.security.session.TokenSessionService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.AfterEach;
@@ -73,13 +74,13 @@ class SafeAuthorizeAspectTest {
             NotSafeException ex = assertThrows(NotSafeException.class, () -> aspect.checkSafe(defaultSafe));
             assertEquals(AuthFailureSemantics.DEFAULT_SAFE_SERVICE, ex.getService());
 
-            StpUtil.openSafe(AuthFailureSemantics.DEFAULT_SAFE_SERVICE, defaultSafe.timeoutSeconds());
+            StpUtil.openSafe(AuthFailureSemantics.DEFAULT_SAFE_SERVICE, TokenSessionService.DEFAULT_SAFE_TIMEOUT_SECONDS);
             assertDoesNotThrow(() -> aspect.checkSafe(defaultSafe));
 
             NotSafeException customEx = assertThrows(NotSafeException.class, () -> aspect.checkSafe(customSafe));
             assertEquals("resetPwd", customEx.getService());
 
-            StpUtil.openSafe("resetPwd", customSafe.timeoutSeconds());
+            StpUtil.openSafe("resetPwd", 60L);
             assertDoesNotThrow(() -> aspect.checkSafe(customSafe));
         });
     }
@@ -110,7 +111,7 @@ class SafeAuthorizeAspectTest {
         public void defaultSafe() {
         }
 
-        @SafeCheck(value = "resetPwd", timeoutSeconds = 60L)
+        @SafeCheck("resetPwd")
         public void customSafe() {
         }
     }

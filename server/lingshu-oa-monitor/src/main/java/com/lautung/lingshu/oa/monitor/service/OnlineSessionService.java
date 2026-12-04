@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
 
 /**
  * 在线用户列表的读侧（#353 切至 Sa-Token 原生在线会话）：会话来自 security 端口，
- * 失效口径按用户行现值过滤（不存在/已删/停用直接不展示，键留给 Sa-Token 生命周期与 TTL 收尾）。
+ * 失效口径按用户行现值与封禁态过滤（不存在/已删/停用/临时封禁直接不展示，键留给 Sa-Token 生命周期与 TTL 收尾）。
  */
 @Service
 public class OnlineSessionService {
@@ -78,10 +78,11 @@ public class OnlineSessionService {
                 .toList();
     }
 
-    private static boolean isLive(OnlineSessionUser user) {
+    private boolean isLive(OnlineSessionUser user) {
         return user != null
                 && Objects.equals(0, user.getIsDeleted())
-                && AccountStatus.isEnabled(user.getStatus());
+                && AccountStatus.isEnabled(user.getStatus())
+                && !tokenSessionService.isDisabled(user.getId());
     }
 
     private static boolean matchesUsername(OnlineSession session, OnlineSessionQueryVo queryVo) {

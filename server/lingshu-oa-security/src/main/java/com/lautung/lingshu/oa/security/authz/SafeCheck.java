@@ -21,7 +21,4 @@ public @interface SafeCheck {
 
     /** 二级认证业务标识；缺省为 {@code default}。 */
     String value() default AuthFailureSemantics.DEFAULT_SAFE_SERVICE;
-
-    /** 建议的二级认证窗口时长（秒），缺省 120 秒。 */
-    long timeoutSeconds() default 120L;
 }

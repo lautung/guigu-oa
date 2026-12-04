@@ -5,6 +5,7 @@ import com.lautung.lingshu.oa.auth.register.RegisterAttemptLimiter;
 import com.lautung.lingshu.oa.auth.service.ProfileService;
 import com.lautung.lingshu.oa.auth.service.SysRoleService;
 import com.lautung.lingshu.oa.auth.service.SysUserService;
+import com.lautung.lingshu.oa.common.result.AuthFailureSemantics;
 import com.lautung.lingshu.oa.common.result.Result;
 import com.lautung.lingshu.oa.common.validation.ValidationMessages;
 import com.lautung.lingshu.oa.config.service.ConfigReader;
@@ -20,7 +21,6 @@ import com.lautung.lingshu.oa.security.login.LoginEvent;
 import com.lautung.lingshu.oa.security.login.LoginEventKind;
 import com.lautung.lingshu.oa.security.login.LoginEventType;
 import com.lautung.lingshu.oa.security.password.PasswordCodec;
-import com.lautung.lingshu.oa.security.response.AuthenticationFailure;
 import com.lautung.lingshu.oa.security.response.AuthenticationRejections;
 import com.lautung.lingshu.oa.security.session.TokenSessionService;
 import com.lautung.lingshu.oa.vo.system.BackofficeMenuVo;
@@ -117,12 +117,12 @@ public class IndexController {
             }
         } catch (IOException | JacksonException e) {
             return AuthenticationRejections.entity(
-                    AuthenticationFailure.INVALID_TOKEN, LOGIN_INVALID_INPUT_MESSAGE);
+                    AuthFailureSemantics.INVALID_TOKEN, LOGIN_INVALID_INPUT_MESSAGE);
         }
 
         String loginFieldError = loginFieldMessage(loginVo);
         if (loginFieldError != null) {
-            return AuthenticationRejections.entity(AuthenticationFailure.INVALID_TOKEN, loginFieldError);
+            return AuthenticationRejections.entity(AuthFailureSemantics.INVALID_TOKEN, loginFieldError);
         }
 
         String username = loginVo.getUsername();
@@ -132,33 +132,33 @@ public class IndexController {
             loginAudit.recordLogOnly(new LoginEvent(
                     LoginEventType.LOCKED, username, sourceAddress, userAgent, "登录尝试过于频繁，未校验密码"));
             return AuthenticationRejections.entity(
-                    AuthenticationFailure.INVALID_TOKEN, LOGIN_TOO_FREQUENT_MESSAGE);
+                    AuthFailureSemantics.INVALID_TOKEN, LOGIN_TOO_FREQUENT_MESSAGE);
         }
 
         SysUser user = sysUserService.getUserByUserName(username);
         if (user == null || !passwordCodec.matches(loginVo.getPassword(), user.getPassword())) {
             loginAttemptLimiter.recordFailure(username, sourceAddress, userAgent);
-            return AuthenticationRejections.entity(AuthenticationFailure.INVALID_TOKEN);
+            return AuthenticationRejections.entity(AuthFailureSemantics.INVALID_TOKEN);
         }
 
         if (loginAttemptLimiter.isBlocked(username, sourceAddress)) {
             loginAudit.recordLogOnly(new LoginEvent(
                     LoginEventType.LOCKED, username, sourceAddress, userAgent, "登录尝试过于频繁，未签发令牌"));
             return AuthenticationRejections.entity(
-                    AuthenticationFailure.INVALID_TOKEN, LOGIN_TOO_FREQUENT_MESSAGE);
+                    AuthFailureSemantics.INVALID_TOKEN, LOGIN_TOO_FREQUENT_MESSAGE);
         }
 
         if (!AccountStatus.isEnabled(user.getStatus())) {
             loginAudit.record(new LoginEvent(
                     LoginEventType.FAILURE, username, sourceAddress, userAgent, "账号已停用"));
-            return AuthenticationRejections.entity(AuthenticationFailure.ACCOUNT_DISABLED);
+            return AuthenticationRejections.entity(AuthFailureSemantics.ACCOUNT_DISABLED);
         }
 
         if (tokenSessionService.isDisabled(user.getId())) {
             loginAudit.record(new LoginEvent(
                     LoginEventType.FAILURE, username, sourceAddress, userAgent, "账号已封禁"));
             return AuthenticationRejections.entity(
-                    AuthenticationFailure.fromDisableTime(tokenSessionService.getDisableTime(user.getId())));
+                    AuthFailureSemantics.forDisableTime(tokenSessionService.getDisableTime(user.getId())));
         }
 
         if (passwordCodec.upgradeEncoding(user.getPassword())) {
@@ -381,19 +381,19 @@ public class IndexController {
         String refreshToken = refreshTokenVo == null ? null : refreshTokenVo.getRefreshToken();
         Long userId = tokenSessionService.parseRefreshTokenUserId(refreshToken);
         if (userId == null) {
-            return AuthenticationRejections.entity(AuthenticationFailure.INVALID_TOKEN);
+            return AuthenticationRejections.entity(AuthFailureSemantics.INVALID_TOKEN);
         }
         if (tokenSessionService.isDisabled(userId)) {
             return AuthenticationRejections.entity(
-                    AuthenticationFailure.fromDisableTime(tokenSessionService.getDisableTime(userId)));
+                    AuthFailureSemantics.forDisableTime(tokenSessionService.getDisableTime(userId)));
         }
         SysUser user = sysUserService.getById(userId);
         if (user == null) {
             tokenSessionService.deleteRefreshToken(refreshToken);
-            return AuthenticationRejections.entity(AuthenticationFailure.INVALID_TOKEN);
+            return AuthenticationRejections.entity(AuthFailureSemantics.INVALID_TOKEN);
         }
         if (!AccountStatus.isEnabled(user.getStatus())) {
-            return AuthenticationRejections.entity(AuthenticationFailure.ACCOUNT_DISABLED);
+            return AuthenticationRejections.entity(AuthFailureSemantics.ACCOUNT_DISABLED);
         }
 
         TokenSessionService.TokenPair refreshed = tokenSessionService.refresh(

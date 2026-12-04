@@ -55,14 +55,20 @@ class OnlineSessionServiceTest {
                 "s4", 4L, "carol", "卡罗尔",
                 SessionTime.parse("2026-06-01 11:00:00"), "10.0.0.4", "Chrome", "Linux",
                 SessionTime.parse("2026-06-01 11:05:00"));
+        OnlineSession bannedUser = new OnlineSession(
+                "s5", 5L, "dave", "大卫",
+                SessionTime.parse("2026-06-01 12:00:00"), "10.0.0.5", "Chrome", "Linux",
+                SessionTime.parse("2026-06-01 12:05:00"));
 
         when(tokenSessionService.listOnlineSessions())
-                .thenReturn(List.of(activeOlder, activeNewer, disabledUser, deletedUser));
+                .thenReturn(List.of(activeOlder, activeNewer, disabledUser, deletedUser, bannedUser));
+        when(tokenSessionService.isDisabled(5L)).thenReturn(true);
         when(userMapper.findByIds(anyCollection())).thenReturn(List.of(
                 user(1L, 0, 1),
                 user(2L, 0, 1),
                 user(3L, 0, 0),
-                user(4L, 1, 1)));
+                user(4L, 1, 1),
+                user(5L, 0, 1)));
 
         Page<OnlineSessionVo> page = service.page(1L, 10L, new OnlineSessionQueryVo(), "s2");
 

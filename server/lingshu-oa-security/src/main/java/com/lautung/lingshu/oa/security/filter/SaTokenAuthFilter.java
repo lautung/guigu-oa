@@ -4,9 +4,9 @@ import cn.dev33.satoken.exception.DisableServiceException;
 import cn.dev33.satoken.exception.NotLoginException;
 import cn.dev33.satoken.session.SaSession;
 import cn.dev33.satoken.stp.StpUtil;
+import com.lautung.lingshu.oa.common.result.AuthFailureSemantics;
 import com.lautung.lingshu.oa.security.config.PublicApiPaths;
 import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
-import com.lautung.lingshu.oa.security.response.AuthenticationFailure;
 import com.lautung.lingshu.oa.security.response.AuthenticationRejections;
 import com.lautung.lingshu.oa.security.session.TokenSessionService;
 import jakarta.servlet.FilterChain;
@@ -57,7 +57,7 @@ public class SaTokenAuthFilter extends OncePerRequestFilter {
             }
             tokenSessionService.touch(tokenSession);
 
-            Long userId = parseLong(loginId);
+            Long userId = TokenSessionService.parseLoginId(loginId);
             String username = tokenSession == null
                     ? null
                     : tokenSession.getString(TokenSessionService.KEY_USERNAME);
@@ -65,23 +65,9 @@ public class SaTokenAuthFilter extends OncePerRequestFilter {
 
             filterChain.doFilter(request, response);
         } catch (NotLoginException e) {
-            AuthenticationRejections.write(response, AuthenticationFailure.fromNotLoginType(e.getType()));
+            AuthenticationRejections.write(response, AuthFailureSemantics.forNotLoginType(e.getType()));
         } catch (DisableServiceException e) {
-            AuthenticationRejections.write(response, AuthenticationFailure.fromDisableTime(e.getDisableTime()));
-        }
-    }
-
-    private static Long parseLong(Object value) {
-        if (value instanceof Number number) {
-            return number.longValue();
-        }
-        if (value == null) {
-            return null;
-        }
-        try {
-            return Long.parseLong(String.valueOf(value));
-        } catch (NumberFormatException e) {
-            return null;
+            AuthenticationRejections.write(response, AuthFailureSemantics.forDisableTime(e.getDisableTime()));
         }
     }
 }

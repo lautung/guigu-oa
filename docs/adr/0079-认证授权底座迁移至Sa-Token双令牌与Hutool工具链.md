@@ -16,7 +16,7 @@
 
 ### 2. 无库请求核验与认证过滤器链
 
-- **移除 `spring-security-*` 与 `jjwt`**：认证主链收进 `SaTokenSecurityConfig`、`SaTokenWebConfig`（注册 `SaInterceptor`）与 `SaTokenAuthFilter`（Order 0）。
+- **移除 `spring-security-*` 与 `jjwt`**：认证主链收进 `SaTokenSecurityConfig` 与 `SaTokenAuthFilter`（Order 0）；方法级授权与二级认证由自定义 AOP 切面承担。
 - **请求路径核验**：`SaTokenAuthFilter` 放行 `PublicApiPaths.permitsAnonymous(method, uri)`；其余请求执行 `StpUtil.checkLogin()` + `StpUtil.checkDisable(loginId)`，不回查 `sys_user` 表（仅登录与 `/refresh` 查库核验账号最新状态），并按 60 秒节流刷新 TokenSession 的 `lastActive`（保持原 TTL 不续期）。
 - **密码编码端口**：`PasswordCodec`（`HutoolBcryptPasswordCodec`）替代 `org.springframework.security.crypto.password.PasswordEncoder`，内部使用 Hutool `BCrypt` 与 `DigestUtil.md5Hex`；保留登录/锁屏校验对历史 32 位 MD5 哈希的只读兼容及登录成功后的透明升级写回，不修改数据库密码格式也不清洗历史数据。
 
@@ -42,7 +42,7 @@
 |---|---|---|
 | [ADR 0029](0029-改密作废该用户全部会话.md) | **部分替代** | 改密/重置密码全端失效改由 `TokenSessionService.invalidateAllForUser`（`StpUtil.logout(userId)` + 清理 `SaTempUtil` 索引）在会话层直接完成，不再于每次业务请求回查比较 `sys_user.token_version`；为保持零破坏性 DDL，保留 `sys_user.token_version` 列及原子 SQL 自增语义不变，历史 MD5 透明升级仍走 `updateById` 不触发全端登出。 |
 | [ADR 0037](0037-refresh失败按认证家族返回401与208.md) | **修订沿用** | `POST /admin/system/index/refresh` 保持 HTTP 401 + 208/209 认证家族与畸形 JSON `200+201` 边界不变；内部核验切至 `SaTempUtil` + `StpUtil.isDisable` + `sys_user` 现值，并补充 `data.reason`（含 `ACCOUNT_BANNED`）。 |
-| [ADR 0044](0044-会话核验收成一个module且401写出收进一处.md) | **部分替代** | 退役原 `SessionVerifier`（过滤器无库核验改由 `SaTokenAuthFilter` 调 `StpUtil.checkLogin/checkDisable`，续期核验由 `TokenSessionService` + `IndexController.refresh` 承担）；保留并扩展 `AuthenticationRejections` + `AuthenticationFailure` 作为 401 写出唯一出口，并与 `GlobalExceptionHandler` 共用 `AuthFailureSemantics`。 |
+| [ADR 0044](0044-会话核验收成一个module且401写出收进一处.md) | **部分替代** | 退役原 `SessionVerifier`（过滤器无库核验改由 `SaTokenAuthFilter` 调 `StpUtil.checkLogin/checkDisable`，续期核验由 `TokenSessionService` + `IndexController.refresh` 承担）；保留并扩展 `AuthenticationRejections` 作为 401 写出唯一出口，并与 `GlobalExceptionHandler` 共用 `AuthFailureSemantics`。 |
 | [ADR 0052](0052-权限模型收成页面按钮点与数据范围三层.md) | **沿用修订实现** | 页面授权闭包、按钮权限点与数据范围三层模型及办事免后台授权语义完全不变；方法级执行载体从 Spring Security `@PreAuthorize` 迁至 `@BackofficeCheck` + `BackofficeAuthorizeAspect`。 |
 | [ADR 0056](0056-权限底座落地为组织表菜单012与单方法gate.md) | **沿用修订实现** | 组织表、`sys_menu` 0/1/2、`BackofficeGrant` 与 `<module>:<entity>:<action>` 命名不变；控制器注解从 `@PreAuthorize("@backofficeGate.isAllowed(...)")` 收口为 `@BackofficeCheck(value, permission)`，并保持 `@Valid` 先于门禁与零操作日志不变量。 |
 | [ADR 0060](0060-系统监控收成一个模块且在线会话用Redis登记actuator不外扩.md) | **部分替代** | `/actuator/health` 最小暴露、服务/数据/缓存/定时任务监控与 `perm:cache:*` 前缀不变；在线会话登记退役自研 `login:session:*` / `token:revoked:*`，改由 `TokenSessionService` 读取原生 Sa-Token `SaSession` 与 `StpUtil.kickoutByTokenValue`，`OnlineSessionService` 继续结合 `sys_user` 行状态做读侧过滤。 |

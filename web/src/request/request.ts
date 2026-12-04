@@ -4,7 +4,6 @@ import {
   SafeAuthRequestFailure,
   businessEnvelope,
   businessFailure,
-  isNonRenewableAuthFailure,
   rejectRequest,
   transportFailure,
   type TransportScopeFields,
@@ -126,7 +125,7 @@ function createTransport(
   ) {
     recognition.assertCurrent(context)
     if (res?.code === 200) return res
-    if (res?.code === 208 && !isNonRenewableAuthFailure(res)) {
+    if (res?.code === 208) {
       const replay = renewal.onExpired(config, context, res)
       if (replay) return replay
     }

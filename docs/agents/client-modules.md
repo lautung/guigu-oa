@@ -7,7 +7,7 @@
 | module | interface / seam | 职责 |
 |---|---|---|
 | `src/recognition/index.ts` | `createRecognition(adapter)`；`capture()` / `assertCurrent()` / `recognize()` / `reject()` | 进入身份（generation + entryId）、迟到结果归属与 `/info` 形状校验（`roles`/`permissions`/`menus`） |
-| `src/request/request.ts` | `configureRequest(recognition, options?)` / `configureSafeAuthHandler` → 默认导出 `request`；`createRequestClient` | 纯传输（ADR 0048/0079）:axios 实例、附头、拦截器骨架、200 直通与转发、顶号/强退跳过续期与 210 二级认证引导回调；续期与失败分类外置 |
+| `src/request/request.ts` | `configureRequest(recognition, options?)` / `configureSafeAuthHandler` → 默认导出 `request`；`createRequestClient` | 纯传输（ADR 0048/0079）:axios 实例、附头、拦截器骨架、200 直通与转发、208 交由续期裁决与 210 二级认证引导回调；续期与失败分类外置 |
 | `src/request/renewal.ts` | `createRenewal(recognition, resend)` → `onExpired(config, context, response?)`；`setRequestToken` / `isAuthentication` | 续期状态机唯一 owner:单飞去重、换头重放、认证端点及 `BE_REPLACED`/`KICK_OUT` 豁免；208 的决策与执行（ADR 0048/0079） |
 | `src/request/request-failure.ts` | `RequestFailure` / `BusinessRequestFailure` / `PermissionRequestFailure` / `SafeAuthRequestFailure` / `businessFailure` / `transportFailure` / `businessEnvelope` / `isNonRenewableAuthFailure` / `rejectRequest` / `refreshRefusal` / `failureMessage` / `TransportScopeFields` | 请求失败分类与业务信封识别的唯一 owner（#145/#155/#354）；细分 208（`BE_REPLACED`/`KICK_OUT`/`TOKEN_TIMEOUT`/`INVALID_TOKEN`）、209（`ACCOUNT_BANNED`/`ACCOUNT_DISABLED`）与 210（`SafeAuthRequestFailure`，不退出）；205 是命名失败且不受 `notifyNormalErrors` 抑制（#224）；传输 scope 字段一处拥有，传输与续期共用的失败基座；`failureMessage` 是页面错误行文案的统一投影（#245） |
 | `src/request/request-scope.ts` | `openRequestScope(recognition, { notifyNormalErrors })` → `request(config, isRelevant?)`、`current()` | 打开时捕获一次身份、按次相关性、错误策略；`ScopedRequestConfig` 只在传输层 |

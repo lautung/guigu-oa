@@ -1,4 +1,4 @@
-import axios, { AxiosError } from 'axios'
+import { AxiosError } from 'axios'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createRecognition } from '@/recognition'
 import { configureRequest, createRequestClient } from '@/request/request'
@@ -7,7 +7,7 @@ import { classifySubmissionFailure } from '@/request/submission-outcome'
 import { openSafe, isSafe } from '@/api/user'
 import { installHttp } from '../support/harness'
 
-const originalAdapter = axios.defaults.adapter
+const httpHandles = []
 
 function httpError(status, data, config) {
   return new AxiosError('http ' + status, 'ERR_BAD_REQUEST', config, null, {
@@ -47,12 +47,13 @@ function clientHarness(respond, options = {}) {
     notify: (message) => notifications.push(message),
   })
   const http = installHttp(respond)
+  httpHandles.push(http)
   client = createRequestClient(recognition, options)
   return { client, recognition, state, notifications, destinations, calls: http.calls }
 }
 
 afterEach(() => {
-  axios.defaults.adapter = originalAdapter
+  while (httpHandles.length) httpHandles.pop().restore()
 })
 
 describe('统一响应拦截器：细分失效原因与二级认证（#354）', () => {

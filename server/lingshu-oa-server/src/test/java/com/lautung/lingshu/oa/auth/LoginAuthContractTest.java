@@ -77,7 +77,7 @@ public class LoginAuthContractTest {
     public void removeContractUser() {
         jdbcTemplate.update("DELETE FROM sys_login_log WHERE username IN (?, ?, ?, ?)",
                 "new-contract-user", "lock-contract-user", "reset-contract-user", "blank-contract-user");
-        jdbcTemplate.update("DELETE FROM sys_user WHERE username IN (?, ?, ?, ?)",
+        jdbcTemplate.update("DELETE FROM sys_user WHERE username IN (?, ?, ?, ?) OR id >= 1000",
                 "new-contract-user", "lock-contract-user", "reset-contract-user", "blank-contract-user");
     }
 
@@ -505,6 +505,69 @@ public class LoginAuthContractTest {
                         .content("{\"refreshToken\":\"" + refreshToken + "\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(209));
+    }
+
+    @Test
+    public void reEnablingDisabledUserDoesNotResurrectPreDisableTokens() throws Exception {
+        String loginBody = loginAndReturnBody();
+        String preDisableAccessToken = JsonPath.read(loginBody, "$.data.token");
+        String preDisableRefreshToken = JsonPath.read(loginBody, "$.data.refreshToken");
+
+        sysUserService.updateStatus(1L, 0);
+        mockMvc.perform(get("/admin/system/index/info").header("token", preDisableAccessToken))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(209));
+        mockMvc.perform(post("/admin/system/index/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + preDisableRefreshToken + "\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(209));
+
+        sysUserService.updateStatus(1L, 1);
+
+        mockMvc.perform(get("/admin/system/index/info").header("token", preDisableAccessToken))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(208));
+        assertRefreshRejected(preDisableRefreshToken);
+
+        mockMvc.perform(post("/admin/system/index/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"admin\",\"password\":\"111111\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.token").isNotEmpty());
+    }
+
+    @Test
+    public void softDeletedUserTokensAreImmediatelyInvalidated() throws Exception {
+        SysUser user = new SysUser();
+        user.setUsername("new-contract-user");
+        user.setPassword(passwordCodec.encode("111111"));
+        user.setName("待删用户");
+        user.setStatus(1);
+        sysUserService.save(user);
+
+        String loginBody = mockMvc.perform(post("/admin/system/index/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"new-contract-user\",\"password\":\"111111\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String accessToken = JsonPath.read(loginBody, "$.data.token");
+        String refreshToken = JsonPath.read(loginBody, "$.data.refreshToken");
+
+        mockMvc.perform(get("/admin/system/index/info").header("token", accessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200));
+
+        assertTrue(sysUserService.removeById(user.getId()));
+
+        mockMvc.perform(get("/admin/system/index/info").header("token", accessToken))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(208));
+        assertRefreshRejected(refreshToken);
     }
 
     @Test
