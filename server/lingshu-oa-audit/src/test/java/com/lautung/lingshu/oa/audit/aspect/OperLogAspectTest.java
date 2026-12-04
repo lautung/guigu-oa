@@ -11,6 +11,7 @@ import com.lautung.lingshu.oa.framework.operlog.BusinessType;
 import com.lautung.lingshu.oa.framework.operlog.OperLog;
 import com.lautung.lingshu.oa.security.address.TrustedProxyClientAddressResolver;
 import com.lautung.lingshu.oa.security.authz.BackofficeAuthorizeAspect;
+import com.lautung.lingshu.oa.security.authz.SafeAuthorizeAspect;
 import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.Signature;
@@ -182,6 +183,8 @@ class OperLogAspectTest {
     void runsInsideMethodSecurity() {
         assertTrue(OperLogAspect.ORDER > BackofficeAuthorizeAspect.ORDER,
                 "aspect order must be larger (inner) than BackofficeAuthorizeAspect");
+        assertTrue(OperLogAspect.ORDER > SafeAuthorizeAspect.ORDER,
+                "aspect order must be larger (inner) than SafeAuthorizeAspect");
         assertEquals(OperLogAspect.ORDER, OperLogAspect.class.getAnnotation(Order.class).value());
     }
 

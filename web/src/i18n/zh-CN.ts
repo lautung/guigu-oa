@@ -137,6 +137,11 @@ const zhCN = {
     forbidden: '没有操作权限',
     failed: '请求失败',
     refreshUnavailable: '暂时无法验证用户，请重试',
+    sessionReplaced: '账号已在其他设备登录，当前会话已被顶下线',
+    sessionKickedOut: '当前会话已被管理员强制下线',
+    accountDisabled: '账号已停用',
+    accountBanned: '账号已被临时封禁',
+    safeAuthRequired: '敏感操作需要二级认证',
   },
   profile: {
     title: '个人中心',

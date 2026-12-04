@@ -124,6 +124,26 @@ class SaTokenAuthFilterTest {
 
         assertEquals(401, response.getStatus());
         assertTrue(response.getContentAsString().contains("\"code\":209"));
+        assertTrue(response.getContentAsString().contains("\"reason\":\"ACCOUNT_BANNED\""));
+        assertTrue(response.getContentAsString().contains("封禁"));
+    }
+
+    @Test
+    void permanentlyDisabledUserTokenIsRejectedWith401AndCode209DisabledReason() throws Exception {
+        TokenSessionService.TokenPair pair = tokenSessionService.issueTokens(
+                7L, "alice", "爱丽丝", "203.0.113.10", "Chrome");
+        tokenSessionService.disableUser(7L);
+
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/admin/system/index/info");
+        request.addHeader("token", pair.token());
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        runThroughFilters(request, response, new MockFilterChain());
+
+        assertEquals(401, response.getStatus());
+        assertTrue(response.getContentAsString().contains("\"code\":209"));
+        assertTrue(response.getContentAsString().contains("\"reason\":\"ACCOUNT_DISABLED\""));
+        assertTrue(response.getContentAsString().contains("账号已停用"));
     }
 
     @Test
@@ -140,6 +160,28 @@ class SaTokenAuthFilterTest {
 
         assertEquals(401, response.getStatus());
         assertTrue(response.getContentAsString().contains("\"code\":208"));
+        assertTrue(response.getContentAsString().contains("\"reason\":\"KICK_OUT\""));
+        assertTrue(response.getContentAsString().contains("强制下线"));
+    }
+
+    @Test
+    void replacedSessionIsRejectedWith401AndCode208ReplacedReason() throws Exception {
+        SaManager.getConfig().setIsConcurrent(false);
+        TokenSessionService.TokenPair first = tokenSessionService.issueTokens(
+                7L, "alice", "爱丽丝", "203.0.113.10", "Chrome");
+        tokenSessionService.issueTokens(
+                7L, "alice", "爱丽丝", "203.0.113.11", "Chrome");
+
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/admin/system/index/info");
+        request.addHeader("token", first.token());
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        runThroughFilters(request, response, new MockFilterChain());
+
+        assertEquals(401, response.getStatus());
+        assertTrue(response.getContentAsString().contains("\"code\":208"));
+        assertTrue(response.getContentAsString().contains("\"reason\":\"BE_REPLACED\""));
+        assertTrue(response.getContentAsString().contains("顶下线"));
     }
 
     private void runThroughFilters(

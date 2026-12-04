@@ -137,6 +137,11 @@ const en = {
     forbidden: 'No permission',
     failed: 'Request failed',
     refreshUnavailable: 'Unable to verify the user, please retry',
+    sessionReplaced: 'Your account signed in on another device and this session was replaced',
+    sessionKickedOut: 'This session was forcefully signed out by an administrator',
+    accountDisabled: 'Account is disabled',
+    accountBanned: 'Account is temporarily banned',
+    safeAuthRequired: 'Secondary authentication is required for this sensitive operation',
   },
   profile: {
     title: 'Profile',
