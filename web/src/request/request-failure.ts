@@ -11,12 +11,23 @@ export interface TransportScopeFields {
   _authRefreshRetried?: boolean
 }
 
+export type AuthFailureReason =
+  | 'INVALID_TOKEN'
+  | 'TOKEN_TIMEOUT'
+  | 'BE_REPLACED'
+  | 'KICK_OUT'
+  | 'ACCOUNT_DISABLED'
+  | 'ACCOUNT_BANNED'
+  | 'SAFE_AUTH_REQUIRED'
+
 export interface RequestFailureDetail {
   source: 'business' | 'http' | 'timeout' | 'network' | 'unexpected'
   operation: 'request' | 'refresh'
   businessCode?: number
   httpStatus?: number
   originalBusinessCode?: number
+  reason?: AuthFailureReason | string
+  safeService?: string
 }
 
 export class RequestFailure extends RecognitionFailure {
@@ -52,6 +63,73 @@ export class PermissionRequestFailure extends BusinessRequestFailure {
   }
 }
 
+/** 二级认证拒绝（#354）：不清除登录态，由业务层或引导弹窗完成 openSafe 后重试。 */
+export class SafeAuthRequestFailure extends BusinessRequestFailure {
+  constructor(
+    message = t('request.safeAuthRequired'),
+    readonly safeService = 'default',
+    operation: 'request' | 'refresh' = 'request',
+  ) {
+    super('retryable', message, 210, {
+      source: 'business',
+      operation,
+      businessCode: 210,
+      reason: 'SAFE_AUTH_REQUIRED',
+      safeService,
+    })
+    this.name = 'SafeAuthRequestFailure'
+  }
+}
+
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined
+}
+
+const AUTH_208_REASONS = new Set<AuthFailureReason>([
+  'BE_REPLACED',
+  'KICK_OUT',
+  'TOKEN_TIMEOUT',
+  'INVALID_TOKEN',
+])
+
+const AUTH_209_REASONS = new Set<AuthFailureReason>(['ACCOUNT_BANNED', 'ACCOUNT_DISABLED'])
+
+const AUTH_208_MESSAGE_HINTS: ReadonlyArray<[string, AuthFailureReason]> = [
+  ['顶下线', 'BE_REPLACED'],
+  ['强制下线', 'KICK_OUT'],
+  ['踢下线', 'KICK_OUT'],
+]
+
+function resolveAuthReason(response: Partial<ApiResponse<unknown>>): AuthFailureReason | undefined {
+  const data = asRecord(response.data)
+  const rawReason =
+    typeof data?.reason === 'string' ? (data.reason.trim() as AuthFailureReason) : ''
+  if (response.code === 208) {
+    if (rawReason && AUTH_208_REASONS.has(rawReason)) return rawReason
+    const msg = response.message || ''
+    return AUTH_208_MESSAGE_HINTS.find(([hint]) => msg.includes(hint))?.[1] ?? 'INVALID_TOKEN'
+  }
+  if (response.code === 209) {
+    if (rawReason && AUTH_209_REASONS.has(rawReason)) return rawReason
+    return (response.message || '').includes('封禁') ? 'ACCOUNT_BANNED' : 'ACCOUNT_DISABLED'
+  }
+  if (response.code === 210) {
+    return 'SAFE_AUTH_REQUIRED'
+  }
+  return undefined
+}
+
+/** 顶号与强退会话的 refresh token 已被服务端同步销毁，客户端不应再发 /refresh。 */
+export function isNonRenewableAuthFailure(
+  response: Partial<ApiResponse<unknown>> | undefined,
+): boolean {
+  if (!response || response.code !== 208) return false
+  const reason = resolveAuthReason(response)
+  return reason === 'BE_REPLACED' || reason === 'KICK_OUT'
+}
+
 /** 页面把未知失败投影成一行文案：只认非空字符串 message，其余由调用方兜底。 */
 export function failureMessage(failure: unknown): string {
   if (!failure || typeof failure !== 'object' || !('message' in failure)) return ''
@@ -66,6 +144,17 @@ export function businessFailure(
   if (response.code === 205) {
     return new PermissionRequestFailure(response.message || t('request.forbidden'))
   }
+  if (response.code === 210) {
+    const data = asRecord(response.data)
+    const service =
+      typeof data?.service === 'string' && data.service.trim() ? data.service.trim() : 'default'
+    return new SafeAuthRequestFailure(
+      response.message || t('request.safeAuthRequired'),
+      service,
+      operation,
+    )
+  }
+  const reason = resolveAuthReason(response)
   const kind =
     response.code === 208
       ? 'invalid'
@@ -74,14 +163,25 @@ export function businessFailure(
         : response.code === 403
           ? 'forbidden'
           : 'retryable'
+  const fallbackMessage =
+    reason === 'BE_REPLACED'
+      ? t('request.sessionReplaced')
+      : reason === 'KICK_OUT'
+        ? t('request.sessionKickedOut')
+        : reason === 'ACCOUNT_BANNED'
+          ? t('request.accountBanned')
+          : reason === 'ACCOUNT_DISABLED'
+            ? t('request.accountDisabled')
+            : t('request.failed')
   return new BusinessRequestFailure(
     kind,
-    response.message || t('request.failed'),
+    response.message || fallbackMessage,
     [201, 208, 209, 403].includes(response.code || 0) ? response.code : undefined,
     {
       source: typeof response.code === 'number' ? 'business' : 'unexpected',
       operation,
       businessCode: response.code,
+      ...(reason ? { reason } : {}),
     },
   )
 }

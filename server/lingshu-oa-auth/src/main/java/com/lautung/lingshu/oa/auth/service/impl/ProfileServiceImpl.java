@@ -8,12 +8,12 @@ import com.lautung.lingshu.oa.auth.service.ProfileService;
 import com.lautung.lingshu.oa.auth.service.SysUserService;
 import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
 import com.lautung.lingshu.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.security.password.PasswordCodec;
 import com.lautung.lingshu.oa.vo.system.ProfileAvatarVo;
 import com.lautung.lingshu.oa.vo.system.ProfileUpdateRequest;
 import com.lautung.lingshu.oa.vo.system.ProfileVo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -30,15 +30,15 @@ public class ProfileServiceImpl implements ProfileService {
     private static final Logger log = LoggerFactory.getLogger(ProfileServiceImpl.class);
 
     private final SysUserService sysUserService;
-    private final PasswordEncoder passwordEncoder;
+    private final PasswordCodec passwordCodec;
     private final ProfileAvatarStore avatarStore;
 
     public ProfileServiceImpl(
             SysUserService sysUserService,
-            PasswordEncoder passwordEncoder,
+            PasswordCodec passwordCodec,
             ProfileAvatarStore avatarStore) {
         this.sysUserService = sysUserService;
-        this.passwordEncoder = passwordEncoder;
+        this.passwordCodec = passwordCodec;
         this.avatarStore = avatarStore;
     }
 
@@ -64,11 +64,11 @@ public class ProfileServiceImpl implements ProfileService {
     @Override
     public void changePassword(Long userId, String oldPassword, String newPassword) {
         SysUser user = requireUser(userId);
-        if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
+        if (!passwordCodec.matches(oldPassword, user.getPassword())) {
             throw new BusinessException(201, "旧密码错误");
         }
         // 与管理员重置密码共用同一语句：新哈希与 token_version + 1 同一条 UPDATE。
-        sysUserService.changePassword(userId, passwordEncoder.encode(newPassword));
+        sysUserService.changePassword(userId, passwordCodec.encode(newPassword));
     }
 
     @Override

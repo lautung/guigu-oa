@@ -115,12 +115,14 @@ describe('renewal module: single-flight refresh, header swap, replay', () => {
   })
 
   it.each([
-    ['authentication endpoint', requestConfig({ url: '/admin/system/index/login' })],
-    ['already retried request', requestConfig({ _authRefreshRetried: true })],
-    ['irrelevant request', requestConfig({ _isRelevant: () => false })],
-  ])('declines renewal for a %s without any refresh', async (_name, config) => {
+    ['authentication endpoint', requestConfig({ url: '/admin/system/index/login' }), undefined],
+    ['already retried request', requestConfig({ _authRefreshRetried: true }), undefined],
+    ['irrelevant request', requestConfig({ _isRelevant: () => false }), undefined],
+    ['BE_REPLACED 208 response', requestConfig(), { code: 208, data: { reason: 'BE_REPLACED' } }],
+    ['KICK_OUT 208 response', requestConfig(), { code: 208, data: { reason: 'KICK_OUT' } }],
+  ])('declines renewal for a %s without any refresh', async (_name, config, response) => {
     const h = renewalHarness(() => ({ code: 200, data: refreshed }))
-    const replay = h.renewal.onExpired(config, h.recognition.capture())
+    const replay = h.renewal.onExpired(config, h.recognition.capture(), response)
     expect(replay).toBeNull()
     expect(h.refreshCalls).toHaveLength(0)
     expect(h.resend).not.toHaveBeenCalled()

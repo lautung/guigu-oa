@@ -1,8 +1,12 @@
 package com.lautung.lingshu.oa.framework.config.exception;
 
+import cn.dev33.satoken.exception.DisableServiceException;
+import cn.dev33.satoken.exception.NotLoginException;
+import cn.dev33.satoken.exception.NotSafeException;
+import com.lautung.lingshu.oa.common.exception.BackofficeAccessDeniedException;
+import com.lautung.lingshu.oa.common.result.AuthFailureSemantics;
 import com.lautung.lingshu.oa.common.result.Result;
 import com.lautung.lingshu.oa.common.validation.ValidationMessages;
-import org.springframework.security.access.AccessDeniedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
@@ -90,13 +94,44 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * spring security异常
-     * @param e
-     * @return
+     * Sa-Token 未登录 / 凭证无效 / 顶号 / 强退异常（HTTP 401 + code 208 + data.reason）
      */
-    @ExceptionHandler(AccessDeniedException.class)
+    @ExceptionHandler(NotLoginException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
     @ResponseBody
-    public Result error(AccessDeniedException e) throws AccessDeniedException {
+    public Result error(NotLoginException e) {
+        log.info("Authentication rejected: type={}", e.getType());
+        return AuthFailureSemantics.forNotLoginType(e.getType()).toResult(null);
+    }
+
+    /**
+     * Sa-Token 账号封禁 / 停用异常（HTTP 401 + code 209 + data.reason）
+     */
+    @ExceptionHandler(DisableServiceException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    @ResponseBody
+    public Result error(DisableServiceException e) {
+        log.info("Disabled account rejected: loginId={}, disableTime={}", e.getLoginId(), e.getDisableTime());
+        return AuthFailureSemantics.forDisableTime(e.getDisableTime()).toResult(null);
+    }
+
+    /**
+     * Sa-Token 二级认证未通过异常（HTTP 200 + code 210 + data.reason/service）
+     */
+    @ExceptionHandler(NotSafeException.class)
+    @ResponseBody
+    public Result error(NotSafeException e) {
+        String service = e.getService() == null ? null : String.valueOf(e.getService());
+        log.info("Secondary safe authentication required: service={}", service);
+        return AuthFailureSemantics.safeAuthRequired(service);
+    }
+
+    /**
+     * 自定义后台门禁拒绝异常
+     */
+    @ExceptionHandler(BackofficeAccessDeniedException.class)
+    @ResponseBody
+    public Result error(BackofficeAccessDeniedException e) {
         return Result.fail().code(205).message("没有操作权限");
     }
 }

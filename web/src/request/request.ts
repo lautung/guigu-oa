@@ -1,6 +1,7 @@
 import axios, { type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
 import type { Recognition, RequestContext } from '@/recognition'
 import {
+  SafeAuthRequestFailure,
   businessEnvelope,
   businessFailure,
   rejectRequest,
@@ -27,6 +28,12 @@ export type BinaryClient = (config: ScopedRequestConfig & { responseType: 'blob'
 export interface BinaryRequestOptions {
   /** 背景取图失败不弹全局提示；默认与普通请求一致。 */
   notifyNormalErrors?: boolean
+}
+
+export type SafeAuthRequiredHandler = (failure: SafeAuthRequestFailure) => void
+
+export interface RequestClientOptions {
+  onSafeAuthRequired?: SafeAuthRequiredHandler
 }
 
 type RefreshableRequestConfig = InternalAxiosRequestConfig & TransportScopeFields
@@ -81,7 +88,10 @@ function readBlobText(data: Blob): Promise<string> {
   })
 }
 
-function createTransport(recognition: Recognition): RequestTransport {
+function createTransport(
+  recognition: Recognition,
+  options: RequestClientOptions = {},
+): RequestTransport {
   const service = axios.create({ baseURL, timeout: 15000 })
   const resend = (config: RenewableRequestConfig) =>
     service(config) as unknown as Promise<ApiResponse<unknown>>
@@ -116,10 +126,20 @@ function createTransport(recognition: Recognition): RequestTransport {
     recognition.assertCurrent(context)
     if (res?.code === 200) return res
     if (res?.code === 208) {
-      const replay = renewal.onExpired(config, context)
+      const replay = renewal.onExpired(config, context, res)
       if (replay) return replay
     }
-    throw rejectRequest(recognition, config, context, businessFailure(res || {}))
+    const failure = businessFailure(res || {})
+    const rejected = rejectRequest(recognition, config, context, failure)
+    if (
+      rejected instanceof SafeAuthRequestFailure &&
+      !context.silent &&
+      config._isRelevant?.() !== false
+    ) {
+      const handler = options.onSafeAuthRequired ?? safeAuthRequiredHandler
+      handler?.(rejected)
+    }
+    throw rejected
   }
 
   /**
@@ -168,8 +188,11 @@ function createTransport(recognition: Recognition): RequestTransport {
   }
 }
 
-export function createRequestClient(recognition: Recognition): ApiClient {
-  return createTransport(recognition).client
+export function createRequestClient(
+  recognition: Recognition,
+  options: RequestClientOptions = {},
+): ApiClient {
+  return createTransport(recognition, options).client
 }
 
 function isInfo(url = ''): boolean {
@@ -178,10 +201,21 @@ function isInfo(url = ''): boolean {
 
 let client: ApiClient | undefined
 let binary: BinaryClient | undefined
-export function configureRequest(recognition: Recognition): void {
-  const transport = createTransport(recognition)
+let safeAuthRequiredHandler: SafeAuthRequiredHandler | undefined
+export function configureRequest(
+  recognition: Recognition,
+  options: RequestClientOptions = {},
+): void {
+  if (options.onSafeAuthRequired !== undefined) {
+    safeAuthRequiredHandler = options.onSafeAuthRequired
+  }
+  const transport = createTransport(recognition, options)
   client = transport.client
   binary = transport.binary
+}
+
+export function configureSafeAuthHandler(handler: SafeAuthRequiredHandler | undefined): void {
+  safeAuthRequiredHandler = handler
 }
 const request: ApiClient = (config) => {
   if (!client) throw new Error('认出 module 尚未接入')

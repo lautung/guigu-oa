@@ -1,6 +1,6 @@
 package com.lautung.lingshu.oa.auth;
 
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -47,7 +47,7 @@ class CorsContractTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @Autowired
     private ApplicationContext applicationContext;
@@ -147,7 +147,7 @@ class CorsContractTest {
     }
 
     private String adminToken() {
-        return jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        return authTokens.token(1L, "admin");
     }
 
     private boolean carriesCrossOrigin(HandlerMethod handler) {

@@ -3,7 +3,6 @@ package com.lautung.lingshu.oa.security.address;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.security.web.util.matcher.IpAddressMatcher;
 import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
@@ -30,7 +29,7 @@ public final class TrustedProxyClientAddressResolver implements ClientAddressRes
     private static final String UNKNOWN = "unknown";
     private static final int MAX_ADDRESS_LENGTH = 45;
 
-    private final List<IpAddressMatcher> trustedProxies;
+    private final List<CidrMatcher> trustedProxies;
 
     /**
      * @param trustedProxyCidrs 逗号分隔的 CIDR 列表（IPv4/IPv6 均可）；空值表示不信任任何转发头
@@ -81,8 +80,12 @@ public final class TrustedProxyClientAddressResolver implements ClientAddressRes
     }
 
     private boolean isTrusted(String address) {
-        for (IpAddressMatcher matcher : trustedProxies) {
-            if (matcher.matches(address)) {
+        byte[] targetBytes = parseIpBytes(address);
+        if (targetBytes == null) {
+            return false;
+        }
+        for (CidrMatcher matcher : trustedProxies) {
+            if (matcher.matches(targetBytes)) {
                 return true;
             }
         }
@@ -229,27 +232,123 @@ public final class TrustedProxyClientAddressResolver implements ClientAddressRes
         return true;
     }
 
-    private static List<IpAddressMatcher> parse(String trustedProxyCidrs) {
+    private static List<CidrMatcher> parse(String trustedProxyCidrs) {
         if (!StringUtils.hasText(trustedProxyCidrs)) {
             return List.of();
         }
-        List<IpAddressMatcher> matchers = new ArrayList<>();
+        List<CidrMatcher> matchers = new ArrayList<>();
         List<String> rejected = new ArrayList<>();
         for (String entry : trustedProxyCidrs.split(",")) {
             String cidr = entry.trim();
             if (cidr.isEmpty()) {
                 continue;
             }
-            if (!isValidCidr(cidr)) {
+            CidrMatcher matcher = CidrMatcher.parse(cidr);
+            if (matcher == null) {
                 rejected.add(cidr);
                 continue;
             }
-            matchers.add(new IpAddressMatcher(cidr));
+            matchers.add(matcher);
         }
         if (!rejected.isEmpty()) {
             log.warn("Ignoring invalid trusted proxy entries {}; they are never treated as proxies",
                     rejected);
         }
         return List.copyOf(matchers);
+    }
+
+    /** 纯语法把已校验的 IPv4/IPv6 字面量转为字节数组，不调用 InetAddress.getByName 以免触发 DNS。 */
+    private static byte[] parseIpBytes(String address) {
+        if (isIpv4Literal(address)) {
+            return parseIpv4Bytes(address);
+        }
+        if (isIpv6Literal(address)) {
+            return parseIpv6Bytes(address);
+        }
+        return null;
+    }
+
+    private static byte[] parseIpv4Bytes(String ipv4) {
+        String[] parts = ipv4.split("\\.", -1);
+        byte[] bytes = new byte[4];
+        for (int i = 0; i < 4; i++) {
+            bytes[i] = (byte) Integer.parseInt(parts[i]);
+        }
+        return bytes;
+    }
+
+    private static byte[] parseIpv6Bytes(String ipv6) {
+        String address = ipv6;
+        byte[] embeddedIpv4 = null;
+        int lastColon = address.lastIndexOf(':');
+        if (lastColon >= 0 && address.substring(lastColon + 1).indexOf('.') >= 0) {
+            embeddedIpv4 = parseIpv4Bytes(address.substring(lastColon + 1));
+            address = address.substring(0, lastColon + 1) + "0:0";
+        }
+        int compression = address.indexOf("::");
+        int[] groups = new int[8];
+        if (compression >= 0) {
+            String left = address.substring(0, compression);
+            String right = address.substring(compression + 2);
+            String[] leftGroups = left.isEmpty() ? new String[0] : left.split(":", -1);
+            String[] rightGroups = right.isEmpty() ? new String[0] : right.split(":", -1);
+            for (int i = 0; i < leftGroups.length; i++) {
+                groups[i] = Integer.parseInt(leftGroups[i], 16);
+            }
+            int rightStart = 8 - rightGroups.length;
+            for (int i = 0; i < rightGroups.length; i++) {
+                groups[rightStart + i] = Integer.parseInt(rightGroups[i], 16);
+            }
+        } else {
+            String[] all = address.split(":", -1);
+            for (int i = 0; i < 8; i++) {
+                groups[i] = Integer.parseInt(all[i], 16);
+            }
+        }
+        if (embeddedIpv4 != null) {
+            groups[6] = ((embeddedIpv4[0] & 0xFF) << 8) | (embeddedIpv4[1] & 0xFF);
+            groups[7] = ((embeddedIpv4[2] & 0xFF) << 8) | (embeddedIpv4[3] & 0xFF);
+        }
+        byte[] bytes = new byte[16];
+        for (int i = 0; i < 8; i++) {
+            bytes[i * 2] = (byte) ((groups[i] >>> 8) & 0xFF);
+            bytes[i * 2 + 1] = (byte) (groups[i] & 0xFF);
+        }
+        return bytes;
+    }
+
+    private record CidrMatcher(byte[] network, int prefixBits) {
+
+        static CidrMatcher parse(String cidr) {
+            if (!isValidCidr(cidr)) {
+                return null;
+            }
+            int slash = cidr.indexOf('/');
+            String address = slash < 0 ? cidr : cidr.substring(0, slash);
+            byte[] network = parseIpBytes(address);
+            if (network == null) {
+                return null;
+            }
+            int prefixBits = slash < 0 ? network.length * 8 : Integer.parseInt(cidr.substring(slash + 1));
+            return new CidrMatcher(network, prefixBits);
+        }
+
+        boolean matches(byte[] address) {
+            if (address == null || address.length != network.length) {
+                return false;
+            }
+            int fullBytes = prefixBits / 8;
+            for (int i = 0; i < fullBytes; i++) {
+                if (network[i] != address[i]) {
+                    return false;
+                }
+            }
+            int remainder = prefixBits % 8;
+            if (remainder > 0) {
+                int mask = (0xFF << (8 - remainder)) & 0xFF;
+                return (network[fullBytes] & mask) == (address[fullBytes] & mask);
+            }
+            return true;
+        }
     }
 }

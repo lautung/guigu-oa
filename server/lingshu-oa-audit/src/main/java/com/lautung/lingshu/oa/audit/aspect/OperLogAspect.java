@@ -23,10 +23,10 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 /**
  * {@link OperLog} 的采集切面（ADR 0054）。
  *
- * <p>只包住真正进入方法体的调用：{@code @Valid} 失败发生在 MVC 参数解析期、{@code @PreAuthorize}
- * 的 205 发生在方法安全拦截器，二者都在本切面之前。为此 {@code @Order} 必须大于
- * {@code AuthorizationInterceptorsOrder.PRE_AUTHORIZE.getOrder()}（Spring Security 7 为 200，
- * 值越小越外层），否则被拒绝的调用也会留下审计行。
+ * <p>只包住真正进入方法体的调用：{@code @Valid} 失败发生在 MVC 参数解析期、{@code @BackofficeCheck}
+ * 的 205 与 {@code @SafeCheck} 的 210 发生在方法级安全 AOP 切面，三者都在本切面之前。为此
+ * {@code @Order} 必须大于 {@code BackofficeAuthorizeAspect.ORDER}（200）与
+ * {@code SafeAuthorizeAspect.ORDER}（210，值越小越外层），否则被拒绝的调用也会留下审计行。
  *
  * <p>成功判定看信封：正常返回且 {@code Result.code == 200} 为成功；非 200 的 Result 或抛异常
  * 为失败，失败行同样记 {@code oper_param}（排障要看到尝试了什么）。同步落库，写失败只 WARN。
@@ -36,7 +36,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 @Order(OperLogAspect.ORDER)
 public class OperLogAspect {
 
-    /** 大于方法安全的 200（PRE_AUTHORIZE），保证切面在 gate 之内。 */
+    /** 大于方法级安全切面（@BackofficeCheck 200 / @SafeCheck 210），保证切面在门禁与二级认证之内。 */
     public static final int ORDER = 1000;
 
     private static final Logger log = LoggerFactory.getLogger(OperLogAspect.class);

@@ -17,7 +17,6 @@ import com.lautung.lingshu.oa.auth.controller.ProfileController;
 import com.lautung.lingshu.oa.auth.controller.SysPostController;
 import com.lautung.lingshu.oa.auth.controller.SysRoleController;
 import com.lautung.lingshu.oa.auth.controller.SysUserController;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
 import com.lautung.lingshu.oa.config.controller.SysConfigController;
 import com.lautung.lingshu.oa.dict.controller.SysDictController;
 import com.lautung.lingshu.oa.monitor.controller.CacheMonitorController;
@@ -30,6 +29,9 @@ import com.lautung.lingshu.oa.process.controller.OaProcessController;
 import com.lautung.lingshu.oa.process.controller.OaProcessTemplateController;
 import com.lautung.lingshu.oa.process.controller.OaProcessTypeController;
 import com.lautung.lingshu.oa.process.controller.api.ProcessController;
+import com.lautung.lingshu.oa.security.authz.BackofficeCheck;
+import com.lautung.lingshu.oa.support.InMemoryRedisTemplate;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,26 +40,26 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.util.StringUtils;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
-import java.util.ArrayList;
+import java.lang.reflect.Method;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasItems;
@@ -79,9 +81,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(LoginAuthContractTest.InMemoryRedisConfig.class)
 class BackofficeRouteAuthorizationContractTest {
 
-    private static final Pattern GATE = Pattern.compile(
-            "@backofficeGate\\.isAllowed\\('([^']+)'(?:,'([^']+)')?\\)");
-    private static final Map<String, String> EXPECTED_GATES = new LinkedHashMap<>();
+    private static final Map<String, Gate> EXPECTED_GATES = new LinkedHashMap<>();
     /**
      * 只读但会一次带走大量行的数据动作：仍是 GET、仍不写服务端状态，但额外要求按钮点。
      * 普通 GET 仍只判页面（ADR 0052/0056），这里每加一个都必须有票面理由。
@@ -268,10 +268,14 @@ class BackofficeRouteAuthorizationContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
+
+    @Autowired
+    private RedisTemplate<String, String> redisTemplate;
 
     @AfterEach
     void cleanUpGrantedUsers() {
+        ((InMemoryRedisTemplate) redisTemplate).clear();
         jdbcTemplate.update("DELETE FROM sys_user_role WHERE user_id IN (101, 102)");
         jdbcTemplate.update("DELETE FROM sys_role_menu WHERE role_id IN (101, 102)");
         jdbcTemplate.update("DELETE FROM sys_user WHERE id IN (101, 102)");
@@ -281,7 +285,7 @@ class BackofficeRouteAuthorizationContractTest {
 
     @Test
     void everyBackofficeRouteCarriesTheGateForItsMenu() {
-        Map<String, String> actual = new LinkedHashMap<>();
+        Map<String, Gate> actual = new LinkedHashMap<>();
         for (HandlerMethod handler : handlerMapping.getHandlerMethods().values()) {
             if (!BACKOFFICE_CONTROLLERS.contains(handler.getBeanType())) {
                 continue;
@@ -289,10 +293,9 @@ class BackofficeRouteAuthorizationContractTest {
             String key = keyOf(handler);
             assertTrue(EXPECTED_GATES.containsKey(key),
                     "new backoffice route must be added to the contract: " + key);
-            PreAuthorize gate = AnnotatedElementUtils.findMergedAnnotation(
-                    handler.getMethod(), PreAuthorize.class);
-            assertNotNull(gate, "missing backoffice gate on " + key);
-            actual.put(key, gate.value());
+            Gate gate = gateOf(handler);
+            assertNotNull(gate, "missing or invalid backoffice gate on " + key);
+            actual.put(key, gate);
         }
 
         assertEquals(EXPECTED_GATES, actual);
@@ -363,7 +366,7 @@ class BackofficeRouteAuthorizationContractTest {
         assertOnlyMethod(SysUserController.class, "updateStatus", RequestMethod.PUT);
         assertOnlyMethod(OaProcessTemplateController.class, "publish", RequestMethod.POST);
 
-        String token = jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        String token = authTokens.token(1L, "admin");
         Integer statusBefore = userStatus(1L);
 
         // 旧 GET 路径没有处理器：DispatcherServlet 抛方法不支持，由 GlobalExceptionHandler 收成失败信封。
@@ -383,15 +386,27 @@ class BackofficeRouteAuthorizationContractTest {
             if (handler.getBeanType().equals(IndexController.class)) {
                 sawRecognitionController = true;
             }
-            PreAuthorize gate = AnnotatedElementUtils.findMergedAnnotation(
-                    handler.getMethod(), PreAuthorize.class);
-            if (gate != null && gate.value().contains("backofficeGate")) {
+            BackofficeCheck backofficeCheck = AnnotatedElementUtils.findMergedAnnotation(
+                    handler.getMethod(), BackofficeCheck.class);
+            if (backofficeCheck != null) {
                 assertTrue(EXPECTED_GATES.containsKey(keyOf(handler)),
                         "unexpected backoffice gate on " + keyOf(handler));
             }
         }
         assertTrue(sawWorkController);
         assertTrue(sawRecognitionController);
+    }
+
+    @Test
+    void gateScannerRecognizesBackofficeCheckAnnotations() throws NoSuchMethodException {
+        assertEquals(new Gate("/system/sysUser", List.of()),
+                gateOf(GateAnnotationSamples.class.getDeclaredMethod("checkPageOnly")));
+        assertEquals(new Gate("/system/sysUser", List.of("system:user:add")),
+                gateOf(GateAnnotationSamples.class.getDeclaredMethod("checkWithPermission")));
+        assertEquals(new Gate("/system/notice", List.of("system:notice:add", "system:notice:edit")),
+                gateOf(GateAnnotationSamples.class.getDeclaredMethod("checkWithAnyPermissions")));
+        assertEquals(null,
+                gateOf(GateAnnotationSamples.class.getDeclaredMethod("blankBackofficeCheck")));
     }
 
     @Test
@@ -419,7 +434,7 @@ class BackofficeRouteAuthorizationContractTest {
     @Test
     void adminInfoCarriesRolesPermissionsAndMenusWithoutLegacyFields() throws Exception {
         mockMvc.perform(get("/admin/system/index/info")
-                        .header("token", jwtHelper.createTokenPair(1L, "admin", 0L).token()))
+                        .header("token", authTokens.token(1L, "admin")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.roles", hasItem("super_admin")))
@@ -481,7 +496,7 @@ class BackofficeRouteAuthorizationContractTest {
 
         assertCode("/admin/system/sysUser/1/10", 101L, "route-directory", 205);
         mockMvc.perform(get("/admin/system/index/info")
-                        .header("token", jwtHelper.createTokenPair(101L, "route-directory", 0L).token()))
+                        .header("token", authTokens.token(101L, "route-directory")))
                 .andExpect(jsonPath("$.data.menus").isEmpty())
                 .andExpect(jsonPath("$.data.permissions").isEmpty());
     }
@@ -492,7 +507,7 @@ class BackofficeRouteAuthorizationContractTest {
 
         assertCode("/admin/system/sysUser/1/10", 101L, "route-button-only", 205);
         mockMvc.perform(get("/admin/system/index/info")
-                        .header("token", jwtHelper.createTokenPair(101L, "route-button-only", 0L).token()))
+                        .header("token", authTokens.token(101L, "route-button-only")))
                 .andExpect(jsonPath("$.data.menus").isEmpty())
                 .andExpect(jsonPath("$.data.permissions").isEmpty());
     }
@@ -535,7 +550,7 @@ class BackofficeRouteAuthorizationContractTest {
         assertCode("/admin/process/1/10", 101L, "route-user", 205);
 
         mockMvc.perform(get("/admin/system/index/info")
-                        .header("token", jwtHelper.createTokenPair(101L, "route-user", 0L).token()))
+                        .header("token", authTokens.token(101L, "route-user")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.menus[*].path", hasItems("/system", "/system/sysUser")))
                 .andExpect(jsonPath("$.data.menus[*].path", not(hasItem("/system/sysRole"))));
@@ -550,7 +565,7 @@ class BackofficeRouteAuthorizationContractTest {
         assertCode("/admin/process/processType/1/10", 102L, "route-template", 205);
 
         mockMvc.perform(get("/admin/system/index/info")
-                        .header("token", jwtHelper.createTokenPair(102L, "route-template", 0L).token()))
+                        .header("token", authTokens.token(102L, "route-template")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.menus[*].path", hasItems(
                         "/system", "/system/processSet",
@@ -590,14 +605,14 @@ class BackofficeRouteAuthorizationContractTest {
     }
 
     private void assertCode(String path, long userId, String username, int code) throws Exception {
-        mockMvc.perform(get(path).header("token", jwtHelper.createTokenPair(userId, username, 0L).token()))
+        mockMvc.perform(get(path).header("token", authTokens.token(userId, username)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(code));
     }
 
     private String jwtCreatorToken(long userId, String username) {
         createUserIfMissing(userId, username);
-        return jwtHelper.createTokenPair(userId, username, 0L).token();
+        return authTokens.token(userId, username);
     }
 
     private void assertOnlyMethod(Class<?> controller, String methodName, RequestMethod expected) {
@@ -674,29 +689,22 @@ class BackofficeRouteAuthorizationContractTest {
     }
 
     private static Gate gateOf(HandlerMethod handler) {
-        PreAuthorize gate = AnnotatedElementUtils.findMergedAnnotation(
-                handler.getMethod(), PreAuthorize.class);
-        if (gate == null) {
+        return gateOf(handler.getMethod());
+    }
+
+    static Gate gateOf(Method method) {
+        BackofficeCheck check = AnnotatedElementUtils.findMergedAnnotation(method, BackofficeCheck.class);
+        return check == null ? null : parseBackofficeCheck(check);
+    }
+
+    private static Gate parseBackofficeCheck(BackofficeCheck check) {
+        if (!StringUtils.hasText(check.value())) {
             return null;
         }
-        // 一个端点可以接受「add 或 edit」两个按钮点（上传端点），仍必须服务同一个页面。
-        String page = null;
-        List<String> permissions = new ArrayList<>();
-        for (String expression : gate.value().split(" or ")) {
-            Matcher matcher = GATE.matcher(expression.trim());
-            if (!matcher.matches()) {
-                return null;
-            }
-            if (page == null) {
-                page = matcher.group(1);
-            } else if (!page.equals(matcher.group(1))) {
-                return null;
-            }
-            if (matcher.group(2) != null) {
-                permissions.add(matcher.group(2));
-            }
-        }
-        return page == null ? null : new Gate(page, permissions);
+        List<String> permissions = Arrays.stream(check.permission())
+                .filter(StringUtils::hasText)
+                .toList();
+        return new Gate(check.value(), permissions);
     }
 
     private static String keyOf(HandlerMethod handler) {
@@ -704,25 +712,42 @@ class BackofficeRouteAuthorizationContractTest {
     }
 
     private static void expect(Class<?> controller, String page, String permission, String... methods) {
+        Gate gate = permission == null
+                ? new Gate(page, List.of())
+                : new Gate(page, List.of(permission));
         for (String method : methods) {
-            EXPECTED_GATES.put(
-                    controller.getSimpleName() + "#" + method,
-                    permission == null
-                            ? "@backofficeGate.isAllowed('" + page + "')"
-                            : "@backofficeGate.isAllowed('" + page + "','" + permission + "')");
+            EXPECTED_GATES.put(controller.getSimpleName() + "#" + method, gate);
         }
     }
 
     /** 同一页面上的两个等价按钮点：端点接受任一即可。 */
     private static void expectEither(Class<?> controller, String page,
                                      String first, String second, String... methods) {
-        String gate = "@backofficeGate.isAllowed('" + page + "','" + first + "') or "
-                + "@backofficeGate.isAllowed('" + page + "','" + second + "')";
+        Gate gate = new Gate(page, List.of(first, second));
         for (String method : methods) {
             EXPECTED_GATES.put(controller.getSimpleName() + "#" + method, gate);
         }
     }
 
-    private record Gate(String page, List<String> permissions) {
+    record Gate(String page, List<String> permissions) {
+    }
+
+    static class GateAnnotationSamples {
+
+        @BackofficeCheck("/system/sysUser")
+        void checkPageOnly() {
+        }
+
+        @BackofficeCheck(value = "/system/sysUser", permission = "system:user:add")
+        void checkWithPermission() {
+        }
+
+        @BackofficeCheck(value = "/system/notice", permission = {"system:notice:add", "system:notice:edit"})
+        void checkWithAnyPermissions() {
+        }
+
+        @BackofficeCheck(" ")
+        void blankBackofficeCheck() {
+        }
     }
 }

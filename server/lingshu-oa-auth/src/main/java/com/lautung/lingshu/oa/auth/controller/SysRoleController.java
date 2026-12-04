@@ -6,6 +6,7 @@ import com.lautung.lingshu.oa.framework.operlog.OperLog;
 import com.lautung.lingshu.oa.framework.page.PageWindow;
 import com.lautung.lingshu.oa.common.result.Result;
 import com.lautung.lingshu.oa.model.system.SysRole;
+import com.lautung.lingshu.oa.security.authz.BackofficeCheck;
 import com.lautung.lingshu.oa.vo.system.AssignRoleUsersVo;
 import com.lautung.lingshu.oa.vo.system.AssginRoleVo;
 import com.lautung.lingshu.oa.vo.system.SysDeptOptionVo;
@@ -21,7 +22,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
@@ -40,7 +40,7 @@ public class SysRoleController {
     private SysRoleService sysRoleService;
 
     //1 查询所有角色 和 当前用户所属角色
-    @PreAuthorize("@backofficeGate.isAllowed('/system/sysUser')")
+    @BackofficeCheck("/system/sysUser")
     @Operation(summary = "获取角色")
     @GetMapping("/toAssign/{userId}")
     public Result toAssign(@PathVariable Long userId) {
@@ -49,7 +49,7 @@ public class SysRoleController {
     }
 
     //2 为用户分配角色
-    @PreAuthorize("@backofficeGate.isAllowed('/system/sysUser','system:user:assignRole')")
+    @BackofficeCheck(value = "/system/sysUser", permission = "system:user:assignRole")
     @Operation(summary = "为用户分配角色")
     @OperLog(title = "用户管理·分配角色", businessType = BusinessType.ASSIGN)
     @PostMapping("/doAssign")
@@ -62,7 +62,7 @@ public class SysRoleController {
      * 角色侧成员分页（#256）：与用户侧写同一张 {@code sys_user_role}，读取不套数据范围。
      * {@code assigned} 为 true 只返回成员、false 只返回非成员，缺省不过滤。
      */
-    @PreAuthorize("@backofficeGate.isAllowed('/system/sysRole')")
+    @BackofficeCheck("/system/sysRole")
     @Operation(summary = "分页查询角色成员")
     @GetMapping("{id}/users")
     public Result roleUsers(@PathVariable Long id,
@@ -74,7 +74,7 @@ public class SysRoleController {
     }
 
     /** 角色侧整体替换成员集合（#256）：空列表清空，写动作挂「角色·分配用户」。 */
-    @PreAuthorize("@backofficeGate.isAllowed('/system/sysRole','system:role:assignUser')")
+    @BackofficeCheck(value = "/system/sysRole", permission = "system:role:assignUser")
     @Operation(summary = "为角色分配用户")
     @OperLog(title = "角色·分配用户", businessType = BusinessType.ASSIGN)
     @PostMapping("/doAssignUsers")
@@ -84,7 +84,7 @@ public class SysRoleController {
     }
 
     //统一返回数据结果
-    @PreAuthorize("@backofficeGate.isAllowed('/system/sysRole')")
+    @BackofficeCheck("/system/sysRole")
     @Operation(summary = "查询所有角色")
     @GetMapping("/findAll")
     public Result findAll() {
@@ -96,7 +96,7 @@ public class SysRoleController {
     //条件分页查询
     //page 当前页  limit 每页显示记录数
     //SysRoleQueryVo 条件对象
-    @PreAuthorize("@backofficeGate.isAllowed('/system/sysRole')")
+    @BackofficeCheck("/system/sysRole")
     @Operation(summary = "条件分页查询")
     @GetMapping("{page}/{limit}")
     public Result pageQueryRole(@PathVariable Long page,
@@ -121,7 +121,7 @@ public class SysRoleController {
     }
 
     //添加角色
-    @PreAuthorize("@backofficeGate.isAllowed('/system/sysRole','system:role:add')")
+    @BackofficeCheck(value = "/system/sysRole", permission = "system:role:add")
     @Operation(summary = "添加角色")
     @OperLog(title = "角色管理·新增角色", businessType = BusinessType.CREATE)
     @PostMapping ("save")
@@ -131,7 +131,7 @@ public class SysRoleController {
     }
 
     //修改角色-根据id查询
-    @PreAuthorize("@backofficeGate.isAllowed('/system/sysRole')")
+    @BackofficeCheck("/system/sysRole")
     @Operation(summary = "根据id查询")
     @GetMapping("get/{id}")
     public Result get(@PathVariable Long id) {
@@ -140,7 +140,7 @@ public class SysRoleController {
     }
 
     /** 数据范围「自定部门」的只读选项；部门 CRUD 不在本票内，不提供写端点。 */
-    @PreAuthorize("@backofficeGate.isAllowed('/system/sysRole')")
+    @BackofficeCheck("/system/sysRole")
     @Operation(summary = "查询部门选项")
     @GetMapping("depts")
     public Result depts() {
@@ -149,7 +149,7 @@ public class SysRoleController {
     }
 
     //修改角色-最终修改
-    @PreAuthorize("@backofficeGate.isAllowed('/system/sysRole','system:role:edit')")
+    @BackofficeCheck(value = "/system/sysRole", permission = "system:role:edit")
     @Operation(summary = "修改角色")
     @OperLog(title = "角色管理·修改角色", businessType = BusinessType.UPDATE)
     @PutMapping ("update")
@@ -159,7 +159,7 @@ public class SysRoleController {
     }
 
     //根据id删除
-    @PreAuthorize("@backofficeGate.isAllowed('/system/sysRole','system:role:remove')")
+    @BackofficeCheck(value = "/system/sysRole", permission = "system:role:remove")
     @Operation(summary = "根据id删除")
     @OperLog(title = "角色管理·删除角色", businessType = BusinessType.DELETE)
     @DeleteMapping("remove/{id}")
@@ -174,7 +174,7 @@ public class SysRoleController {
 
     //批量删除
     // 前端数组 [1,2,3]
-    @PreAuthorize("@backofficeGate.isAllowed('/system/sysRole','system:role:remove')")
+    @BackofficeCheck(value = "/system/sysRole", permission = "system:role:remove")
     @Operation(summary = "批量删除")
     @OperLog(title = "角色管理·批量删除角色", businessType = BusinessType.DELETE)
     @DeleteMapping("batchRemove")

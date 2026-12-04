@@ -1,7 +1,7 @@
 package com.lautung.lingshu.oa.monitor;
 
 import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import com.lautung.lingshu.oa.framework.observability.SlowSqlCollector;
 import com.lautung.lingshu.oa.monitor.service.PoolHistorySampler;
 import com.lautung.lingshu.oa.support.ContractFixtures;
@@ -55,7 +55,7 @@ class DataMonitorStatisticsContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @Autowired
     private RedisTemplate<String, String> redisTemplate;
@@ -122,7 +122,7 @@ class DataMonitorStatisticsContractTest {
         }
 
         JsonNode history = OBJECT_MAPPER.readTree(mockMvc.perform(get("/admin/monitor/data")
-                        .header("token", jwtHelper.createTokenPair(1L, "admin", 0L).token()))
+                        .header("token", authTokens.token(1L, "admin")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.poolHistory.capacity").value(120))
                 .andExpect(jsonPath("$.data.poolHistory.intervalMs").value(30000))
@@ -143,7 +143,7 @@ class DataMonitorStatisticsContractTest {
 
     private JsonNode statisticsNode() throws Exception {
         String body = mockMvc.perform(get("/admin/monitor/data")
-                        .header("token", jwtHelper.createTokenPair(1L, "admin", 0L).token()))
+                        .header("token", authTokens.token(1L, "admin")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andReturn().getResponse().getContentAsString();

@@ -1,7 +1,7 @@
 package com.lautung.lingshu.oa.audit;
 
 import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -63,7 +63,7 @@ class OperLogQueryContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @BeforeEach
     void seedFixtures() {
@@ -358,11 +358,11 @@ class OperLogQueryContractTest {
     }
 
     private String adminToken() {
-        return jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        return authTokens.token(1L, "admin");
     }
 
     private String tokenOf(long userId) {
-        return jwtHelper.createTokenPair(userId, usernameOf(userId), 0L).token();
+        return authTokens.token(userId, usernameOf(userId));
     }
 
     private String usernameOf(long userId) {

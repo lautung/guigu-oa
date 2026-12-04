@@ -58,7 +58,7 @@ class ApproverRuleContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private com.lautung.lingshu.oa.common.jwt.JwtHelper jwtHelper;
+    private com.lautung.lingshu.oa.support.TestAuthTokens authTokens;
 
     @Autowired
     private com.lautung.lingshu.oa.process.service.ApprovalTemplate approvalTemplate;
@@ -506,6 +506,6 @@ class ApproverRuleContractTest {
     private String loginToken(String username) {
         Long userId = jdbcTemplate.queryForObject(
                 "SELECT id FROM sys_user WHERE username = ?", Long.class, username);
-        return jwtHelper.createTokenPair(userId, username, 0L).token();
+        return authTokens.token(userId, username);
     }
 }

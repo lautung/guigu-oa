@@ -17,24 +17,20 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import com.lautung.lingshu.oa.auth.service.SysUserService;
 import com.lautung.lingshu.oa.model.system.SysUser;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import com.lautung.lingshu.oa.security.password.PasswordCodec;
+import com.lautung.lingshu.oa.support.InMemoryRedisTemplate;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 
 import com.jayway.jsonpath.JsonPath;
 
-import javax.crypto.SecretKey;
-import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
-import java.util.Date;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -60,24 +56,28 @@ public class LoginAuthContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private PasswordEncoder passwordEncoder;
+    private PasswordCodec passwordCodec;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @Autowired
     private MutableLoginClock loginClock;
 
+    @Autowired
+    private RedisTemplate<String, String> redisTemplate;
+
     @BeforeEach
     public void resetLoginClock() {
         loginClock.useSystemTime();
+        ((InMemoryRedisTemplate) redisTemplate).clear();
     }
 
     @AfterEach
     public void removeContractUser() {
         jdbcTemplate.update("DELETE FROM sys_login_log WHERE username IN (?, ?, ?, ?)",
                 "new-contract-user", "lock-contract-user", "reset-contract-user", "blank-contract-user");
-        jdbcTemplate.update("DELETE FROM sys_user WHERE username IN (?, ?, ?, ?)",
+        jdbcTemplate.update("DELETE FROM sys_user WHERE username IN (?, ?, ?, ?) OR id >= 1000",
                 "new-contract-user", "lock-contract-user", "reset-contract-user", "blank-contract-user");
     }
 
@@ -182,7 +182,7 @@ public class LoginAuthContractTest {
 
         String upgradedPassword = sysUserService.getById(1L).getPassword();
         org.junit.jupiter.api.Assertions.assertTrue(upgradedPassword.startsWith("$2"));
-        org.junit.jupiter.api.Assertions.assertTrue(passwordEncoder.matches("111111", upgradedPassword));
+        org.junit.jupiter.api.Assertions.assertTrue(passwordCodec.matches("111111", upgradedPassword));
     }
 
     @Test
@@ -215,7 +215,7 @@ public class LoginAuthContractTest {
         SysUser createdUser = sysUserService.getUserByUserName("new-contract-user");
         String createdHash = createdUser.getPassword();
         org.junit.jupiter.api.Assertions.assertTrue(createdHash.startsWith("$2"));
-        org.junit.jupiter.api.Assertions.assertTrue(passwordEncoder.matches("first-secret", createdHash));
+        org.junit.jupiter.api.Assertions.assertTrue(passwordCodec.matches("first-secret", createdHash));
 
         mockMvc.perform(put("/admin/system/sysUser/update")
                         .header("token", token)
@@ -225,7 +225,7 @@ public class LoginAuthContractTest {
                 .andExpect(jsonPath("$.code").value(200));
         String changedHash = sysUserService.getById(createdUser.getId()).getPassword();
         org.junit.jupiter.api.Assertions.assertTrue(changedHash.startsWith("$2"));
-        org.junit.jupiter.api.Assertions.assertTrue(passwordEncoder.matches("changed-secret", changedHash));
+        org.junit.jupiter.api.Assertions.assertTrue(passwordCodec.matches("changed-secret", changedHash));
     }
 
     @Test
@@ -394,11 +394,12 @@ public class LoginAuthContractTest {
     @Test
     public void logoutStillRevokesTheSessionWhenTheAccessTokenHasExpired() throws Exception {
         String loginBody = loginAndReturnBody();
+        String accessToken = JsonPath.read(loginBody, "$.data.token");
         String refreshToken = JsonPath.read(loginBody, "$.data.refreshToken");
-        String sessionId = jwtHelper.readRefreshToken(refreshToken).sessionId();
+        authTokens.expireAccessToken(accessToken);
 
         mockMvc.perform(post("/admin/system/index/logout")
-                        .header("token", expiredToken("access", sessionId))
+                        .header("token", accessToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"refreshToken\":\"" + refreshToken + "\"}"))
                 .andExpect(status().isOk())
@@ -412,17 +413,17 @@ public class LoginAuthContractTest {
     }
 
     @Test
-    public void malformedExpiredWrongTypeAndIdentityInconsistentRefreshTokensAreRejected() throws Exception {
-        String accessToken = jwtHelper.createTokenPair(1L, "admin", 0L).token();
-        String identityInconsistent = jwtHelper.createTokenPair(1L, "disabled_user", 0L).refreshToken();
-        String identityInconsistentAccess = jwtHelper.createTokenPair(1L, "disabled_user", 0L).token();
+    public void malformedExpiredWrongTypeAndMissingUserRefreshTokensAreRejected() throws Exception {
+        String loginBody = loginAndReturnBody();
+        String accessToken = JsonPath.read(loginBody, "$.data.token");
+        String missingUserRefresh = authTokens.expiredRefreshToken(999_999L);
 
-        assertRefreshRejected("not-a-jwt");
-        assertRefreshRejected(expiredRefreshToken());
+        assertRefreshRejected("not-a-token");
+        assertRefreshRejected(authTokens.expiredRefreshToken(1L));
         assertRefreshRejected(accessToken);
-        assertRefreshRejected(identityInconsistent);
+        assertRefreshRejected(missingUserRefresh);
 
-        mockMvc.perform(get("/admin/system/index/info").header("token", identityInconsistentAccess))
+        mockMvc.perform(get("/admin/system/index/info").header("token", "unknown-or-tampered-token"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(208));
     }
@@ -504,6 +505,116 @@ public class LoginAuthContractTest {
                         .content("{\"refreshToken\":\"" + refreshToken + "\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(209));
+    }
+
+    @Test
+    public void reEnablingDisabledUserDoesNotResurrectPreDisableTokens() throws Exception {
+        String loginBody = loginAndReturnBody();
+        String preDisableAccessToken = JsonPath.read(loginBody, "$.data.token");
+        String preDisableRefreshToken = JsonPath.read(loginBody, "$.data.refreshToken");
+
+        sysUserService.updateStatus(1L, 0);
+        mockMvc.perform(get("/admin/system/index/info").header("token", preDisableAccessToken))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(209));
+        mockMvc.perform(post("/admin/system/index/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + preDisableRefreshToken + "\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(209));
+
+        sysUserService.updateStatus(1L, 1);
+
+        mockMvc.perform(get("/admin/system/index/info").header("token", preDisableAccessToken))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(208));
+        assertRefreshRejected(preDisableRefreshToken);
+
+        mockMvc.perform(post("/admin/system/index/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"admin\",\"password\":\"111111\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.token").isNotEmpty());
+    }
+
+    @Test
+    public void softDeletedUserTokensAreImmediatelyInvalidated() throws Exception {
+        SysUser user = new SysUser();
+        user.setUsername("new-contract-user");
+        user.setPassword(passwordCodec.encode("111111"));
+        user.setName("待删用户");
+        user.setStatus(1);
+        sysUserService.save(user);
+
+        String loginBody = mockMvc.perform(post("/admin/system/index/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"new-contract-user\",\"password\":\"111111\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String accessToken = JsonPath.read(loginBody, "$.data.token");
+        String refreshToken = JsonPath.read(loginBody, "$.data.refreshToken");
+
+        mockMvc.perform(get("/admin/system/index/info").header("token", accessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200));
+
+        assertTrue(sysUserService.removeById(user.getId()));
+
+        mockMvc.perform(get("/admin/system/index/info").header("token", accessToken))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(208));
+        assertRefreshRejected(refreshToken);
+    }
+
+    @Test
+    public void disablingAndReenablingUserViaUpdateEndpointSyncsSaTokenSessions() throws Exception {
+        String adminToken = loginToken("admin", "111111");
+        saveContractUser(adminToken, "new-contract-user", "111111");
+        SysUser user = sysUserService.getUserByUserName("new-contract-user");
+
+        String loginBody = mockMvc.perform(post("/admin/system/index/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"new-contract-user\",\"password\":\"111111\"}"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String accessToken = JsonPath.read(loginBody, "$.data.token");
+        String refreshToken = JsonPath.read(loginBody, "$.data.refreshToken");
+
+        // 通过编辑用户接口将 status 设为 0（停用）：既有双令牌必须立即被 401 + 209 拒绝。
+        mockMvc.perform(put("/admin/system/sysUser/update")
+                        .header("token", adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"id\":" + user.getId() + ",\"name\":\"停用测试\",\"status\":0}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200));
+
+        mockMvc.perform(get("/admin/system/index/info").header("token", accessToken))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(209));
+        mockMvc.perform(post("/admin/system/index/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + refreshToken + "\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(209));
+
+        // 通过编辑用户接口重新启用：停用前签发的旧令牌不能随解封复活。
+        mockMvc.perform(put("/admin/system/sysUser/update")
+                        .header("token", adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"id\":" + user.getId() + ",\"name\":\"停用测试\",\"status\":1}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200));
+
+        mockMvc.perform(get("/admin/system/index/info").header("token", accessToken))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(208));
+        assertRefreshRejected(refreshToken);
     }
 
     @Test
@@ -719,27 +830,6 @@ public class LoginAuthContractTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(208))
                 .andExpect(jsonPath("$.message").value("认证失败"));
-    }
-
-    private String expiredRefreshToken() {
-        return expiredToken("refresh", "expired-session");
-    }
-
-    private String expiredToken(String tokenType, String sessionId) {
-        byte[] secret = "test-jwt-secret-for-contract-tests-0000000000000000000000000000000000000000"
-                .getBytes(StandardCharsets.UTF_8);
-        SecretKey key = Keys.hmacShaKeyFor(secret);
-        long now = System.currentTimeMillis();
-        return Jwts.builder()
-                .subject("AUTH-USER")
-                .issuedAt(new Date(now - 120_000))
-                .expiration(new Date(now - 60_000))
-                .claim("userId", 1L)
-                .claim("username", "admin")
-                .claim("tokenType", tokenType)
-                .claim("sessionId", sessionId)
-                .signWith(key)
-                .compact();
     }
 
     @TestConfiguration

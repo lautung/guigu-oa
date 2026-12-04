@@ -6,6 +6,7 @@ import com.lautung.lingshu.oa.framework.operlog.BusinessType;
 import com.lautung.lingshu.oa.framework.operlog.OperLog;
 import com.lautung.lingshu.oa.framework.page.PageWindow;
 import com.lautung.lingshu.oa.model.system.SysPost;
+import com.lautung.lingshu.oa.security.authz.BackofficeCheck;
 import com.lautung.lingshu.oa.vo.system.SysPostQueryVo;
 import com.lautung.lingshu.oa.vo.system.SysPostSaveRequest;
 import com.lautung.lingshu.oa.vo.system.SysPostUpdateRequest;
@@ -16,7 +17,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
@@ -32,7 +32,7 @@ public class SysPostController {
     @Autowired
     private SysPostService sysPostService;
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/sysPost')")
+    @BackofficeCheck("/system/sysPost")
     @Operation(summary = "岗位分页查询")
     @GetMapping("{page}/{limit}")
     public Result pageQueryPost(@PathVariable Long page,
@@ -56,7 +56,7 @@ public class SysPostController {
         return Result.ok(pageModel);
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/sysPost','system:post:add')")
+    @BackofficeCheck(value = "/system/sysPost", permission = "system:post:add")
     @Operation(summary = "新增岗位")
     @OperLog(title = "岗位·新增", businessType = BusinessType.CREATE)
     @PostMapping("save")
@@ -65,7 +65,7 @@ public class SysPostController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/sysPost','system:post:edit')")
+    @BackofficeCheck(value = "/system/sysPost", permission = "system:post:edit")
     @Operation(summary = "修改岗位")
     @OperLog(title = "岗位·修改", businessType = BusinessType.UPDATE)
     @PutMapping("update")
@@ -74,7 +74,7 @@ public class SysPostController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/sysPost','system:post:remove')")
+    @BackofficeCheck(value = "/system/sysPost", permission = "system:post:remove")
     @Operation(summary = "删除岗位")
     @OperLog(title = "岗位·删除", businessType = BusinessType.DELETE)
     @DeleteMapping("remove/{id}")

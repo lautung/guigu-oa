@@ -129,7 +129,7 @@ describe('缓存监控快照投影', () => {
 describe('缓存键行投影', () => {
   it('shows 无过期 for ttl -1 and seconds otherwise', () => {
     expect(presentCacheKeyRow({ key: 'perm:cache:admin', ttl: -1 }).ttlLabel).toBe('无过期')
-    expect(presentCacheKeyRow({ key: 'login:session:s1', ttl: 120 }).ttlLabel).toBe('120 秒')
+    expect(presentCacheKeyRow({ key: 'token:login:token:t1', ttl: 120 }).ttlLabel).toBe('120 秒')
   })
 
   it('keeps a missing ttl as a dash but keeps the row readable', () => {
@@ -141,8 +141,8 @@ describe('缓存键行投影', () => {
 
   it('marks only perm: keys deletable', () => {
     expect(presentCacheKeyRow({ key: 'perm:cache:admin', ttl: -1 }).deletable).toBe(true)
-    expect(presentCacheKeyRow({ key: 'login:session:s1', ttl: -1 }).deletable).toBe(false)
-    expect(presentCacheKeyRow({ key: 'token:revoked:t1', ttl: -1 }).deletable).toBe(false)
+    expect(presentCacheKeyRow({ key: 'token:login:token:t1', ttl: -1 }).deletable).toBe(false)
+    expect(presentCacheKeyRow({ key: 'satoken:refresh-pair:r1', ttl: -1 }).deletable).toBe(false)
     expect(presentCacheKeyRow({ key: 'login:attempt:a1', ttl: 60 }).deletable).toBe(false)
   })
 })
@@ -172,10 +172,10 @@ describe('请求形状与白名单', () => {
       url: '/admin/monitor/cache/keys',
       params: { prefix: 'perm:', cursor: 0, count: DEFAULT_KEY_COUNT },
     })
-    expect(cacheKeysRequest({ prefix: 'login:session:', cursor: 200, count: 50 })).toEqual({
+    expect(cacheKeysRequest({ prefix: 'token:', cursor: 200, count: 50 })).toEqual({
       method: 'get',
       url: '/admin/monitor/cache/keys',
-      params: { prefix: 'login:session:', cursor: 200, count: 50 },
+      params: { prefix: 'token:', cursor: 200, count: 50 },
     })
   })
 
@@ -191,12 +191,12 @@ describe('请求形状与白名单', () => {
     })
   })
 
-  it('offers exactly the six whitelist prefixes (ADR 0060/0062)', () => {
+  it('offers exactly the six whitelist prefixes (ADR 0060/0062, #353)', () => {
     expect([...CACHE_PREFIX_OPTIONS]).toEqual([
       'perm:',
-      'login:session:',
+      'token:',
+      'satoken:',
       'login:attempt:',
-      'token:revoked:',
       'config:',
       'dict:',
     ])

@@ -9,6 +9,7 @@ import com.lautung.lingshu.oa.framework.operlog.BusinessType;
 import com.lautung.lingshu.oa.framework.operlog.OperLog;
 import com.lautung.lingshu.oa.framework.page.PageWindow;
 import com.lautung.lingshu.oa.model.system.SysConfig;
+import com.lautung.lingshu.oa.security.authz.BackofficeCheck;
 import com.lautung.lingshu.oa.vo.system.SysConfigQueryVo;
 import com.lautung.lingshu.oa.vo.system.SysConfigSaveRequest;
 import com.lautung.lingshu.oa.vo.system.SysConfigUpdateRequest;
@@ -16,7 +17,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,7 +39,7 @@ public class SysConfigController {
     @Autowired
     private SysConfigService sysConfigService;
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/config')")
+    @BackofficeCheck("/system/config")
     @Operation(summary = "参数分页查询")
     @GetMapping("{page}/{limit}")
     public Result pageQueryConfig(@PathVariable Long page,
@@ -58,7 +58,7 @@ public class SysConfigController {
         return Result.ok(pageModel);
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/config','system:config:add')")
+    @BackofficeCheck(value = "/system/config", permission = "system:config:add")
     @Operation(summary = "新增参数")
     @OperLog(title = "参数·新增", businessType = BusinessType.CREATE)
     @PostMapping("save")
@@ -67,7 +67,7 @@ public class SysConfigController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/config','system:config:edit')")
+    @BackofficeCheck(value = "/system/config", permission = "system:config:edit")
     @Operation(summary = "修改参数")
     @OperLog(title = "参数·修改", businessType = BusinessType.UPDATE)
     @PutMapping("update")
@@ -76,7 +76,7 @@ public class SysConfigController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/config','system:config:remove')")
+    @BackofficeCheck(value = "/system/config", permission = "system:config:remove")
     @Operation(summary = "删除参数")
     @OperLog(title = "参数·删除", businessType = BusinessType.DELETE)
     @DeleteMapping("remove/{id}")
@@ -85,7 +85,7 @@ public class SysConfigController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/config','system:config:edit')")
+    @BackofficeCheck(value = "/system/config", permission = "system:config:edit")
     @Operation(summary = "手动刷新参数缓存")
     @OperLog(title = "参数·刷新缓存", businessType = BusinessType.CLEAR)
     @PostMapping("refresh")

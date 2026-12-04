@@ -1,6 +1,6 @@
 package com.lautung.lingshu.oa.auth;
 
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -49,7 +49,7 @@ class PaginationLimitContractTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @Test
     void theReproducedOversizedLimitsAreRejected() throws Exception {
@@ -97,7 +97,7 @@ class PaginationLimitContractTest {
     }
 
     private String storeToken(Route route) {
-        return jwtHelper.createTokenPair(route.userId(), route.username(), 0L).token();
+        return authTokens.token(route.userId(), route.username());
     }
 
     private record Route(String template, long userId, String username) {

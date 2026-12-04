@@ -1,7 +1,7 @@
 package com.lautung.lingshu.oa.monitor;
 
 import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import com.lautung.lingshu.oa.model.monitor.SysJobLog;
 import com.lautung.lingshu.oa.monitor.job.MonitorJob;
 import com.lautung.lingshu.oa.monitor.mapper.SysJobLogMapper;
@@ -125,7 +125,7 @@ class MonitorJobContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @Autowired
     private TickerJob tickerJob;
@@ -144,7 +144,7 @@ class MonitorJobContractTest {
         // 行在用例间持久：复位到「刚登记完」的基线（enabled=0、默认 cron、并发禁止），
         // 执行记录清空——每个用例的观察只来自自己触发的执行。
         guardJob.latch.countDown();
-        String token = jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        String token = authTokens.token(1L, "admin");
         try {
             List<Long> enabledIds = jdbcTemplate.queryForList("SELECT id FROM sys_job WHERE enabled = 1", Long.class);
             for (Long id : enabledIds) {
@@ -232,7 +232,7 @@ class MonitorJobContractTest {
 
     @Test
     void startupRegistersEachBeanAsADisabledRowWithItsDefaultCron() throws Exception {
-        String token = jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        String token = authTokens.token(1L, "admin");
         mockMvc.perform(get("/admin/monitor/jobs").header("token", token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
@@ -266,7 +266,7 @@ class MonitorJobContractTest {
 
     @Test
     void editChangesCronEnabledConcurrencyAndRemarkAndRejectsBadShapes() throws Exception {
-        String token = jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        String token = authTokens.token(1L, "admin");
         long tickerId = jobId("contractTickerJob");
 
         mockMvc.perform(put("/admin/monitor/jobs/" + tickerId).header("token", token)
@@ -333,7 +333,7 @@ class MonitorJobContractTest {
 
     @Test
     void enablingSchedulesFiringEditingCronReCadencesAndDisablingCancels() throws Exception {
-        String token = jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        String token = authTokens.token(1L, "admin");
         long tickerId = jobId("contractTickerJob");
         long tickerRunsBefore = tickerJob.runs.get();
 
@@ -372,7 +372,7 @@ class MonitorJobContractTest {
 
     @Test
     void manualRunUsesTheSharedPathAndWritesARecordImmediately() throws Exception {
-        String token = jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        String token = authTokens.token(1L, "admin");
         long tickerId = jobId("contractTickerJob");
         long runsBefore = tickerJob.runs.get();
 
@@ -397,7 +397,7 @@ class MonitorJobContractTest {
 
     @Test
     void failingRunIsCapturedWithTruncatedMessageAndNeverPropagates() throws Exception {
-        String token = jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        String token = authTokens.token(1L, "admin");
         long brokenId = jobId("contractBrokenJob");
 
         mockMvc.perform(post("/admin/monitor/jobs/" + brokenId + "/run").header("token", token))
@@ -415,7 +415,7 @@ class MonitorJobContractTest {
 
     @Test
     void concurrencyForbiddenSkipsTheSecondRunWhileTheFirstIsBusy() throws Exception {
-        String token = jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        String token = authTokens.token(1L, "admin");
         long guardId = jobId("contractGuardJob");
 
         // 第一轮：占住执行（bean 阻塞在闭锁上）。
@@ -470,7 +470,7 @@ class MonitorJobContractTest {
 
     @Test
     void logsEndpointReturnsRecentRecordsAndValidatesTheLimit() throws Exception {
-        String token = jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        String token = authTokens.token(1L, "admin");
         long tickerId = jobId("contractTickerJob");
 
         // 没跑过：空列表。
@@ -515,7 +515,7 @@ class MonitorJobContractTest {
 
     @Test
     void rowsWhoseBeanIsGoneShowAsUnavailableAndStayUnscheduled() throws Exception {
-        String token = jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        String token = authTokens.token(1L, "admin");
         jdbcTemplate.update("INSERT INTO sys_job (name, bean_name, cron, enabled, concurrency, is_deleted) "
                 + "VALUES ('幽灵任务', 'ghostJob', '* * * * * ?', 1, 0, 0)");
         long ghostId = jobId("ghostJob");
@@ -543,7 +543,7 @@ class MonitorJobContractTest {
         long readOnlyRoleId = 804L;
         long tickerId = jobId("contractTickerJob");
         try {
-            String roleless = jwtHelper.createTokenPair(2L, "user", 0L).token();
+            String roleless = authTokens.token(2L, "user");
             mockMvc.perform(get("/admin/monitor/jobs").header("token", roleless))
                     .andExpect(jsonPath("$.code").value(205));
             mockMvc.perform(get("/admin/monitor/jobs/" + tickerId + "/logs").header("token", roleless))
@@ -556,7 +556,7 @@ class MonitorJobContractTest {
 
             // 只授页面：两个读放行，两个写仍 205。
             grantJobPage(readOnlyRoleId);
-            String pageOnly = jwtHelper.createTokenPair(2L, "user", 0L).token();
+            String pageOnly = authTokens.token(2L, "user");
             mockMvc.perform(get("/admin/monitor/jobs").header("token", pageOnly))
                     .andExpect(jsonPath("$.code").value(200));
             mockMvc.perform(get("/admin/monitor/jobs/" + tickerId + "/logs").header("token", pageOnly))
@@ -569,7 +569,7 @@ class MonitorJobContractTest {
 
             // 补 edit 按钮：启停放行（顺带停回 0）。
             grantJobButton(readOnlyRoleId, "monitor:job:edit");
-            String editor = jwtHelper.createTokenPair(2L, "user", 0L).token();
+            String editor = authTokens.token(2L, "user");
             mockMvc.perform(put("/admin/monitor/jobs/" + tickerId).header("token", editor)
                             .contentType(APPLICATION_JSON).content("{\"enabled\": 1}"))
                     .andExpect(jsonPath("$.code").value(200));
@@ -581,7 +581,7 @@ class MonitorJobContractTest {
 
             // 补 run 按钮：手动执行放行。
             grantJobButton(readOnlyRoleId, "monitor:job:run");
-            String runner = jwtHelper.createTokenPair(2L, "user", 0L).token();
+            String runner = authTokens.token(2L, "user");
             mockMvc.perform(post("/admin/monitor/jobs/" + tickerId + "/run").header("token", runner))
                     .andExpect(jsonPath("$.code").value(200));
         } finally {
@@ -594,7 +594,7 @@ class MonitorJobContractTest {
     @Test
     void theWriteActionsEachWriteAnOperLogRow() throws Exception {
         jdbcTemplate.update("DELETE FROM sys_oper_log");
-        String token = jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        String token = authTokens.token(1L, "admin");
         long tickerId = jobId("contractTickerJob");
 
         mockMvc.perform(put("/admin/monitor/jobs/" + tickerId).header("token", token)

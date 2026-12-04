@@ -1,5 +1,11 @@
 package com.lautung.lingshu.oa.support;
 
+import org.springframework.data.redis.connection.RedisConnection;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
+import org.springframework.data.redis.connection.RedisKeyCommands;
+import org.springframework.data.redis.connection.RedisServerCommands;
+import org.springframework.data.redis.connection.RedisStringCommands;
+import org.springframework.data.redis.connection.SetCondition;
 import org.springframework.data.redis.core.Cursor;
 import org.springframework.data.redis.core.HashOperations;
 import org.springframework.data.redis.core.RedisCallback;
@@ -7,10 +13,11 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.data.redis.core.types.Expiration;
-import org.springframework.data.redis.connection.RedisConnection;
-import org.springframework.data.redis.connection.RedisServerCommands;
 
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -106,7 +113,11 @@ public class InMemoryRedisTemplate extends RedisTemplate<String, String> {
                     switch (name) {
                         case "set" -> {
                             values.put(key, String.valueOf(args[1]));
-                            applyTtl(key, args.length > 2 ? args[2] : null);
+                            if (args.length == 4 && args[2] instanceof Number amount && args[3] instanceof TimeUnit unit) {
+                                expiresAt.put(key, System.currentTimeMillis() + unit.toMillis(amount.longValue()));
+                            } else {
+                                applyTtl(key, args.length > 2 ? args[2] : null);
+                            }
                             return null;
                         }
                         case "setIfAbsent" -> {
@@ -114,7 +125,11 @@ public class InMemoryRedisTemplate extends RedisTemplate<String, String> {
                                 return false;
                             }
                             values.put(key, String.valueOf(args[1]));
-                            applyTtl(key, args.length > 2 ? args[2] : null);
+                            if (args.length == 4 && args[2] instanceof Number amount && args[3] instanceof TimeUnit unit) {
+                                expiresAt.put(key, System.currentTimeMillis() + unit.toMillis(amount.longValue()));
+                            } else {
+                                applyTtl(key, args.length > 2 ? args[2] : null);
+                            }
                             return true;
                         }
                         case "get" -> {
@@ -282,19 +297,177 @@ public class InMemoryRedisTemplate extends RedisTemplate<String, String> {
 
     @Override
     public <T> T execute(RedisCallback<T> callback) {
-        return callback.doInRedis((RedisConnection) Proxy.newProxyInstance(
+        return callback.doInRedis(newConnectionProxy());
+    }
+
+    public RedisConnection newConnectionProxy() {
+        return (RedisConnection) Proxy.newProxyInstance(
                 RedisConnection.class.getClassLoader(),
                 new Class<?>[]{RedisConnection.class},
-                (proxy, method, args) -> {
-                    String name = method.getName();
-                    if ("serverCommands".equals(name)) {
-                        return serverCommands();
+                new ConnectionInvocationHandler());
+    }
+
+    private final class ConnectionInvocationHandler implements InvocationHandler {
+        @Override
+        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+            String name = method.getName();
+            switch (name) {
+                case "serverCommands":
+                    return serverCommands();
+                case "stringCommands":
+                case "keyCommands":
+                    return proxy;
+                case "close":
+                    return null;
+                case "isClosed":
+                case "isQueueing":
+                case "isPipelined":
+                    return false;
+                case "toString":
+                    return "InMemoryRedisConnection";
+                case "get": {
+                    String k = utf8((byte[]) args[0]);
+                    if (!alive(k)) {
+                        return null;
                     }
-                    if ("toString".equals(name)) {
-                        return "InMemoryRedisConnection";
+                    String v = values.get(k);
+                    return v == null ? null : v.getBytes(StandardCharsets.UTF_8);
+                }
+                case "set":
+                    return handleByteSet(args);
+                case "setEx": {
+                    String k = utf8((byte[]) args[0]);
+                    long seconds = ((Number) args[1]).longValue();
+                    String v = utf8((byte[]) args[2]);
+                    values.put(k, v);
+                    expiresAt.put(k, System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(seconds));
+                    return true;
+                }
+                case "del":
+                    return handleByteDel(args);
+                case "exists":
+                    return handleByteExists(args);
+                case "expire": {
+                    String k = utf8((byte[]) args[0]);
+                    if (args[1] instanceof Duration d) {
+                        return expire(k, d);
+                    }
+                    long seconds = ((Number) args[1]).longValue();
+                    return expire(k, seconds, TimeUnit.SECONDS);
+                }
+                case "pExpire": {
+                    String k = utf8((byte[]) args[0]);
+                    if (args[1] instanceof Duration d) {
+                        return expire(k, d);
+                    }
+                    long millis = ((Number) args[1]).longValue();
+                    return expire(k, millis, TimeUnit.MILLISECONDS);
+                }
+                case "ttl": {
+                    String k = utf8((byte[]) args[0]);
+                    TimeUnit unit = args.length > 1 && args[1] instanceof TimeUnit u ? u : TimeUnit.SECONDS;
+                    return getExpire(k, unit);
+                }
+                case "pTtl": {
+                    String k = utf8((byte[]) args[0]);
+                    TimeUnit unit = args.length > 1 && args[1] instanceof TimeUnit u ? u : TimeUnit.MILLISECONDS;
+                    return getExpire(k, unit);
+                }
+                case "scan": {
+                    ScanOptions options = (ScanOptions) args[0];
+                    String pattern = options == null || options.getPattern() == null ? "*" : options.getPattern();
+                    List<byte[]> bytes = new ArrayList<>();
+                    for (String k : matching(pattern)) {
+                        bytes.add(k.getBytes(StandardCharsets.UTF_8));
+                    }
+                    return cursor(bytes);
+                }
+                default:
+                    if (method.isDefault()) {
+                        return InvocationHandler.invokeDefault(proxy, method, args);
                     }
                     throw new UnsupportedOperationException(name);
-                }));
+            }
+        }
+    }
+
+    private Boolean handleByteSet(Object[] args) {
+        String k = utf8((byte[]) args[0]);
+        String v = utf8((byte[]) args[1]);
+        if (args.length == 2) {
+            values.put(k, v);
+            expiresAt.remove(k);
+            return true;
+        }
+        Expiration expiration = null;
+        boolean requirePresent = false;
+        boolean requireAbsent = false;
+        for (int i = 2; i < args.length; i++) {
+            Object arg = args[i];
+            if (arg instanceof Expiration exp) {
+                expiration = exp;
+            } else if (arg instanceof RedisStringCommands.SetOption opt) {
+                requirePresent = opt == RedisStringCommands.SetOption.SET_IF_PRESENT;
+                requireAbsent = opt == RedisStringCommands.SetOption.SET_IF_ABSENT;
+            } else if (arg instanceof SetCondition cond) {
+                requirePresent = SetCondition.ifPresent().equals(cond);
+                requireAbsent = SetCondition.ifAbsent().equals(cond);
+            }
+        }
+        if (requirePresent && !alive(k)) {
+            return false;
+        }
+        if (requireAbsent && alive(k)) {
+            return false;
+        }
+        values.put(k, v);
+        if (expiration != null) {
+            if (expiration.isPersistent()) {
+                expiresAt.remove(k);
+            } else if (!expiration.isKeepTtl()) {
+                expiresAt.put(k, System.currentTimeMillis() + expiration.getExpirationTimeInMilliseconds());
+            }
+        } else if (!requirePresent) {
+            expiresAt.remove(k);
+        }
+        return true;
+    }
+
+    private Long handleByteDel(Object[] args) {
+        long removed = 0;
+        if (args != null && args.length > 0) {
+            if (args[0] instanceof byte[][] multi) {
+                for (byte[] key : multi) {
+                    if (Boolean.TRUE.equals(delete(utf8(key)))) {
+                        removed++;
+                    }
+                }
+            } else if (args[0] instanceof byte[] single) {
+                if (Boolean.TRUE.equals(delete(utf8(single)))) {
+                    removed++;
+                }
+            }
+        }
+        return removed;
+    }
+
+    private Object handleByteExists(Object[] args) {
+        if (args[0] instanceof byte[] single) {
+            return alive(utf8(single));
+        }
+        long count = 0;
+        if (args[0] instanceof byte[][] multi) {
+            for (byte[] key : multi) {
+                if (alive(utf8(key))) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
+    private static String utf8(byte[] bytes) {
+        return new String(bytes, StandardCharsets.UTF_8);
     }
 
     private Object serverCommands() {

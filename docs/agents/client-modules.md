@@ -7,9 +7,9 @@
 | module | interface / seam | 职责 |
 |---|---|---|
 | `src/recognition/index.ts` | `createRecognition(adapter)`；`capture()` / `assertCurrent()` / `recognize()` / `reject()` | 进入身份（generation + entryId）、迟到结果归属与 `/info` 形状校验（`roles`/`permissions`/`menus`） |
-| `src/request/request.ts` | `configureRequest(recognition)` → 默认导出 `request`；`createRequestClient` | 纯传输（ADR 0048）:axios 实例、附头、拦截器骨架、200 直通与转发；续期与失败分类外置 |
-| `src/request/renewal.ts` | `createRenewal(recognition, resend)` → `onExpired(config, context)`；`setRequestToken` / `isAuthentication` | 续期状态机唯一 owner:单飞去重、换头重放、认证端点豁免；208 的决策与执行（ADR 0048） |
-| `src/request/request-failure.ts` | `RequestFailure` / `BusinessRequestFailure` / `PermissionRequestFailure` / `businessFailure` / `transportFailure` / `businessEnvelope` / `rejectRequest` / `refreshRefusal` / `failureMessage` / `TransportScopeFields` | 请求失败分类与业务信封识别的唯一 owner（#145/#155）；205 是命名失败且不受 `notifyNormalErrors` 抑制（#224）；传输 scope 字段一处拥有，传输与续期共用的失败基座；`failureMessage` 是页面错误行文案的统一投影（#245） |
+| `src/request/request.ts` | `configureRequest(recognition, options?)` / `configureSafeAuthHandler` → 默认导出 `request`；`createRequestClient` | 纯传输（ADR 0048/0079）:axios 实例、附头、拦截器骨架、200 直通与转发、208 交由续期裁决与 210 二级认证引导回调；续期与失败分类外置 |
+| `src/request/renewal.ts` | `createRenewal(recognition, resend)` → `onExpired(config, context, response?)`；`setRequestToken` / `isAuthentication` | 续期状态机唯一 owner:单飞去重、换头重放、认证端点及 `BE_REPLACED`/`KICK_OUT` 豁免；208 的决策与执行（ADR 0048/0079） |
+| `src/request/request-failure.ts` | `RequestFailure` / `BusinessRequestFailure` / `PermissionRequestFailure` / `SafeAuthRequestFailure` / `businessFailure` / `transportFailure` / `businessEnvelope` / `isNonRenewableAuthFailure` / `rejectRequest` / `refreshRefusal` / `failureMessage` / `TransportScopeFields` | 请求失败分类与业务信封识别的唯一 owner（#145/#155/#354）；细分 208（`BE_REPLACED`/`KICK_OUT`/`TOKEN_TIMEOUT`/`INVALID_TOKEN`）、209（`ACCOUNT_BANNED`/`ACCOUNT_DISABLED`）与 210（`SafeAuthRequestFailure`，不退出）；205 是命名失败且不受 `notifyNormalErrors` 抑制（#224）；传输 scope 字段一处拥有，传输与续期共用的失败基座；`failureMessage` 是页面错误行文案的统一投影（#245） |
 | `src/request/request-scope.ts` | `openRequestScope(recognition, { notifyNormalErrors })` → `request(config, isRelevant?)`、`current()` | 打开时捕获一次身份、按次相关性、错误策略；`ScopedRequestConfig` 只在传输层 |
 | `src/request/snapshot-read.ts` | `createSnapshotRead(scope)` → `status` / `error` / `value` / `loaded` / `load(loader)` / `reset(next?)` / `release()` | 非分页读的状态与迟到丢弃（#245）：作用域、sequence、错误行一处拥有；装载器拿 `scope` 与 `isCurrent()`，工作台与五个监控页（含任务执行记录抽屉）共用 |
 | `src/list/list-read.ts` | `createListRead({ openScope, toRequest, fetchAll })` → `view` / `read()` / `release()` | 列表读的口令、sequence 与迟到丢弃；`fetchAll` 接受整表读的数组响应（树列表，`total=records.length`、`pages=1`，#247） |
@@ -118,8 +118,9 @@
 
 | module | interface | 职责 |
 |---|---|---|
-| `common.jwt.JwtHelper` | `createTokenPair` / `createAccessToken` / `readAccessToken` / `readRefreshToken` → `TokenClaims(userId, username, sessionId, tokenVersion, expiresAt)` | 一次登录的一对 access/refresh 共享 sessionId 与用户行的 token_version；无 sessionId 的令牌不可鉴权 |
-| `security.revocation.TokenRevocation` | `isRevoked(sessionId)` / `revoke(sessionId)` | 退出的按会话吊销表；`RedisTokenRevocation` 是唯一实现，标记 TTL 与 refresh 同寿，过滤器与 refresh 共用 |
+| `common.result.AuthFailureSemantics` | `forNotLoginType` / `forDisableTime` / `safeAuthRequired` | 统一认证家族 208/209 细分原因（`BE_REPLACED`/`KICK_OUT`/`TOKEN_TIMEOUT`/`INVALID_TOKEN`/`ACCOUNT_BANNED`/`ACCOUNT_DISABLED`）与 210 二级认证信封 |
+| `security.session.TokenSessionService` | `issueTokens` / `refresh` / `logout` / `invalidateAllForUser` / `listOnlineSessions` / `forceLogout` / `disableUser` / `enableUser` / `openSafe` / `isSafe` / `checkSafe` | Sa-Token 有状态双令牌唯一服务：2h Access（`StpUtil`）+ 7d 带索引 Refresh（`SaTempUtil`）双向配对、60s 节流活跃、强退/顶号/封禁/二级认证（ADR 0079） |
+| `security.authz.BackofficeAuthorizeAspect` + `SafeAuthorizeAspect` | `@BackofficeCheck`（200）/ `@SafeCheck`（210） | 方法级后台门禁与二级认证切面，严格位于 `@Valid` 之后、`OperLogAspect`（1000）之前 |
 | `security.login.LoginAttemptLimiter` | `isBlocked(username, source)` / `recordFailure(username, source, userAgent)` / `recordSuccess` / `unlockAccount(username)` | 登录失败的两个计数维度（提交的账号、来源地址）；`unlockAccount` 只清账号维度的三个键并审计，来源维度不提供人工解锁；`RedisLoginAttemptLimiter` 是唯一实现，策略在 `LoginAttemptPolicy` |
 | `security.login.LoginAudit` | `record(LoginEvent)` / `recordLogOnly(LoginEvent)`；`LoginEvent(type, username, sourceAddress, userAgent, msg)`，`LoginEventType` 四值 0 成功/1 失败/2 锁定/3 解锁 | 登录审计端口：`record` 持久化（库是查询真相），`recordLogOnly` 只写应用日志（被锁定挡下的尝试）；DB 实现在 audit（`CompositeLoginAudit` = `DatabaseLoginAudit` + `Slf4jLoginAudit` 兜底），security 单独使用时退回日志实现 |
 

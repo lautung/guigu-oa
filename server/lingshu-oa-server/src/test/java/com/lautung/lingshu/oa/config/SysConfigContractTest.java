@@ -2,7 +2,7 @@ package com.lautung.lingshu.oa.config;
 
 import com.jayway.jsonpath.JsonPath;
 import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import com.lautung.lingshu.oa.config.service.ConfigReader;
 import com.lautung.lingshu.oa.support.InMemoryRedisTemplate;
 import db.migration.V127__SysConfigSchemaAndMenu;
@@ -65,7 +65,7 @@ class SysConfigContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @Autowired
     private ConfigReader configReader;
@@ -334,7 +334,7 @@ class SysConfigContractTest {
                 .andExpect(jsonPath("$.message").value("没有操作权限"));
 
         insertPageOnlyPrincipal();
-        String pageToken = jwtHelper.createTokenPair(PAGE_ONLY_USER_ID, "t252-page", 0L).token();
+        String pageToken = authTokens.token(PAGE_ONLY_USER_ID, "t252-page");
         mockMvc.perform(get("/admin/system/config/1/10").header("token", pageToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200));
@@ -424,13 +424,13 @@ class SysConfigContractTest {
     }
 
     private String adminToken() {
-        return jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        return authTokens.token(1L, "admin");
     }
 
     private String userToken() {
         long userId = jdbcTemplate.queryForObject(
                 "SELECT id FROM sys_user WHERE username = 'user'", Long.class);
-        return jwtHelper.createTokenPair(userId, "user", 0L).token();
+        return authTokens.token(userId, "user");
     }
 
     private InMemoryRedisTemplate redis() {

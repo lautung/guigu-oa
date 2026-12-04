@@ -1,9 +1,13 @@
 package com.lautung.lingshu.oa.monitor;
 
+import cn.dev33.satoken.exception.NotLoginException;
+import cn.dev33.satoken.session.SaSession;
+import cn.dev33.satoken.stp.StpUtil;
 import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.security.session.TokenSessionService;
 import com.lautung.lingshu.oa.support.ContractFixtures;
 import com.lautung.lingshu.oa.support.InMemoryRedisTemplate;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,11 +24,12 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Duration;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -32,10 +37,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * 在线用户与会话强退的 HTTP 合同（ADR 0060）：登录登记、最后活跃节流、失效口径、
- * 单会话强退、当前会话标记、/info sessionId、按钮点与种子授予。
+ * 在线用户与会话强退的 HTTP 合同（#353 切至 Sa-Token 原生能力）：登录登记、最后活跃节流、
+ * 失效口径、单会话强退（同步作废配对 Refresh Token）、临时封禁/解封、当前会话标记、
+ * /info sessionId、按钮点与种子授予。
  *
- * <p>用真迁移 + 真种子起库；Redis 是测试内存实现，能观察键形状、hash 字段与 TTL。
+ * <p>用真迁移 + 真种子起库；Redis 是测试内存实现，能观察 Sa-Token 原生键与 TTL。
  */
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:lingshu_oa_online_contract;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=FALSE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;INIT=CREATE DOMAIN IF NOT EXISTS DATETIME AS TIMESTAMP")
 @AutoConfigureMockMvc
@@ -59,7 +65,10 @@ class OnlineSessionContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
+
+    @Autowired
+    private TokenSessionService tokenSessionService;
 
     @Autowired
     private RedisTemplate<String, String> redisTemplate;
@@ -78,96 +87,119 @@ class OnlineSessionContractTest {
     }
 
     @Test
-    void aSuccessfulLoginRegistersOneHashWithSevenDayTtlAndTheParsedClient() throws Exception {
+    void aSuccessfulLoginRegistersNativeTokenSessionAndSevenDayRefreshPair() throws Exception {
         LoginTokens tokens = login("admin", "111111", "203.0.113.40", CHROME_WINDOWS);
-        String sessionId = tokens.sessionId();
-        String key = "login:session:" + sessionId;
+        String tokenKey = StpUtil.stpLogic.splicingKeyTokenValue(tokens.accessToken());
+        String tokenSessionKey = StpUtil.stpLogic.splicingKeyTokenSession(tokens.accessToken());
+        String refreshPairKey = TokenSessionService.refreshPairKey(tokens.refreshToken());
 
-        assertTrue(redis().hasKey(key), "login must register the session hash");
-        Map<String, String> fields = redis().<String, String>opsForHash().entries(key);
-        assertEquals("1", fields.get("userId"));
-        assertEquals("admin", fields.get("username"));
-        assertEquals("管理员", fields.get("name"));
-        assertEquals("203.0.113.40", fields.get("ip"));
-        assertEquals("Chrome", fields.get("browser"));
-        assertEquals("Windows", fields.get("os"));
-        assertEquals("0", fields.get("tokenVersion"));
-        assertTrue(fields.get("loginTime").matches("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}"));
-        assertEquals(fields.get("loginTime"), fields.get("lastActive"));
+        assertTrue(redis().hasKey(tokenKey), "login must write native Sa-Token access key");
+        assertTrue(redis().hasKey(tokenSessionKey), "login must write native Sa-Token token-session");
+        assertTrue(redis().hasKey("token:temp-token:" + tokens.refreshToken()),
+                "login must write native SaTempUtil refresh token key");
+        assertTrue(redis().hasKey(refreshPairKey), "login must write refresh pair binding");
 
-        Duration ttl = redis().ttl(key);
-        assertTrue(ttl != null && ttl.toMillis() > Duration.ofDays(6).toMillis(),
-                "TTL must be the refresh lifetime (7 days), was " + ttl);
-        assertTrue(ttl.toMillis() <= Duration.ofDays(7).toMillis());
-        // 登录本身不写最后活跃的节流键；第一次认证请求才会写。
-        assertFalse(redis().hasKey("login:session:active:" + sessionId));
+        SaSession tokenSession = StpUtil.getTokenSessionByToken(tokens.accessToken());
+        assertEquals(tokens.sessionId(), tokenSession.getString(TokenSessionService.KEY_SESSION_ID));
+        assertEquals("admin", tokenSession.getString(TokenSessionService.KEY_USERNAME));
+        assertEquals("管理员", tokenSession.getString(TokenSessionService.KEY_NAME));
+        assertEquals("203.0.113.40", tokenSession.getString(TokenSessionService.KEY_IP));
+        assertEquals("Chrome", tokenSession.getString(TokenSessionService.KEY_BROWSER));
+        assertEquals("Windows", tokenSession.getString(TokenSessionService.KEY_OS));
+        assertTrue(tokenSession.getString(TokenSessionService.KEY_LOGIN_TIME)
+                .matches("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}"));
+        assertEquals(
+                tokenSession.getString(TokenSessionService.KEY_LOGIN_TIME),
+                tokenSession.getString(TokenSessionService.KEY_LAST_ACTIVE));
+        assertNull(tokenSession.get(TokenSessionService.KEY_LAST_TOUCH_AT),
+                "login itself must not record lastTouchAt before an authenticated request");
+
+        Duration accessTtl = redis().ttl(tokenSessionKey);
+        assertTrue(accessTtl != null && accessTtl.toMillis() > Duration.ofMinutes(110).toMillis(),
+                "access token session TTL must be ~2h, was " + accessTtl);
+        Duration refreshTtl = redis().ttl(refreshPairKey);
+        assertTrue(refreshTtl != null && refreshTtl.toMillis() > Duration.ofDays(6).toMillis(),
+                "refresh pair TTL must be 7 days, was " + refreshTtl);
+        assertTrue(refreshTtl.toMillis() <= Duration.ofDays(7).toMillis());
     }
 
     @Test
-    void lastActiveIsThrottledAndTouchDoesNotRenewTheRegistrationTtl() throws Exception {
+    void lastActiveIsThrottledAndTouchDoesNotRenewTokenSessionTtl() throws Exception {
         LoginTokens tokens = login("admin", "111111", "203.0.113.41", CHROME_WINDOWS);
-        String sessionId = tokens.sessionId();
-        String key = "login:session:" + sessionId;
-        String activeKey = "login:session:active:" + sessionId;
-        redis().opsForHash().put(key, "lastActive", "2000-01-01 00:00:00");
-        Duration ttlBefore = redis().ttl(key);
+        String tokenSessionKey = StpUtil.stpLogic.splicingKeyTokenSession(tokens.accessToken());
+        SaSession tokenSession = StpUtil.getTokenSessionByToken(tokens.accessToken());
+        tokenSession.set(TokenSessionService.KEY_LAST_ACTIVE, "2000-01-01 00:00:00");
+        Duration ttlBefore = redis().ttl(tokenSessionKey);
 
         mockMvc.perform(get("/admin/system/index/info").header("token", tokens.accessToken()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200));
 
-        String afterFirstRequest = (String) redis().opsForHash().get(key, "lastActive");
+        SaSession refreshedSession = StpUtil.getTokenSessionByToken(tokens.accessToken());
+        String afterFirstRequest = refreshedSession.getString(TokenSessionService.KEY_LAST_ACTIVE);
         assertNotEquals("2000-01-01 00:00:00", afterFirstRequest,
                 "the first request inside the window must refresh lastActive");
-        assertTrue(redis().hasKey(activeKey), "the 60-second throttle key must exist");
-        Duration ttlAfter = redis().ttl(key);
+        assertNotNull(refreshedSession.get(TokenSessionService.KEY_LAST_TOUCH_AT),
+                "first authenticated request must stamp lastTouchAt");
+        Duration ttlAfter = redis().ttl(tokenSessionKey);
         assertTrue(ttlAfter != null && ttlAfter.toMillis() <= ttlBefore.toMillis(),
-                "touch must not renew the session hash TTL");
+                "touch must not renew the token-session TTL");
 
         // 同一个 60 秒窗口内的第二次请求命中节流，不覆盖 lastActive。
-        redis().opsForHash().put(key, "lastActive", "2000-01-01 00:00:00");
+        refreshedSession.set(TokenSessionService.KEY_LAST_ACTIVE, "2000-01-01 00:00:00");
         mockMvc.perform(get("/admin/system/index/info").header("token", tokens.accessToken()))
                 .andExpect(status().isOk());
-        assertEquals("2000-01-01 00:00:00", redis().opsForHash().get(key, "lastActive"));
+        assertEquals("2000-01-01 00:00:00",
+                StpUtil.getTokenSessionByToken(tokens.accessToken()).getString(TokenSessionService.KEY_LAST_ACTIVE));
     }
 
     @Test
-    void passwordChangeDisableAndDeleteHideOldSessionsWithoutDeletingTheKey() throws Exception {
+    void invalidationDisableAndDeleteHideOrRetireOnlineSessions() throws Exception {
         String adminToken = login("admin", "111111", "203.0.113.10", CHROME_WINDOWS).accessToken();
-        String userSession = login("user", "111111", "203.0.113.20", SAFARI_MAC).sessionId();
-        String userKey = "login:session:" + userSession;
+        LoginTokens user = login("user", "111111", "203.0.113.20", SAFARI_MAC);
 
         mockMvc.perform(get("/admin/monitor/online/1/10").header("token", adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.total").value(2))
                 .andExpect(jsonPath("$.data.records[*].sessionId",
-                        org.hamcrest.Matchers.hasItem(userSession)))
+                        org.hamcrest.Matchers.hasItem(user.sessionId())))
                 .andExpect(jsonPath("$.data.records[*].username",
                         org.hamcrest.Matchers.hasItem("user")));
 
-        // 改密：token_version 与登记值不一致的会话不展示，但键留给 TTL 收尾。
-        jdbcTemplate.update("UPDATE sys_user SET token_version = 1 WHERE id = 2");
+        // 改密/全端作废：立即清除该用户在线会话与双令牌。
+        tokenSessionService.invalidateAllForUser(2L);
         mockMvc.perform(get("/admin/monitor/online/1/10").header("token", adminToken))
                 .andExpect(jsonPath("$.data.total").value(1));
-        assertTrue(redis().hasKey(userKey), "the stale session must not be deleted eagerly");
+        mockMvc.perform(get("/admin/system/index/info").header("token", user.accessToken()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(208));
+        mockMvc.perform(post("/admin/system/index/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + user.refreshToken() + "\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(208));
 
-        // 停用：状态过滤同样只影响展示。
-        jdbcTemplate.update("UPDATE sys_user SET token_version = 0, status = 0 WHERE id = 2");
+        // 停用：用户行 status=0 时，读侧过滤仍不展示，且不提前删键。
+        LoginTokens userAgain = login("user", "111111", "203.0.113.20", SAFARI_MAC);
+        String userTokenKey = StpUtil.stpLogic.splicingKeyTokenValue(userAgain.accessToken());
+        jdbcTemplate.update("UPDATE sys_user SET status = 0 WHERE id = 2");
         mockMvc.perform(get("/admin/monitor/online/1/10").header("token", adminToken))
                 .andExpect(jsonPath("$.data.total").value(1));
+        assertTrue(redis().hasKey(userTokenKey));
 
-        // 已删：软删行不再出现。
+        // 已删：软删行不再出现，键仍留给生命周期/TTL 收尾。
         jdbcTemplate.update("UPDATE sys_user SET status = 1, is_deleted = 1 WHERE id = 2");
         mockMvc.perform(get("/admin/monitor/online/1/10").header("token", adminToken))
                 .andExpect(jsonPath("$.data.total").value(1));
-        assertTrue(redis().hasKey(userKey));
+        assertTrue(redis().hasKey(userTokenKey));
     }
 
     @Test
     void theListShapeSortsLoginTimeDescAndMarksTheCurrentSession() throws Exception {
         LoginTokens admin = login("admin", "111111", "203.0.113.11", CHROME_WINDOWS);
         LoginTokens user = login("user", "111111", "203.0.113.21", SAFARI_MAC);
-        redis().opsForHash().put("login:session:" + user.sessionId(), "loginTime", "2000-01-01 00:00:00");
+        StpUtil.getTokenSessionByToken(user.accessToken())
+                .set(TokenSessionService.KEY_LOGIN_TIME, "2000-01-01 00:00:00");
 
         mockMvc.perform(get("/admin/monitor/online/1/10").header("token", admin.accessToken()))
                 .andExpect(status().isOk())
@@ -221,7 +253,7 @@ class OnlineSessionContractTest {
     }
 
     @Test
-    void forceLogoutRevokesOnlyTheChosenSessionAndTheOtherLoginStillWorks() throws Exception {
+    void forceLogoutRevokesOnlyTheChosenSessionAndItsPairedRefreshToken() throws Exception {
         LoginTokens first = login("admin", "111111", "203.0.113.12", CHROME_WINDOWS);
         LoginTokens second = login("admin", "111111", "203.0.113.13", CHROME_WINDOWS);
 
@@ -230,25 +262,93 @@ class OnlineSessionContractTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200));
 
-        assertFalse(redis().hasKey("login:session:" + first.sessionId()));
-        assertFalse(redis().hasKey("login:session:active:" + first.sessionId()));
-        assertTrue(redis().hasKey("token:revoked:" + first.sessionId()),
-                "force logout must revoke the one session id");
-        assertTrue(redis().hasKey("login:session:" + second.sessionId()),
-                "the other login must keep its registration");
+        assertEquals(NotLoginException.KICK_OUT,
+                StpUtil.stpLogic.getLoginIdNotHandle(first.accessToken()),
+                "force logout must kick out the chosen Access Token");
+        assertFalse(redis().hasKey("token:temp-token:" + first.refreshToken()),
+                "force logout must synchronously delete the paired Refresh Token");
+        assertFalse(redis().hasKey(TokenSessionService.refreshPairKey(first.refreshToken())));
 
+        // 被强退的 Access Token 与配对 Refresh Token 都立即失效。
         mockMvc.perform(get("/admin/system/index/info").header("token", first.accessToken()))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(208));
+        mockMvc.perform(post("/admin/system/index/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + first.refreshToken() + "\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(208));
+
+        // 另一端保持在线且可正常续期；续期签发新 Access Token 并作废旧 Access Token。
         mockMvc.perform(get("/admin/system/index/info").header("token", second.accessToken()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200));
+        String refreshBody = mockMvc.perform(post("/admin/system/index/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + second.refreshToken() + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.token").isNotEmpty())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String refreshedSecondToken = OBJECT_MAPPER.readTree(refreshBody).path("data").path("token").asString();
 
         mockMvc.perform(post("/admin/monitor/online/{sessionId}/forceLogout", "no-such-session")
-                        .header("token", second.accessToken()))
+                        .header("token", refreshedSecondToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(201))
                 .andExpect(jsonPath("$.message").value("会话不存在"));
+    }
+
+    @Test
+    void temporaryBanRejectsLoginRefreshAndActiveAccessTokenAndUntieRestoresAccess() throws Exception {
+        String adminToken = login("admin", "111111", "203.0.113.10", CHROME_WINDOWS).accessToken();
+        LoginTokens user = login("user", "111111", "203.0.113.25", SAFARI_MAC);
+
+        mockMvc.perform(get("/admin/monitor/online/1/10").header("token", adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.total").value(2))
+                .andExpect(jsonPath("$.data.records[*].sessionId",
+                        org.hamcrest.Matchers.hasItem(user.sessionId())));
+
+        tokenSessionService.disableUser(2L, 300);
+
+        mockMvc.perform(get("/admin/monitor/online/1/10").header("token", adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.records[*].sessionId",
+                        org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem(user.sessionId()))));
+        mockMvc.perform(get("/admin/system/index/info").header("token", user.accessToken()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(209));
+        mockMvc.perform(post("/admin/system/index/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + user.refreshToken() + "\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(209));
+        mockMvc.perform(post("/admin/system/index/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"user\",\"password\":\"111111\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(209));
+
+        tokenSessionService.enableUser(2L);
+
+        mockMvc.perform(get("/admin/monitor/online/1/10").header("token", adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.total").value(2))
+                .andExpect(jsonPath("$.data.records[*].sessionId",
+                        org.hamcrest.Matchers.hasItem(user.sessionId())));
+        mockMvc.perform(get("/admin/system/index/info").header("token", user.accessToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200));
+        mockMvc.perform(post("/admin/system/index/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + user.refreshToken() + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200));
+        login("user", "111111", "203.0.113.25", SAFARI_MAC);
     }
 
     @Test
@@ -261,6 +361,11 @@ class OnlineSessionContractTest {
                 .andExpect(jsonPath("$.code").value(200));
 
         mockMvc.perform(get("/admin/system/index/info").header("token", own.accessToken()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(208));
+        mockMvc.perform(post("/admin/system/index/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + own.refreshToken() + "\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(208));
     }
@@ -278,7 +383,7 @@ class OnlineSessionContractTest {
     }
 
     @Test
-    void logoutAlsoRevokesAndRemovesTheRegistration() throws Exception {
+    void logoutAlsoInvalidatesBothAccessAndPairedRefreshTokens() throws Exception {
         LoginTokens tokens = login("admin", "111111", "203.0.113.16", CHROME_WINDOWS);
 
         mockMvc.perform(post("/admin/system/index/logout")
@@ -288,9 +393,16 @@ class OnlineSessionContractTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200));
 
-        assertFalse(redis().hasKey("login:session:" + tokens.sessionId()));
-        assertTrue(redis().hasKey("token:revoked:" + tokens.sessionId()));
+        assertFalse(redis().hasKey(StpUtil.stpLogic.splicingKeyTokenValue(tokens.accessToken())));
+        assertFalse(redis().hasKey("token:temp-token:" + tokens.refreshToken()));
+        assertFalse(redis().hasKey(TokenSessionService.refreshPairKey(tokens.refreshToken())));
+
         mockMvc.perform(get("/admin/system/index/info").header("token", tokens.accessToken()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(208));
+        mockMvc.perform(post("/admin/system/index/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + tokens.refreshToken() + "\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(208));
     }
@@ -344,7 +456,7 @@ class OnlineSessionContractTest {
         JsonNode data = OBJECT_MAPPER.readTree(body).path("data");
         String accessToken = data.path("token").asString("");
         String refreshToken = data.path("refreshToken").asString("");
-        String sessionId = jwtHelper.readAccessToken(accessToken).sessionId();
+        String sessionId = authTokens.sessionIdOf(accessToken);
         return new LoginTokens(accessToken, refreshToken, sessionId);
     }
 

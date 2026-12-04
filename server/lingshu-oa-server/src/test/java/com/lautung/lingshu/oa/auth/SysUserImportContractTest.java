@@ -1,6 +1,7 @@
 package com.lautung.lingshu.oa.auth;
 
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
+import com.lautung.lingshu.oa.security.password.PasswordCodec;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -14,7 +15,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
@@ -69,10 +69,10 @@ class SysUserImportContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @Autowired
-    private PasswordEncoder passwordEncoder;
+    private PasswordCodec passwordCodec;
 
     @BeforeEach
     void seedFixtures() {
@@ -159,7 +159,7 @@ class SysUserImportContractTest {
         assertEquals("导入用户", created.get("name"));
         assertEquals("13800000111", created.get("phone"));
         assertEquals(1, ((Number) created.get("status")).intValue());
-        assertTrue(passwordEncoder.matches(INITIAL_PASSWORD, (String) created.get("password")),
+        assertTrue(passwordCodec.matches(INITIAL_PASSWORD, (String) created.get("password")),
                 "导入用户必须写入提交的初始密码（BCrypt）");
         assertEquals(List.of(301L), jdbcTemplate.queryForList(
                 "SELECT post_id FROM sys_user_post WHERE user_id = ?", Long.class, created.get("id")));
@@ -232,7 +232,7 @@ class SysUserImportContractTest {
                 .andExpect(jsonPath("$.data.successCount").value(1));
         String hash = jdbcTemplate.queryForObject(
                 "SELECT password FROM sys_user WHERE username = 't259i-pw' AND is_deleted = 0", String.class);
-        assertTrue(passwordEncoder.matches("abc123", hash));
+        assertTrue(passwordCodec.matches("abc123", hash));
     }
 
     @Test
@@ -444,7 +444,7 @@ class SysUserImportContractTest {
     }
 
     private String tokenOf(long userId) {
-        return jwtHelper.createTokenPair(userId, usernameOf(userId), 0L).token();
+        return authTokens.token(userId, usernameOf(userId));
     }
 
     private String usernameOf(long userId) {

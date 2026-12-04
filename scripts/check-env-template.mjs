@@ -135,7 +135,6 @@ const uncommentedProd = prodText
   .join('\n')
 const REQUIRED_IN_PROD = [
   'LINGSHU_OA_VERSION',
-  'JWT_SECRET',
   'MYSQL_ROOT_PASSWORD',
   'MYSQL_PASSWORD',
   'REDIS_PASSWORD',

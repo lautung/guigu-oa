@@ -2,10 +2,11 @@ package com.lautung.lingshu.oa.auth.controller;
 
 import com.lautung.lingshu.oa.auth.grant.BackofficeGrant;
 import com.lautung.lingshu.oa.auth.register.RegisterAttemptLimiter;
+import com.lautung.lingshu.oa.auth.service.AuthSessionService;
 import com.lautung.lingshu.oa.auth.service.ProfileService;
 import com.lautung.lingshu.oa.auth.service.SysRoleService;
 import com.lautung.lingshu.oa.auth.service.SysUserService;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.common.result.AuthFailureSemantics;
 import com.lautung.lingshu.oa.common.result.Result;
 import com.lautung.lingshu.oa.common.validation.ValidationMessages;
 import com.lautung.lingshu.oa.config.service.ConfigReader;
@@ -18,11 +19,12 @@ import com.lautung.lingshu.oa.security.login.LoginAudit;
 import com.lautung.lingshu.oa.security.login.LoginEvent;
 import com.lautung.lingshu.oa.security.login.LoginEventKind;
 import com.lautung.lingshu.oa.security.login.LoginEventType;
+import com.lautung.lingshu.oa.security.password.PasswordCodec;
 import com.lautung.lingshu.oa.security.response.AuthenticationRejections;
-import com.lautung.lingshu.oa.security.revocation.TokenRevocation;
-import com.lautung.lingshu.oa.security.session.OnlineSessionRegistry;
-import com.lautung.lingshu.oa.security.session.SessionVerifier;
+import com.lautung.lingshu.oa.security.session.TokenSessionService;
 import com.lautung.lingshu.oa.vo.system.BackofficeMenuVo;
+import com.lautung.lingshu.oa.vo.system.LoginVo;
+import com.lautung.lingshu.oa.vo.system.OpenSafeVo;
 import com.lautung.lingshu.oa.vo.system.RefreshTokenVo;
 import com.lautung.lingshu.oa.vo.system.RegisterVo;
 import com.lautung.lingshu.oa.vo.system.VerifyPasswordVo;
@@ -34,14 +36,14 @@ import jakarta.validation.Validator;
 import org.springframework.http.ResponseEntity;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
+import java.io.IOException;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -59,6 +61,11 @@ public class IndexController {
     static final String REGISTER_PASSWORD_MISMATCH_MESSAGE = "两次输入的密码不一致";
     static final String REGISTER_SUCCESS_MESSAGE = "注册成功";
 
+    private static final String LOGIN_INVALID_INPUT_MESSAGE = "请输入用户名和密码";
+
+    @Autowired
+    private AuthSessionService authSessionService;
+
     @Autowired
     private SysUserService sysUserService;
 
@@ -72,19 +79,10 @@ public class IndexController {
     private RedisTemplate<String, String> redisTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TokenSessionService tokenSessionService;
 
     @Autowired
-    private TokenRevocation tokenRevocation;
-
-    @Autowired
-    private SessionVerifier sessionVerifier;
-
-    @Autowired
-    private OnlineSessionRegistry onlineSessionRegistry;
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
+    private PasswordCodec passwordCodec;
 
     @Autowired
     private ConfigReader configReader;
@@ -102,6 +100,47 @@ public class IndexController {
     private ClientAddressResolver clientAddressResolver;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    /**
+     * 登录认证（#352 切至 Sa-Token 双令牌）：沿用入参校验（不入限流）、来源解析、失败限流、
+     * 历史 MD5 透明升级至 BCrypt、停用态判定（401 + 209）与登录审计（ADR 0023/0054/0064）。
+     */
+    @PostMapping("login")
+    public ResponseEntity<Result> login(HttpServletRequest request) {
+        LoginVo loginVo;
+        try {
+            loginVo = objectMapper.readValue(request.getInputStream(), LoginVo.class);
+            if (loginVo == null) {
+                loginVo = new LoginVo();
+            }
+        } catch (IOException | JacksonException e) {
+            return AuthenticationRejections.entity(
+                    AuthFailureSemantics.INVALID_TOKEN, LOGIN_INVALID_INPUT_MESSAGE);
+        }
+
+        String loginFieldError = loginFieldMessage(loginVo);
+        if (loginFieldError != null) {
+            return AuthenticationRejections.entity(AuthFailureSemantics.INVALID_TOKEN, loginFieldError);
+        }
+
+        AuthSessionService.AuthOutcome outcome = authSessionService.login(
+                loginVo.getUsername(),
+                loginVo.getPassword(),
+                clientAddressResolver.resolve(request),
+                request.getHeader("User-Agent"));
+        return toAuthResponse(outcome);
+    }
+
+    private String loginFieldMessage(LoginVo loginVo) {
+        Set<ConstraintViolation<LoginVo>> violations = validator.validate(loginVo);
+        if (violations.isEmpty()) {
+            return null;
+        }
+        return ValidationMessages.join(violations.stream()
+                .sorted(Comparator.comparing(violation -> violation.getPropertyPath().toString()))
+                .map(ConstraintViolation::getMessage)
+                .toList());
+    }
 
     /**
      * 注册开关的匿名探测（#253）：登录页据此决定是否显示注册入口，注册页据此决定整页状态。
@@ -150,7 +189,7 @@ public class IndexController {
 
         SysUser user = new SysUser();
         user.setUsername(username);
-        user.setPassword(passwordEncoder.encode(form.getPassword()));
+        user.setPassword(passwordCodec.encode(form.getPassword()));
         user.setName(form.getName().trim());
         user.setPhone(StringUtils.hasText(form.getPhone()) ? form.getPhone().trim() : null);
         user.setStatus(1);
@@ -231,10 +270,37 @@ public class IndexController {
     @PostMapping("verifyPassword")
     public Result verifyPassword(@Valid @RequestBody VerifyPasswordVo verifyPasswordVo) {
         SysUser sysUser = sysUserService.getById(LoginUserInfoHelper.getUserId());
-        if (sysUser == null || !passwordEncoder.matches(verifyPasswordVo.getPassword(), sysUser.getPassword())) {
+        if (sysUser == null || !passwordCodec.matches(verifyPasswordVo.getPassword(), sysUser.getPassword())) {
             throw new BusinessException(201, "密码错误");
         }
         return Result.ok();
+    }
+
+    /**
+     * 敏感操作二级认证（#354）：校验当前用户密码并在当前会话开启 Sa-Token 二级认证窗口；
+     * 错密走业务 201 且不计入登录限流与登录审计。
+     */
+    @PostMapping("openSafe")
+    public Result openSafe(@Valid @RequestBody OpenSafeVo openSafeVo) {
+        SysUser sysUser = sysUserService.getById(LoginUserInfoHelper.getUserId());
+        if (sysUser == null || !passwordCodec.matches(openSafeVo.getPassword(), sysUser.getPassword())) {
+            throw new BusinessException(201, "密码错误");
+        }
+        String resolvedService = tokenSessionService.openSafe(
+                openSafeVo.getService(),
+                TokenSessionService.DEFAULT_SAFE_TIMEOUT_SECONDS);
+        return Result.ok(Map.of("safe", true, "service", resolvedService));
+    }
+
+    /**
+     * 查询当前会话是否已通过指定业务的二级认证（#354）。
+     */
+    @GetMapping("isSafe")
+    public Result isSafe(@RequestParam(required = false) String service) {
+        String resolvedService = TokenSessionService.normalizeSafeService(service);
+        return Result.ok(Map.of(
+                "safe", tokenSessionService.isSafe(resolvedService),
+                "service", resolvedService));
     }
 
     /**
@@ -246,22 +312,10 @@ public class IndexController {
     public Result logout(
             HttpServletRequest request,
             @RequestBody(required = false) RefreshTokenVo refreshTokenVo) {
-        Set<String> sessionIds = new LinkedHashSet<>();
-        collectSessionId(sessionIds, jwtHelper.readAccessToken(request.getHeader("token")));
-        collectSessionId(sessionIds, jwtHelper.readRefreshToken(
-                refreshTokenVo == null ? null : refreshTokenVo.getRefreshToken()));
-        // 退出与强退都走「吊销 + 注销」（ADR 0060）；同一 sessionId 的两张令牌只处理一次。
-        sessionIds.forEach(sessionId -> {
-            tokenRevocation.revoke(sessionId);
-            onlineSessionRegistry.remove(sessionId);
-        });
+        tokenSessionService.logout(
+                request.getHeader("token"),
+                refreshTokenVo == null ? null : refreshTokenVo.getRefreshToken());
         return Result.ok();
-    }
-
-    private static void collectSessionId(Set<String> sessionIds, JwtHelper.TokenClaims claims) {
-        if (claims != null && StringUtils.hasText(claims.sessionId())) {
-            sessionIds.add(claims.sessionId());
-        }
     }
 
     /**
@@ -273,21 +327,22 @@ public class IndexController {
     @PostMapping("refresh")
     public ResponseEntity<Result> refresh(@RequestBody(required = false) RefreshTokenVo refreshTokenVo) {
         String refreshToken = refreshTokenVo == null ? null : refreshTokenVo.getRefreshToken();
-        SessionVerifier.Outcome outcome = sessionVerifier.verify(SessionVerifier.TokenKind.REFRESH, refreshToken);
-        if (outcome instanceof SessionVerifier.Outcome.Rejected rejected) {
-            return AuthenticationRejections.entity(rejected.failure());
-        }
-        SessionVerifier.Outcome.Recognized recognized = (SessionVerifier.Outcome.Recognized) outcome;
-        JwtHelper.TokenClaims claims = recognized.claims();
-        SysUser user = recognized.user();
+        return toAuthResponse(authSessionService.refresh(refreshToken));
+    }
 
-        String accessToken = jwtHelper.createAccessToken(
-                claims.userId(), claims.username(), claims.sessionId(), user.tokenVersionOrDefault());
-        Map<String, Object> tokenMap = new HashMap<>();
-        tokenMap.put("token", accessToken);
-        // Keep the refresh token's original 7-day expiry instead of extending it on each refresh.
-        tokenMap.put("refreshToken", refreshToken);
-        return ResponseEntity.ok(Result.ok(tokenMap));
+    private static ResponseEntity<Result> toAuthResponse(AuthSessionService.AuthOutcome outcome) {
+        return switch (outcome) {
+            case AuthSessionService.AuthOutcome.Success success -> {
+                Map<String, Object> tokenMap = new HashMap<>();
+                tokenMap.put("token", success.tokenPair().token());
+                // Keep the refresh token's original 7-day expiry instead of extending it on each refresh.
+                tokenMap.put("refreshToken", success.tokenPair().refreshToken());
+                yield ResponseEntity.ok(Result.ok(tokenMap));
+            }
+            case AuthSessionService.AuthOutcome.Failure failure -> failure.messageOverride() == null
+                    ? AuthenticationRejections.entity(failure.failure())
+                    : AuthenticationRejections.entity(failure.failure(), failure.messageOverride());
+        };
     }
 
     private void refreshCachedAuthorities(String username, List<String> permsList) {

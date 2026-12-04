@@ -23,3 +23,22 @@ export function logout(refreshToken: string): Promise<ApiResponse<void>> {
     data: { refreshToken },
   })
 }
+
+export function openSafe(
+  password: string,
+  service?: string,
+): Promise<ApiResponse<{ safe: boolean; service: string }>> {
+  return request({
+    url: '/admin/system/index/openSafe',
+    method: 'post',
+    data: service ? { password, service } : { password },
+  })
+}
+
+export function isSafe(service?: string): Promise<ApiResponse<{ safe: boolean; service: string }>> {
+  return request({
+    url: '/admin/system/index/isSafe',
+    method: 'get',
+    ...(service ? { params: { service } } : {}),
+  })
+}

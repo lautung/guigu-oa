@@ -9,6 +9,7 @@ import com.lautung.lingshu.oa.framework.operlog.BusinessType;
 import com.lautung.lingshu.oa.framework.operlog.OperLog;
 import com.lautung.lingshu.oa.framework.page.PageWindow;
 import com.lautung.lingshu.oa.model.system.DataScope;
+import com.lautung.lingshu.oa.security.authz.BackofficeCheck;
 import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
 import com.lautung.lingshu.oa.security.datascope.DataScopeProvider;
 import com.lautung.lingshu.oa.vo.attendance.AttendancePunchQueryVo;
@@ -18,7 +19,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -52,7 +52,7 @@ public class AttendanceRepairController {
     @Autowired
     private DataScopeProvider dataScopeProvider;
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/repair')")
+    @BackofficeCheck("/business/attendance/repair")
     @Operation(summary = "补卡页打卡流水分页（按数据范围）")
     @GetMapping("{page}/{limit}")
     public Result pageQuery(@PathVariable Long page,
@@ -63,14 +63,14 @@ public class AttendanceRepairController {
         return Result.ok(attendancePunchService.page(pageParam, queryVo, scope));
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/repair')")
+    @BackofficeCheck("/business/attendance/repair")
     @Operation(summary = "补卡成员候选（按数据范围）")
     @GetMapping("users")
     public Result users(@RequestParam(required = false) String name) {
         return Result.ok(attendanceRepairService.users(name, scope()));
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/repair')")
+    @BackofficeCheck("/business/attendance/repair")
     @Operation(summary = "指定成员+日期的当前槽位状态（按数据范围）")
     @GetMapping("day")
     public Result day(@RequestParam Long userId,
@@ -78,7 +78,7 @@ public class AttendanceRepairController {
         return Result.ok(attendanceRepairService.day(userId, date, scope()));
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/repair','attendance:record:repair')")
+    @BackofficeCheck(value = "/business/attendance/repair", permission = "attendance:record:repair")
     @Operation(summary = "补卡（追加补卡流水，可只补一槽）")
     @OperLog(title = "考勤·补卡", businessType = BusinessType.UPDATE)
     @PostMapping("save")

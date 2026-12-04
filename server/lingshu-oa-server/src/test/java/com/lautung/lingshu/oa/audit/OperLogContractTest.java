@@ -1,7 +1,7 @@
 package com.lautung.lingshu.oa.audit;
 
 import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,7 +50,7 @@ class OperLogContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @BeforeEach
     void resetFixtures() {
@@ -114,7 +114,7 @@ class OperLogContractTest {
     void gateAndValidationRejectionsNeverProduceARow() throws Exception {
         // 已认证但未被授予：校验先于 gate（ADR 0034），所以用良构体才轮到 205。
         mockMvc.perform(post("/admin/system/sysUser/save")
-                        .header("token", jwtHelper.createTokenPair(2L, "user", 0L).token())
+                        .header("token", authTokens.token(2L, "user"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"oper_log_gate\",\"name\":\"越权\",\"password\":\"" + PLAIN_PASSWORD + "\"}"))
                 .andExpect(status().isOk())
@@ -174,7 +174,7 @@ class OperLogContractTest {
     }
 
     private String adminToken() {
-        return jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        return authTokens.token(1L, "admin");
     }
 
     private int rowCount() {

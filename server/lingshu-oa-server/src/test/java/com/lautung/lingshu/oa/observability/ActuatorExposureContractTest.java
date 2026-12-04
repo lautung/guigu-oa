@@ -1,7 +1,7 @@
 package com.lautung.lingshu.oa.observability;
 
 import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import com.lautung.lingshu.oa.support.ContractFixtures;
 import com.lautung.lingshu.oa.support.InMemoryRedisTemplate;
 import org.junit.jupiter.api.AfterEach;
@@ -45,7 +45,7 @@ class ActuatorExposureContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @Autowired
     private RedisTemplate<String, String> redisTemplate;
@@ -60,7 +60,7 @@ class ActuatorExposureContractTest {
     @Test
     void actuatorLinksPageIsHealthOnly() throws Exception {
         String body = mockMvc.perform(get("/actuator")
-                        .header("token", jwtHelper.createTokenPair(1L, "admin", 0L).token()))
+                        .header("token", authTokens.token(1L, "admin")))
                 .andExpect(status().isOk())
                 .andReturn()
                 .getResponse()
@@ -74,7 +74,7 @@ class ActuatorExposureContractTest {
 
     @Test
     void otherActuatorEndpointsAreNotExposed() throws Exception {
-        String token = jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        String token = authTokens.token(1L, "admin");
         for (String endpoint : new String[]{"metrics", "env", "threaddump", "loggers", "configprops", "mappings"}) {
             mockMvc.perform(get("/actuator/" + endpoint).header("token", token))
                     .andExpect(status().isNotFound());

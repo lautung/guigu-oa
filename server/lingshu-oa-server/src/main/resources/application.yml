@@ -35,6 +35,23 @@ lingshu:
         enabled: false
         threshold-ms: 500
 
+# Sa-Token 有状态双令牌配置（#352）：仅从请求头 token 读取 Access Token（不读 Cookie/Body），
+# 2 小时有效期，允许多端并发登录且每端签发独立凭证（is-share: false）以支持单端退出/强退。
+sa-token:
+  token-name: token
+  is-read-cookie: false
+  is-read-body: false
+  is-read-header: true
+  is-write-header: false
+  timeout: 7200
+  active-timeout: -1
+  is-concurrent: true
+  is-share: false
+  max-login-count: -1
+  token-style: uuid
+  is-log: false
+  is-print: false
+
 # 接口文档是本地开发工具，不是匿名可访问的产品面（#140）：默认关闭，只有
 # application-dev.yml 显式打开，新 profile 不会意外暴露端点、参数与数据模型。
 springdoc:
