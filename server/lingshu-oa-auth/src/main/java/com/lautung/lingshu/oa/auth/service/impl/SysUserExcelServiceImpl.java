@@ -14,6 +14,7 @@ import com.lautung.lingshu.oa.model.system.SysDept;
 import com.lautung.lingshu.oa.model.system.SysPost;
 import com.lautung.lingshu.oa.model.system.SysUser;
 import com.lautung.lingshu.oa.model.system.SysUserPost;
+import com.lautung.lingshu.oa.security.password.PasswordCodec;
 import com.lautung.lingshu.oa.vo.system.SysUserQueryVo;
 import com.lautung.lingshu.oa.vo.system.UserImportResultVo;
 import org.apache.poi.ss.usermodel.Cell;
@@ -21,7 +22,6 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
@@ -57,7 +57,7 @@ public class SysUserExcelServiceImpl implements SysUserExcelService {
 
     private final ObjectMapper objectMapper;
 
-    private final PasswordEncoder passwordEncoder;
+    private final PasswordCodec passwordCodec;
 
     public SysUserExcelServiceImpl(
             SysUserService sysUserService,
@@ -65,13 +65,13 @@ public class SysUserExcelServiceImpl implements SysUserExcelService {
             SysDeptService sysDeptService,
             SysPostService sysPostService,
             ObjectMapper objectMapper,
-            PasswordEncoder passwordEncoder) {
+            PasswordCodec passwordCodec) {
         this.sysUserService = sysUserService;
         this.sysUserPostService = sysUserPostService;
         this.sysDeptService = sysDeptService;
         this.sysPostService = sysPostService;
         this.objectMapper = objectMapper;
-        this.passwordEncoder = passwordEncoder;
+        this.passwordCodec = passwordCodec;
     }
 
     @Override
@@ -176,7 +176,7 @@ public class SysUserExcelServiceImpl implements SysUserExcelService {
                     "初始密码长度必须在 " + MIN_INITIAL_PASSWORD_LENGTH
                             + " 到 " + MAX_INITIAL_PASSWORD_LENGTH + " 位之间");
         }
-        return passwordEncoder.encode(initialPassword);
+        return passwordCodec.encode(initialPassword);
     }
 
     private byte[] requireXlsx(MultipartFile file) {

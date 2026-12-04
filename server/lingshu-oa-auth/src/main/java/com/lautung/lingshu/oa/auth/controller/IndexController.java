@@ -18,6 +18,7 @@ import com.lautung.lingshu.oa.security.login.LoginAudit;
 import com.lautung.lingshu.oa.security.login.LoginEvent;
 import com.lautung.lingshu.oa.security.login.LoginEventKind;
 import com.lautung.lingshu.oa.security.login.LoginEventType;
+import com.lautung.lingshu.oa.security.password.PasswordCodec;
 import com.lautung.lingshu.oa.security.response.AuthenticationRejections;
 import com.lautung.lingshu.oa.security.revocation.TokenRevocation;
 import com.lautung.lingshu.oa.security.session.OnlineSessionRegistry;
@@ -34,7 +35,6 @@ import jakarta.validation.Validator;
 import org.springframework.http.ResponseEntity;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import tools.jackson.databind.ObjectMapper;
@@ -84,7 +84,7 @@ public class IndexController {
     private OnlineSessionRegistry onlineSessionRegistry;
 
     @Autowired
-    private PasswordEncoder passwordEncoder;
+    private PasswordCodec passwordCodec;
 
     @Autowired
     private ConfigReader configReader;
@@ -150,7 +150,7 @@ public class IndexController {
 
         SysUser user = new SysUser();
         user.setUsername(username);
-        user.setPassword(passwordEncoder.encode(form.getPassword()));
+        user.setPassword(passwordCodec.encode(form.getPassword()));
         user.setName(form.getName().trim());
         user.setPhone(StringUtils.hasText(form.getPhone()) ? form.getPhone().trim() : null);
         user.setStatus(1);
@@ -231,7 +231,7 @@ public class IndexController {
     @PostMapping("verifyPassword")
     public Result verifyPassword(@Valid @RequestBody VerifyPasswordVo verifyPasswordVo) {
         SysUser sysUser = sysUserService.getById(LoginUserInfoHelper.getUserId());
-        if (sysUser == null || !passwordEncoder.matches(verifyPasswordVo.getPassword(), sysUser.getPassword())) {
+        if (sysUser == null || !passwordCodec.matches(verifyPasswordVo.getPassword(), sysUser.getPassword())) {
             throw new BusinessException(201, "密码错误");
         }
         return Result.ok();

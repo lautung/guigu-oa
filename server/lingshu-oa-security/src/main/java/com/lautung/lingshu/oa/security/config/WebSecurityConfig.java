@@ -3,7 +3,6 @@ package com.lautung.lingshu.oa.security.config;
 import com.lautung.lingshu.oa.common.jwt.JwtHelper;
 import com.lautung.lingshu.oa.security.address.ClientAddressResolver;
 import com.lautung.lingshu.oa.security.address.TrustedProxyClientAddressResolver;
-import com.lautung.lingshu.oa.security.custom.BcryptPasswordEncoderWithLegacyMd5;
 import com.lautung.lingshu.oa.security.custom.RestAccessDeniedHandler;
 import com.lautung.lingshu.oa.security.custom.RestAuthenticationEntryPoint;
 import com.lautung.lingshu.oa.security.custom.UserDetailsService;
@@ -14,6 +13,8 @@ import com.lautung.lingshu.oa.security.login.LoginAttemptPolicy;
 import com.lautung.lingshu.oa.security.login.LoginAudit;
 import com.lautung.lingshu.oa.security.login.RedisLoginAttemptLimiter;
 import com.lautung.lingshu.oa.security.login.Slf4jLoginAudit;
+import com.lautung.lingshu.oa.security.password.HutoolBcryptPasswordCodec;
+import com.lautung.lingshu.oa.security.password.PasswordCodec;
 import com.lautung.lingshu.oa.security.revocation.RedisTokenRevocation;
 import com.lautung.lingshu.oa.security.revocation.TokenRevocation;
 import com.lautung.lingshu.oa.security.session.OnlineSessionRegistry;
@@ -62,8 +63,33 @@ public class WebSecurityConfig {
     }
 
     @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BcryptPasswordEncoderWithLegacyMd5();
+    public PasswordCodec passwordCodec() {
+        return new HutoolBcryptPasswordCodec();
+    }
+
+    /**
+     * 过渡期适配器（#347 -> #352）：把 Spring Security 的 {@link PasswordEncoder}
+     * 委托给框架无关的 {@link PasswordCodec}，供 {@code DaoAuthenticationProvider}
+     * 继续完成登录校验与历史 MD5 透明升级。
+     */
+    @Bean
+    public PasswordEncoder passwordEncoder(PasswordCodec passwordCodec) {
+        return new PasswordEncoder() {
+            @Override
+            public String encode(CharSequence rawPassword) {
+                return passwordCodec.encode(rawPassword);
+            }
+
+            @Override
+            public boolean matches(CharSequence rawPassword, String encodedPassword) {
+                return passwordCodec.matches(rawPassword, encodedPassword);
+            }
+
+            @Override
+            public boolean upgradeEncoding(String encodedPassword) {
+                return passwordCodec.upgradeEncoding(encodedPassword);
+            }
+        };
     }
 
     @Bean

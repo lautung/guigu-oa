@@ -6,6 +6,7 @@ import com.lautung.lingshu.oa.common.result.Result;
 import com.lautung.lingshu.oa.model.system.DataScope;
 import com.lautung.lingshu.oa.model.system.SysUser;
 import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
+import com.lautung.lingshu.oa.security.password.PasswordCodec;
 import com.lautung.lingshu.oa.vo.system.SysUserQueryVo;
 import com.lautung.lingshu.oa.vo.system.SysUserResetPasswordRequest;
 import com.lautung.lingshu.oa.vo.system.SysUserSaveRequest;
@@ -21,7 +22,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
@@ -42,7 +42,7 @@ import static org.mockito.Mockito.when;
 class SysUserControllerTest {
 
     private final SysUserService service = mock(SysUserService.class);
-    private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
+    private final PasswordCodec passwordCodec = mock(PasswordCodec.class);
     private final DataScopeResolver dataScopeResolver = mock(DataScopeResolver.class);
     private final com.lautung.lingshu.oa.auth.service.SysDeptService sysDeptService =
             mock(com.lautung.lingshu.oa.auth.service.SysDeptService.class);
@@ -59,7 +59,7 @@ class SysUserControllerTest {
     @BeforeEach
     void injectDependencies() {
         ReflectionTestUtils.setField(controller, "service", service);
-        ReflectionTestUtils.setField(controller, "passwordEncoder", passwordEncoder);
+        ReflectionTestUtils.setField(controller, "passwordCodec", passwordCodec);
         ReflectionTestUtils.setField(controller, "dataScopeResolver", dataScopeResolver);
         ReflectionTestUtils.setField(controller, "sysDeptService", sysDeptService);
         ReflectionTestUtils.setField(controller, "sysPostService", sysPostService);
@@ -164,7 +164,7 @@ class SysUserControllerTest {
 
     @Test
     void alwaysEncodesTheSubmittedPasswordOnSave() {
-        when(passwordEncoder.encode("111111")).thenReturn("hashed");
+        when(passwordCodec.encode("111111")).thenReturn("hashed");
 
         SysUserSaveRequest request = new SysUserSaveRequest();
         request.setUsername("new-user");
@@ -180,7 +180,7 @@ class SysUserControllerTest {
         // 创建不给主键：save 只创建（ADR 0034）。
         assertNull(saved.getValue().getId());
         // 空白密码在建账号处就被 201 挡下（RequestValidationContractTest），这里不再有跳过编码的分支。
-        verify(passwordEncoder, never()).encode("");
+        verify(passwordCodec, never()).encode("");
     }
 
     @Test
@@ -200,7 +200,7 @@ class SysUserControllerTest {
         // 公共字段由 CommonFieldsMetaObjectHandler 填（ADR 0031），控制器不再自己写 update_time。
         assertNull(written.getValue().getUpdateTime());
         assertNull(written.getValue().getTokenVersion());
-        verify(passwordEncoder, never()).encode(any());
+        verify(passwordCodec, never()).encode(any());
         verify(service, never()).changePassword(any(), any());
     }
 
@@ -213,7 +213,7 @@ class SysUserControllerTest {
 
         controller.updateById(update);
 
-        verify(passwordEncoder, never()).encode(any());
+        verify(passwordCodec, never()).encode(any());
         verify(service, never()).changePassword(any(), any());
         verify(service, never()).updateById(any());
         verify(service, never()).updateUser(any(), any(), any());
@@ -238,7 +238,7 @@ class SysUserControllerTest {
         save.setPassword("111111");
         save.setName("新用户");
         save.setPostIds(postIds);
-        when(passwordEncoder.encode("111111")).thenReturn("hashed");
+        when(passwordCodec.encode("111111")).thenReturn("hashed");
         controller.save(save);
         verify(service).saveUser(any(SysUser.class), eq(postIds));
     }
@@ -250,8 +250,8 @@ class SysUserControllerTest {
         existing.setPassword("stored");
         existing.setTokenVersion(2L);
         when(service.getById(3L)).thenReturn(existing);
-        when(passwordEncoder.matches("new-secret", "stored")).thenReturn(false);
-        when(passwordEncoder.encode("new-secret")).thenReturn("hashed-new");
+        when(passwordCodec.matches("new-secret", "stored")).thenReturn(false);
+        when(passwordCodec.encode("new-secret")).thenReturn("hashed-new");
         SysUserUpdateRequest update = new SysUserUpdateRequest();
         update.setId(3L);
         update.setPassword("new-secret");
@@ -271,7 +271,7 @@ class SysUserControllerTest {
         existing.setId(3L);
         existing.setPassword("stored-hash");
         when(service.getById(3L)).thenReturn(existing);
-        when(passwordEncoder.matches("same", "stored-hash")).thenReturn(true);
+        when(passwordCodec.matches("same", "stored-hash")).thenReturn(true);
         SysUserUpdateRequest update = new SysUserUpdateRequest();
         update.setId(3L);
         update.setPassword("same");
@@ -282,7 +282,7 @@ class SysUserControllerTest {
         verify(service).updateUser(written.capture(), isNull(), isNull());
         assertNull(written.getValue().getPassword());
         assertNull(written.getValue().getTokenVersion());
-        verify(passwordEncoder, never()).encode(any());
+        verify(passwordCodec, never()).encode(any());
         verify(service, never()).changePassword(any(), any());
     }
 
@@ -292,13 +292,13 @@ class SysUserControllerTest {
         existing.setId(3L);
         existing.setPassword("stored-hash");
         when(service.getById(3L)).thenReturn(existing);
-        when(passwordEncoder.encode("fresh-secret")).thenReturn("hashed-fresh");
+        when(passwordCodec.encode("fresh-secret")).thenReturn("hashed-fresh");
         SysUserResetPasswordRequest reset = new SysUserResetPasswordRequest();
         reset.setNewPassword("fresh-secret");
 
         assertEquals(200, controller.resetPassword(3L, reset).getCode());
 
-        verify(passwordEncoder, never()).matches(any(), any());
+        verify(passwordCodec, never()).matches(any(), any());
         verify(service).changePassword(3L, "hashed-fresh");
         verify(service, never()).updateById(any());
     }
@@ -311,7 +311,7 @@ class SysUserControllerTest {
 
         assertEquals(200, controller.resetPassword(3L, reset).getCode());
 
-        verify(passwordEncoder, never()).encode(any());
+        verify(passwordCodec, never()).encode(any());
         verify(service, never()).changePassword(any(), any());
     }
 }
