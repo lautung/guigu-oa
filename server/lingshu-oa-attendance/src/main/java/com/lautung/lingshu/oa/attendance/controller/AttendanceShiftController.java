@@ -9,6 +9,7 @@ import com.lautung.lingshu.oa.framework.operlog.BusinessType;
 import com.lautung.lingshu.oa.framework.operlog.OperLog;
 import com.lautung.lingshu.oa.framework.page.PageWindow;
 import com.lautung.lingshu.oa.model.attendance.AttendanceShift;
+import com.lautung.lingshu.oa.security.authz.BackofficeCheck;
 import com.lautung.lingshu.oa.vo.attendance.AttendanceShiftQueryVo;
 import com.lautung.lingshu.oa.vo.attendance.AttendanceShiftSaveRequest;
 import com.lautung.lingshu.oa.vo.attendance.AttendanceShiftUpdateRequest;
@@ -16,7 +17,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -43,7 +43,7 @@ public class AttendanceShiftController {
     @Autowired
     private AttendanceShiftService attendanceShiftService;
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/group')")
+    @BackofficeCheck("/business/attendance/group")
     @Operation(summary = "班次分页查询")
     @GetMapping("{page}/{limit}")
     public Result pageQuery(@PathVariable Long page,
@@ -59,7 +59,7 @@ public class AttendanceShiftController {
         return Result.ok(pageModel);
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/group')")
+    @BackofficeCheck("/business/attendance/group")
     @Operation(summary = "班次选项（考勤组表单下拉）")
     @GetMapping("options")
     public Result options() {
@@ -68,7 +68,7 @@ public class AttendanceShiftController {
         return Result.ok(options);
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/group','attendance:group:add')")
+    @BackofficeCheck(value = "/business/attendance/group", permission = "attendance:group:add")
     @Operation(summary = "新增班次")
     @OperLog(title = "考勤·新增班次", businessType = BusinessType.CREATE)
     @PostMapping("save")
@@ -77,7 +77,7 @@ public class AttendanceShiftController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/group','attendance:group:edit')")
+    @BackofficeCheck(value = "/business/attendance/group", permission = "attendance:group:edit")
     @Operation(summary = "修改班次")
     @OperLog(title = "考勤·修改班次", businessType = BusinessType.UPDATE)
     @PutMapping("update")
@@ -86,7 +86,7 @@ public class AttendanceShiftController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/business/attendance/group','attendance:group:remove')")
+    @BackofficeCheck(value = "/business/attendance/group", permission = "attendance:group:remove")
     @Operation(summary = "删除班次")
     @OperLog(title = "考勤·删除班次", businessType = BusinessType.DELETE)
     @DeleteMapping("remove/{id}")
