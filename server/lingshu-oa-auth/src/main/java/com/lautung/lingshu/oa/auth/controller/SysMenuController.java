@@ -6,13 +6,13 @@ import com.lautung.lingshu.oa.common.result.Result;
 import com.lautung.lingshu.oa.framework.operlog.BusinessType;
 import com.lautung.lingshu.oa.framework.operlog.OperLog;
 import com.lautung.lingshu.oa.model.system.SysMenu;
+import com.lautung.lingshu.oa.security.authz.BackofficeCheck;
 import com.lautung.lingshu.oa.vo.system.AssginMenuVo;
 import com.lautung.lingshu.oa.vo.system.SysMenuSaveRequest;
 import com.lautung.lingshu.oa.vo.system.SysMenuUpdateRequest;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -34,7 +34,7 @@ public class SysMenuController {
     private SysMenuService sysMenuService;
 
     //查询所有菜单和角色分配的菜单
-    @PreAuthorize("@backofficeGate.isAllowed('/system/sysRole')")
+    @BackofficeCheck("/system/sysRole")
     @Operation(summary = "查询所有菜单和角色分配的菜单")
     @GetMapping("toAssign/{roleId}")
     public Result toAssign(@PathVariable Long roleId) {
@@ -42,7 +42,7 @@ public class SysMenuController {
         return Result.ok(list);
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/sysRole','system:role:assignAuth')")
+    @BackofficeCheck(value = "/system/sysRole", permission = "system:role:assignAuth")
     @Operation(summary = "角色分配菜单")
     @OperLog(title = "角色管理·分配菜单", businessType = BusinessType.ASSIGN)
     @PostMapping("/doAssign")
@@ -52,7 +52,7 @@ public class SysMenuController {
     }
 
     //菜单列表接口
-    @PreAuthorize("@backofficeGate.isAllowed('/system/sysMenu')")
+    @BackofficeCheck("/system/sysMenu")
     @Operation(summary = "菜单列表")
     @GetMapping("findNodes")
     public Result findNodes() {
@@ -61,7 +61,7 @@ public class SysMenuController {
         return Result.ok(list);
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/sysMenu','system:menu:add')")
+    @BackofficeCheck(value = "/system/sysMenu", permission = "system:menu:add")
     @Operation(summary = "新增菜单")
     @OperLog(title = "菜单管理·新增菜单", businessType = BusinessType.CREATE)
     @PostMapping("save")
@@ -70,7 +70,7 @@ public class SysMenuController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/sysMenu','system:menu:edit')")
+    @BackofficeCheck(value = "/system/sysMenu", permission = "system:menu:edit")
     @Operation(summary = "修改菜单")
     @OperLog(title = "菜单管理·修改菜单", businessType = BusinessType.UPDATE)
     @PutMapping("update")
@@ -79,7 +79,7 @@ public class SysMenuController {
         return Result.ok();
     }
 
-    @PreAuthorize("@backofficeGate.isAllowed('/system/sysMenu','system:menu:remove')")
+    @BackofficeCheck(value = "/system/sysMenu", permission = "system:menu:remove")
     @Operation(summary = "删除菜单")
     @OperLog(title = "菜单管理·删除菜单", businessType = BusinessType.DELETE)
     @DeleteMapping("remove/{id}")
