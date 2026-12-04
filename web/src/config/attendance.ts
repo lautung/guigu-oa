@@ -466,6 +466,34 @@ export function presentToday(record: AttendanceTodayRecord = {}): AttendanceToda
   }
 }
 
+export interface AttendanceTodayCardView extends AttendanceTodayView {
+  clockInLabel: string
+  clockOutLabel: string
+}
+
+export function presentTodayCard(
+  value: AttendanceTodayView | null | undefined,
+): AttendanceTodayCardView | null {
+  if (!value) return null
+  return {
+    ...value,
+    clockInLabel: value.clockInTime ? `已打卡 ${value.clockInTime}` : '未打卡',
+    clockOutLabel: value.clockOutTime ? `已打卡 ${value.clockOutTime}` : '未打卡',
+  }
+}
+
+export function canPunchToday(value: AttendanceTodayView | null | undefined): boolean {
+  return Boolean(value?.hasGroup && value?.workday && value?.shift)
+}
+
+export function attendanceDayTypeTagType(
+  dayType: number | null | undefined,
+): 'success' | 'warning' | 'info' {
+  if (dayType === 1 || dayType === 4) return 'success'
+  if (dayType === 3) return 'warning'
+  return 'info'
+}
+
 export function presentPunchRecord(record: AttendancePunchRecord = {}): AttendancePunchListItem {
   return {
     id: record.id || '',

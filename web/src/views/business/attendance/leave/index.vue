@@ -84,7 +84,7 @@
 
     <!-- 发放流水区块 -->
     <DataCard title="发放流水" class="block" no-padding>
-      <div class="card-filter-bar">
+      <div class="ls-card-filter-bar card-filter-bar">
         <el-form :inline="true" class="ls-filter-form filter-form" @submit.prevent="searchLedger">
           <el-form-item label="假期类型">
             <el-select v-model="ledgerTypeId" placeholder="全部类型" clearable style="width: 160px">
@@ -482,11 +482,6 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-.card-filter-bar {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--ls-border-subtle);
-}
-
 .ledger-error-wrap:not(:empty) {
   padding: 12px 16px 0;
 }

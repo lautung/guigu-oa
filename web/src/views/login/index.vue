@@ -56,7 +56,6 @@
               v-model="loginForm.username"
               :placeholder="t('login.username')"
               size="large"
-              tabindex="1"
               @keyup.enter="handleLogin"
             />
           </el-form-item>
@@ -67,7 +66,6 @@
               type="password"
               :placeholder="t('login.password')"
               size="large"
-              tabindex="2"
               show-password
               @keyup.enter="handleLogin"
             />

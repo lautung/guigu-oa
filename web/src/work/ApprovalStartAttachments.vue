@@ -128,7 +128,7 @@ function formatSize(size: number) {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
 .heading {
   display: flex;
   align-items: flex-start;

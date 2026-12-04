@@ -80,16 +80,19 @@
 
       <ListLoadError :status="dailyStatus" :error="dailyError" @retry="loadDaily" />
 
-      <div v-if="dailyStatus === 'ready' && dailyView" class="day-list">
+      <div
+        v-if="dailyStatus === 'ready' && dailyView"
+        class="ls-day-list ls-day-list--cards day-list"
+      >
         <div
           v-for="day in dailyView.days"
           :key="day.date"
-          class="day-row"
+          class="ls-day-row day-row"
           :class="{ 'is-off': !day.workday, 'is-pending': day.pending }"
         >
-          <div class="day-date ls-tnum">
-            <span class="date-text">{{ day.date }}</span>
-            <span class="weekday-text">{{ day.weekdayLabel }}</span>
+          <div class="ls-day-date day-date ls-tnum">
+            <span class="ls-day-date__date date-text">{{ day.date }}</span>
+            <span class="ls-day-date__weekday weekday-text">{{ day.weekdayLabel }}</span>
           </div>
           <el-tag class="day-type" size="small" type="info">{{ day.dayTypeLabel }}</el-tag>
           <el-tag
@@ -99,7 +102,7 @@
           >
             {{ day.statusLabel }}
           </el-tag>
-          <div class="day-times ls-tnum">
+          <div class="ls-day-times day-times ls-tnum">
             <span>上班 {{ day.clockInText || '—' }}</span>
             <span>下班 {{ day.clockOutText || '—' }}</span>
           </div>
@@ -260,67 +263,9 @@ export default defineComponent({
   color: var(--ls-text-primary);
 }
 
-.day-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.day-row {
-  display: grid;
-  grid-template-columns: 120px 80px 104px minmax(0, 1fr);
-  align-items: center;
-  gap: 8px 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--ls-border);
-  border-radius: var(--ls-radius-sm);
-  background: var(--ls-surface);
-
-  &.is-off {
-    background: var(--ls-surface-subtle);
-  }
-
-  &.is-pending {
-    border-style: dashed;
-  }
-}
-
-.day-date {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.date-text {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ls-text-primary);
-}
-
-.weekday-text {
-  color: var(--ls-text-muted);
-  font-size: 12px;
-}
-
-.day-times {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  color: var(--ls-text-secondary);
-  font-size: 12px;
-}
-
 @media (max-width: 720px) {
   .month-picker {
     width: 100%;
-  }
-
-  .day-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .day-times {
-    grid-column: 1 / -1;
   }
 }
 </style>

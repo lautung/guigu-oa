@@ -103,6 +103,23 @@
         </div>
 
         <p v-if="!today.workday" class="rest-hint">今日无排班，无需打卡</p>
+
+        <nav class="quick-links" aria-label="考勤快捷导航">
+          <a
+            class="quick-link"
+            :href="PATHS.WORK_MY_ATTENDANCE_RECORD"
+            @click.prevent="goTo(PATHS.WORK_MY_ATTENDANCE_RECORD)"
+          >
+            查看本月考勤记录
+          </a>
+          <a
+            class="quick-link"
+            :href="PATHS.WORK_MY_APPLICATIONS"
+            @click.prevent="goTo(PATHS.WORK_MY_APPLICATIONS)"
+          >
+            发起请假 / 加班申请
+          </a>
+        </nav>
       </template>
     </template>
   </div>
@@ -110,15 +127,25 @@
 
 <script lang="ts">
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 
 import { punchAttendance } from '@/api/attendance'
 import DataCard from '@/components/DataCard.vue'
 import ListLoadError from '@/components/ListLoadError.vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { PUNCH_SLOT_IN, PUNCH_SLOT_OUT, presentToday, todayRequest } from '@/config/attendance'
+import {
+  PUNCH_SLOT_IN,
+  PUNCH_SLOT_OUT,
+  attendanceDayTypeTagType,
+  canPunchToday,
+  presentToday,
+  presentTodayCard,
+  todayRequest,
+} from '@/config/attendance'
 import { openRequestScope } from '@/request/request-scope'
 import { createSnapshotRead } from '@/request/snapshot-read'
+import { PATHS } from '@/router/paths'
 import { useUserStore } from '@/store/modules/user'
 import type { AttendanceTodayRecord } from '@/types/domain'
 
@@ -138,6 +165,7 @@ export default defineComponent({
   name: 'WorkMyAttendance',
   components: { DataCard, ListLoadError, PageHeader },
   setup() {
+    const router = useRouter()
     const userStore = useUserStore()
     const recognition = userStore.recognition
     if (!recognition) throw new Error('认出 module 尚未接入')
@@ -154,24 +182,15 @@ export default defineComponent({
       })
     }
 
-    const today = computed(() => {
-      const value = opening.value.value
-      if (!value) return null
-      return {
-        ...value,
-        clockInLabel: value.clockInTime ? `已打卡 ${value.clockInTime}` : '未打卡',
-        clockOutLabel: value.clockOutTime ? `已打卡 ${value.clockOutTime}` : '未打卡',
+    const today = computed(() => presentTodayCard(opening.value.value))
+    const canPunch = computed(() => canPunchToday(today.value))
+    const dayTypeTagType = computed(() => attendanceDayTypeTagType(today.value?.dayType))
+
+    function goTo(path: string): void {
+      if (router) {
+        void router.push(path)
       }
-    })
-    const canPunch = computed(() =>
-      Boolean(today.value?.hasGroup && today.value?.workday && today.value?.shift),
-    )
-    const dayTypeTagType = computed(() => {
-      const dayType = today.value?.dayType
-      if (dayType === 1 || dayType === 4) return 'success'
-      if (dayType === 3) return 'warning'
-      return 'info'
-    })
+    }
 
     async function punch(slot: number): Promise<void> {
       if (punching.value || !canPunch.value) return
@@ -208,6 +227,8 @@ export default defineComponent({
       error: opening.error,
       retry: () => void load(),
       punch,
+      goTo,
+      PATHS,
       PUNCH_SLOT_IN,
       PUNCH_SLOT_OUT,
     }
@@ -334,6 +355,24 @@ export default defineComponent({
   font-size: 13px;
   color: var(--ls-text-secondary);
   text-align: center;
+}
+
+.quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 24px;
+}
+
+.quick-link {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ls-primary);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
 @media (max-width: 720px) {

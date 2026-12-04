@@ -10,10 +10,10 @@
 
     <ListLoadError v-if="status === 'failed'" status="failed" :error="error" @retry="load" />
 
-    <div v-if="view" v-loading="status === 'loading' && !loaded" class="metric-grid">
+    <div v-if="view" v-loading="status === 'loading' && !loaded" class="ls-metric-grid metric-grid">
       <DataCard v-for="card in cards" :key="card.key" class="metric-card">
         <template #header>
-          <h3 class="metric-title">{{ card.title }}</h3>
+          <h3 class="ls-metric-title metric-title">{{ card.title }}</h3>
         </template>
         <template v-if="card.key === 'keyspace'">
           <div v-if="view.keyspaceAvailable" class="ls-table-scroll">
@@ -120,25 +120,5 @@ onBeforeUnmount(() => snapshotRead.release())
 <style lang="scss" scoped>
 .monitor-page {
   min-width: 0;
-}
-
-.metric-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: 16px;
-  min-height: 120px;
-}
-
-.metric-title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--ls-text-primary);
-}
-
-@media (max-width: 768px) {
-  .metric-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 </style>

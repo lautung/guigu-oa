@@ -67,7 +67,6 @@
                 v-model="register.state.username"
                 maxlength="20"
                 placeholder="用户名"
-                tabindex="1"
                 @keyup.enter="handleSubmit"
               />
             </el-form-item>
@@ -76,7 +75,6 @@
                 v-model="register.state.password"
                 type="password"
                 placeholder="至少 6 位密码"
-                tabindex="2"
                 show-password
                 @keyup.enter="handleSubmit"
               />
@@ -86,7 +84,6 @@
                 v-model="register.state.confirm"
                 type="password"
                 placeholder="再次输入密码"
-                tabindex="3"
                 show-password
                 @keyup.enter="handleSubmit"
               />
@@ -96,7 +93,6 @@
                 v-model="register.state.name"
                 maxlength="20"
                 placeholder="姓名"
-                tabindex="4"
                 @keyup.enter="handleSubmit"
               />
             </el-form-item>
@@ -105,7 +101,6 @@
                 v-model="register.state.phone"
                 maxlength="20"
                 placeholder="手机号"
-                tabindex="5"
                 @keyup.enter="handleSubmit"
               />
             </el-form-item>

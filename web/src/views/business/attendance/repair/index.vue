@@ -88,7 +88,7 @@
     </DataCard>
 
     <DataCard title="近期打卡流水" class="repair-list" no-padding>
-      <div class="card-filter-bar">
+      <div class="ls-card-filter-bar card-filter-bar">
         <el-form :inline="true" class="ls-filter-form filter-form" @submit.prevent="search">
           <el-form-item label="姓名">
             <el-input v-model="name" placeholder="姓名或用户名" clearable />
@@ -347,11 +347,6 @@ export default defineComponent({
 .day-current {
   font-size: 13px;
   color: var(--ls-text-muted);
-}
-
-.card-filter-bar {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--ls-border-subtle);
 }
 
 .repair-error-wrap:not(:empty) {

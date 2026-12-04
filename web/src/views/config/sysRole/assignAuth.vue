@@ -14,7 +14,6 @@
       </template>
       <template #actions>
         <div class="actions">
-          <el-button @click="$router.push(sysRolePath())">返回</el-button>
           <el-button type="primary" :loading="saving" @click="save">保存</el-button>
         </div>
       </template>

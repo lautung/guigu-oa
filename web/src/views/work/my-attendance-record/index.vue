@@ -45,16 +45,16 @@
         </div>
       </template>
 
-      <div class="day-list">
+      <div class="ls-day-list day-list">
         <div
           v-for="day in monthView.days"
           :key="day.date"
-          class="day-row"
+          class="ls-day-row day-row"
           :class="{ 'is-off': !day.workday, 'is-pending': day.pending }"
         >
-          <div class="day-date ls-tnum">
-            <span class="date-text">{{ day.date }}</span>
-            <span class="weekday-text">{{ day.weekdayLabel }}</span>
+          <div class="ls-day-date day-date ls-tnum">
+            <span class="ls-day-date__date date-text">{{ day.date }}</span>
+            <span class="ls-day-date__weekday weekday-text">{{ day.weekdayLabel }}</span>
           </div>
           <el-tag class="day-type" size="small" type="info">{{ day.dayTypeLabel }}</el-tag>
           <el-tag
@@ -64,7 +64,7 @@
           >
             {{ day.statusLabel }}
           </el-tag>
-          <div class="day-times ls-tnum">
+          <div class="ls-day-times day-times ls-tnum">
             <span>上班 {{ day.clockInText || '—' }}</span>
             <span>下班 {{ day.clockOutText || '—' }}</span>
           </div>
@@ -220,68 +220,5 @@ export default defineComponent({
 .month-count {
   font-size: 12px;
   color: var(--ls-text-muted);
-}
-
-.day-list {
-  display: flex;
-  flex-direction: column;
-}
-
-.day-row {
-  display: grid;
-  grid-template-columns: 140px 96px 128px minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--ls-border-subtle);
-
-  &:last-child {
-    border-bottom: 0;
-  }
-}
-
-.day-row.is-off {
-  background: var(--ls-surface-subtle);
-}
-
-.day-row.is-pending .day-status {
-  color: var(--ls-text-muted);
-}
-
-.day-date {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.date-text {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ls-text-primary);
-}
-
-.weekday-text {
-  font-size: 12px;
-  color: var(--ls-text-muted);
-}
-
-.day-times {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 20px;
-  color: var(--ls-text-secondary);
-  font-size: 13px;
-}
-
-@media (max-width: 720px) {
-  .day-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: 8px;
-    padding: 12px 14px;
-  }
-
-  .day-times {
-    grid-column: 1 / -1;
-  }
 }
 </style>

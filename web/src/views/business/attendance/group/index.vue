@@ -83,7 +83,7 @@
         </el-button>
       </template>
 
-      <div class="card-filter-bar">
+      <div class="ls-card-filter-bar card-filter-bar">
         <el-form :inline="true" class="ls-filter-form filter-form" @submit.prevent="searchGroups">
           <el-form-item label="考勤组名称">
             <el-input v-model="groupKeyword" placeholder="考勤组名称" clearable />
@@ -660,12 +660,6 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-.card-filter-bar {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--ls-border-subtle);
-  background: var(--ls-surface);
-}
-
 .time-sep {
   margin: 0 8px;
   color: var(--ls-text-muted);

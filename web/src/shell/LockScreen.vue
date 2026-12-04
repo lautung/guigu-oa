@@ -1,3 +1,39 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, ref } from 'vue'
+import { translate as t } from '@/i18n'
+import { useUserStore } from '@/store/modules/user'
+import BrandMark from './BrandMark.vue'
+import { useLockScreenStore } from './lock-screen'
+
+const userStore = useUserStore()
+const lockScreen = useLockScreenStore()
+const password = ref('')
+const submitting = ref(false)
+const passwordInput = ref<HTMLInputElement | null>(null)
+const userInitial = computed(() => (userStore.name || 'U').slice(0, 1).toUpperCase())
+
+onMounted(async () => {
+  await nextTick()
+  passwordInput.value?.focus()
+})
+
+async function submit(): Promise<void> {
+  if (submitting.value || lockScreen.loggingOut) return
+  if (!password.value) return
+  submitting.value = true
+  try {
+    const unlocked = await lockScreen.unlock(password.value)
+    if (!unlocked) {
+      password.value = ''
+      await nextTick()
+      passwordInput.value?.focus()
+    }
+  } finally {
+    submitting.value = false
+  }
+}
+</script>
+
 <template>
   <div class="lock-screen" role="dialog" aria-modal="true" :aria-label="t('shell.lockScreen.aria')">
     <div class="lock-glow" aria-hidden="true" />
@@ -41,42 +77,6 @@
     </form>
   </div>
 </template>
-
-<script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
-import { translate as t } from '@/i18n'
-import { useUserStore } from '@/store/modules/user'
-import BrandMark from './BrandMark.vue'
-import { useLockScreenStore } from './lock-screen'
-
-const userStore = useUserStore()
-const lockScreen = useLockScreenStore()
-const password = ref('')
-const submitting = ref(false)
-const passwordInput = ref<HTMLInputElement | null>(null)
-const userInitial = computed(() => (userStore.name || 'U').slice(0, 1).toUpperCase())
-
-onMounted(async () => {
-  await nextTick()
-  passwordInput.value?.focus()
-})
-
-async function submit(): Promise<void> {
-  if (submitting.value || lockScreen.loggingOut) return
-  if (!password.value) return
-  submitting.value = true
-  try {
-    const unlocked = await lockScreen.unlock(password.value)
-    if (!unlocked) {
-      password.value = ''
-      await nextTick()
-      passwordInput.value?.focus()
-    }
-  } finally {
-    submitting.value = false
-  }
-}
-</script>
 
 <style lang="scss" scoped>
 .lock-screen {

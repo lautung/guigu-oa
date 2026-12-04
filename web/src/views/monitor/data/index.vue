@@ -22,11 +22,11 @@
     <div v-if="view" class="monitor-data-body">
       <DataCard class="metric-card">
         <template #header>
-          <h3 class="metric-title">Hikari</h3>
+          <h3 class="ls-metric-title metric-title">Hikari</h3>
         </template>
         <template v-if="view.hikari.available">
-          <dl class="metric-lines">
-            <div v-for="line in view.hikari.lines" :key="line.label" class="ls-metric-line">
+          <dl class="ls-kpi-grid-4">
+            <div v-for="line in view.hikari.lines" :key="line.label" class="ls-kpi-tile">
               <dt>{{ line.label }}</dt>
               <dd class="ls-tnum">{{ line.value }}</dd>
             </div>
@@ -38,7 +38,7 @@
       <DataCard class="metric-card sql-statistics-card">
         <template #header>
           <div class="metric-card__header">
-            <h3 class="metric-title">SQL 统计</h3>
+            <h3 class="ls-metric-title metric-title">SQL 统计</h3>
             <span
               v-if="view.sqlStatistics.available && view.sqlStatistics.note"
               class="metric-note"
@@ -91,7 +91,7 @@
       <DataCard class="metric-card pool-history-card">
         <template #header>
           <div class="metric-card__header">
-            <h3 class="metric-title">连接池历史</h3>
+            <h3 class="ls-metric-title metric-title">连接池历史</h3>
             <span
               v-if="view.poolHistory.available && view.poolHistory.intervalLabel"
               class="metric-note ls-tnum"
@@ -150,7 +150,7 @@
 
       <DataCard class="metric-card slow-sql-card">
         <template #header>
-          <h3 class="metric-title">慢 SQL</h3>
+          <h3 class="ls-metric-title metric-title">慢 SQL</h3>
         </template>
         <template v-if="view.slowSqlEnabled">
           <div class="ls-table-scroll">
@@ -253,23 +253,9 @@ onBeforeUnmount(() => snapshotRead.release())
   gap: 10px;
 }
 
-.metric-title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--ls-text-primary);
-}
-
 .metric-note {
   font-size: 12px;
   color: var(--ls-text-muted);
-}
-
-.metric-lines {
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 10px 24px;
 }
 
 .pool-history-chart {
