@@ -1,7 +1,7 @@
 package com.lautung.lingshu.oa.monitor;
 
 import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import com.lautung.lingshu.oa.support.ContractFixtures;
 import com.lautung.lingshu.oa.support.InMemoryRedisTemplate;
 import org.junit.jupiter.api.AfterEach;
@@ -74,7 +74,7 @@ class CacheMonitorContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @Autowired
     private RedisTemplate<String, String> redisTemplate;
@@ -92,7 +92,7 @@ class CacheMonitorContractTest {
         redis().setInfoText(INFO_TEXT);
 
         mockMvc.perform(get("/admin/monitor/cache")
-                        .header("token", jwtHelper.createTokenPair(1L, "admin", 0L).token()))
+                        .header("token", authTokens.token(1L, "admin")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 // server 段
@@ -128,7 +128,7 @@ class CacheMonitorContractTest {
     @Test
     void infoDegradesToNullSectionsWhenRedisInfoIsUnavailable() throws Exception {
         mockMvc.perform(get("/admin/monitor/cache")
-                        .header("token", jwtHelper.createTokenPair(1L, "admin", 0L).token()))
+                        .header("token", authTokens.token(1L, "admin")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.server.redisVersion").doesNotExist())
@@ -139,7 +139,7 @@ class CacheMonitorContractTest {
 
     @Test
     void theKeysListRejectsMissingBlankAndUnknownPrefixes() throws Exception {
-        String token = jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        String token = authTokens.token(1L, "admin");
 
         // 空值与白名单外都按 201 拒绝。
         mockMvc.perform(get("/admin/monitor/cache/keys").header("token", token))
@@ -177,14 +177,14 @@ class CacheMonitorContractTest {
         redis().opsForValue().set("token:revoked:s-1", "1");
 
         mockMvc.perform(get("/admin/monitor/cache/keys").param("prefix", "perm:")
-                        .header("token", jwtHelper.createTokenPair(1L, "admin", 0L).token()))
+                        .header("token", authTokens.token(1L, "admin")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.keys.length()").value(1))
                 .andExpect(jsonPath("$.data.keys[0].key").value("perm:cache:admin"));
 
         mockMvc.perform(get("/admin/monitor/cache/keys").param("prefix", "token:revoked:")
-                        .header("token", jwtHelper.createTokenPair(1L, "admin", 0L).token()))
+                        .header("token", authTokens.token(1L, "admin")))
                 .andExpect(jsonPath("$.data.keys.length()").value(1))
                 .andExpect(jsonPath("$.data.keys[0].key").value("token:revoked:s-1"));
     }
@@ -195,7 +195,7 @@ class CacheMonitorContractTest {
             redis().opsForValue().set("perm:cache:u" + i, "{}");
         }
         redis().expire("perm:cache:u1", java.time.Duration.ofSeconds(120));
-        String token = jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        String token = authTokens.token(1L, "admin");
 
         MvcResult page1 = mockMvc.perform(get("/admin/monitor/cache/keys")
                         .param("prefix", "perm:").param("count", "2").header("token", token))
@@ -252,7 +252,7 @@ class CacheMonitorContractTest {
         redis().opsForValue().set("admin", "[{\"authority\":\"stale\"}]");
 
         MvcResult info = mockMvc.perform(get("/admin/system/index/info")
-                        .header("token", jwtHelper.createTokenPair(1L, "admin", 0L).token()))
+                        .header("token", authTokens.token(1L, "admin")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andReturn();
@@ -272,7 +272,7 @@ class CacheMonitorContractTest {
 
     @Test
     void singleKeyDeleteOnlyAllowsThePermPrefix() throws Exception {
-        String token = jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        String token = authTokens.token(1L, "admin");
         redis().opsForValue().set("perm:cache:alice", "{}");
         redis().opsForValue().set("token:revoked:s-1", "1");
         redis().opsForValue().set("login:attempt:admin", "1");
@@ -309,7 +309,7 @@ class CacheMonitorContractTest {
 
     @Test
     void clearingThePermissionCacheRemovesOnlyPermCacheKeys() throws Exception {
-        String token = jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        String token = authTokens.token(1L, "admin");
         redis().opsForValue().set("perm:cache:alice", "{}");
         redis().opsForValue().set("perm:cache:bob", "{}");
         redis().opsForValue().set("perm:other:note", "keep");
@@ -333,7 +333,7 @@ class CacheMonitorContractTest {
     @Test
     void theCleanActionsWriteOperLogRows() throws Exception {
         jdbcTemplate.update("DELETE FROM sys_oper_log");
-        String token = jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        String token = authTokens.token(1L, "admin");
         redis().opsForValue().set("perm:cache:alice", "{}");
 
         mockMvc.perform(delete("/admin/monitor/cache/keys").param("key", "perm:cache:alice")
@@ -348,7 +348,7 @@ class CacheMonitorContractTest {
 
     @Test
     void theCacheEndpointsRequireTheirPagesAndTheCleanButtonPoint() throws Exception {
-        String roleless = jwtHelper.createTokenPair(2L, "user", 0L).token();
+        String roleless = authTokens.token(2L, "user");
         mockMvc.perform(get("/admin/monitor/cache").header("token", roleless))
                 .andExpect(jsonPath("$.code").value(205));
         mockMvc.perform(get("/admin/monitor/cache/keys").param("prefix", "perm:")
@@ -362,7 +362,7 @@ class CacheMonitorContractTest {
 
         // 只授缓存监控页：只开 /admin/monitor/cache 的读。
         grantPage(READ_ONLY_ROLE_ID, "/monitor/cache");
-        String cachePageOnly = jwtHelper.createTokenPair(2L, "user", 0L).token();
+        String cachePageOnly = authTokens.token(2L, "user");
         mockMvc.perform(get("/admin/monitor/cache").header("token", cachePageOnly))
                 .andExpect(jsonPath("$.code").value(200));
         mockMvc.perform(get("/admin/monitor/cache/keys").param("prefix", "perm:")
@@ -373,7 +373,7 @@ class CacheMonitorContractTest {
 
         // 只授缓存列表页：列表读放行，两个清理动作仍 205。
         grantPage(READ_ONLY_ROLE_ID, "/monitor/cacheList");
-        String listPageOnly = jwtHelper.createTokenPair(2L, "user", 0L).token();
+        String listPageOnly = authTokens.token(2L, "user");
         mockMvc.perform(get("/admin/monitor/cache/keys").param("prefix", "perm:")
                         .header("token", listPageOnly))
                 .andExpect(jsonPath("$.code").value(200));
@@ -392,7 +392,7 @@ class CacheMonitorContractTest {
         jdbcTemplate.update("INSERT INTO sys_role_menu (role_id, menu_id, is_deleted) VALUES (?, ?, 0)",
                 READ_ONLY_ROLE_ID, buttonId);
         redis().opsForValue().set("perm:cache:alice", "{}");
-        String cleaner = jwtHelper.createTokenPair(2L, "user", 0L).token();
+        String cleaner = authTokens.token(2L, "user");
         mockMvc.perform(delete("/admin/monitor/cache/keys").param("key", "perm:cache:alice")
                         .header("token", cleaner))
                 .andExpect(jsonPath("$.code").value(200));

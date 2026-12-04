@@ -1,9 +1,9 @@
 package com.lautung.lingshu.oa.monitor;
 
 import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
 import com.lautung.lingshu.oa.support.ContractFixtures;
 import com.lautung.lingshu.oa.support.InMemoryRedisTemplate;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -59,7 +59,7 @@ class OnlineSessionContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @Autowired
     private RedisTemplate<String, String> redisTemplate;
@@ -344,7 +344,7 @@ class OnlineSessionContractTest {
         JsonNode data = OBJECT_MAPPER.readTree(body).path("data");
         String accessToken = data.path("token").asString("");
         String refreshToken = data.path("refreshToken").asString("");
-        String sessionId = jwtHelper.readAccessToken(accessToken).sessionId();
+        String sessionId = authTokens.sessionIdOf(accessToken);
         return new LoginTokens(accessToken, refreshToken, sessionId);
     }
 

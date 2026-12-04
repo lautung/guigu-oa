@@ -1,6 +1,6 @@
 package com.lautung.lingshu.oa.auth;
 
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -78,7 +78,7 @@ class SysUserExportContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @BeforeEach
     void seedFixtures() {
@@ -221,7 +221,7 @@ class SysUserExportContractTest {
     }
 
     private String tokenOf(long userId) {
-        return jwtHelper.createTokenPair(userId, usernameOf(userId), 0L).token();
+        return authTokens.token(userId, usernameOf(userId));
     }
 
     private String usernameOf(long userId) {

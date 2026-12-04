@@ -1,7 +1,7 @@
 package com.lautung.lingshu.oa.notice;
 
 import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import com.lautung.lingshu.oa.notice.service.NoticeService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -60,7 +60,7 @@ class NoticeReadContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @Autowired
     private NoticeService noticeService;
@@ -321,11 +321,11 @@ class NoticeReadContractTest {
     }
 
     private String adminToken() {
-        return jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        return authTokens.token(1L, "admin");
     }
 
     private String token(long userId, String username) {
-        return jwtHelper.createTokenPair(userId, username, 0L).token();
+        return authTokens.token(userId, username);
     }
 
     private int receiptCount(long noticeId, long userId) {

@@ -1,7 +1,7 @@
 package com.lautung.lingshu.oa.attendance;
 
 import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,7 +50,7 @@ class AttendanceConfigContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @BeforeEach
     @AfterEach
@@ -413,7 +413,7 @@ class AttendanceConfigContractTest {
 
         // 只授页面：读全通，写 205。
         insertPageOnlyPrincipal();
-        String pageToken = jwtHelper.createTokenPair(PAGE_ONLY_USER_ID, "t278-page", 0L).token();
+        String pageToken = authTokens.token(PAGE_ONLY_USER_ID, "t278-page");
         mockMvc.perform(get("/admin/attendance/shift/options").header("token", pageToken))
                 .andExpect(jsonPath("$.code").value(200));
         mockMvc.perform(get("/admin/attendance/group/userOptions").header("token", pageToken))
@@ -491,13 +491,13 @@ class AttendanceConfigContractTest {
     }
 
     private String adminToken() {
-        return jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        return authTokens.token(1L, "admin");
     }
 
     private String userToken() {
         long userId = jdbcTemplate.queryForObject(
                 "SELECT id FROM sys_user WHERE username = 'user'", Long.class);
-        return jwtHelper.createTokenPair(userId, "user", 0L).token();
+        return authTokens.token(userId, "user");
     }
 
     private int count(String sql) {

@@ -2,7 +2,7 @@ package com.lautung.lingshu.oa.auth;
 
 import com.lautung.lingshu.oa.model.system.DataScope;
 import com.lautung.lingshu.oa.auth.datascope.DataScopeResolver;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,7 +50,7 @@ class DataScopeContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @Autowired
     private DataScopeResolver dataScopeResolver;
@@ -262,7 +262,7 @@ class DataScopeContractTest {
     }
 
     private String tokenOf(long userId) {
-        return jwtHelper.createTokenPair(userId, usernameOf(userId), 0L).token();
+        return authTokens.token(userId, usernameOf(userId));
     }
 
     private String usernameOf(long userId) {

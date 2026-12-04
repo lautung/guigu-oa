@@ -2,7 +2,7 @@ package com.lautung.lingshu.oa.auth;
 
 import com.jayway.jsonpath.JsonPath;
 import com.lautung.lingshu.oa.auth.profile.ProfileAvatarStore;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import com.lautung.lingshu.oa.security.password.PasswordCodec;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -72,7 +72,7 @@ class ProfileContractTest {
     private PasswordCodec passwordCodec;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @Autowired
     private TestProfileAvatarStore avatarStore;
@@ -407,7 +407,7 @@ class ProfileContractTest {
     }
 
     private String token(long userId, String username) {
-        return jwtHelper.createTokenPair(userId, username, 0L).token();
+        return authTokens.token(userId, username);
     }
 
     private String loginToken(String username, String password) throws Exception {

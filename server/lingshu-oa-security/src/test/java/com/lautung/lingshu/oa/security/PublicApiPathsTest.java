@@ -50,4 +50,22 @@ class PublicApiPathsTest {
         assertFalse(PublicApiPaths.permitsAnonymous("/swagger-ui"));
         assertFalse(PublicApiPaths.permitsAnonymous("/v3/api-docs-other"));
     }
+
+    @Test
+    void enforcesHttpMethodsOnAnonymousEndpoints() {
+        assertTrue(PublicApiPaths.permitsAnonymous("POST", "/admin/system/index/login"));
+        assertTrue(PublicApiPaths.permitsAnonymous("POST", "/admin/system/index/logout"));
+        assertTrue(PublicApiPaths.permitsAnonymous("POST", "/admin/system/index/refresh"));
+        assertTrue(PublicApiPaths.permitsAnonymous("POST", "/admin/system/index/register"));
+        assertTrue(PublicApiPaths.permitsAnonymous("GET", "/admin/system/index/register/switch"));
+        assertTrue(PublicApiPaths.permitsAnonymous("GET", "/actuator/health"));
+
+        assertFalse(PublicApiPaths.permitsAnonymous("GET", "/admin/system/index/login"));
+        assertFalse(PublicApiPaths.permitsAnonymous("GET", "/admin/system/index/logout"));
+        assertFalse(PublicApiPaths.permitsAnonymous("GET", "/admin/system/index/refresh"));
+        assertFalse(PublicApiPaths.permitsAnonymous("GET", "/admin/system/index/register"));
+        assertFalse(PublicApiPaths.permitsAnonymous("POST", "/admin/system/index/register/switch"));
+        assertFalse(PublicApiPaths.permitsAnonymous("OPTIONS", "/admin/process/approve"));
+        assertFalse(PublicApiPaths.permitsAnonymous(null, "/admin/system/index/login"));
+    }
 }

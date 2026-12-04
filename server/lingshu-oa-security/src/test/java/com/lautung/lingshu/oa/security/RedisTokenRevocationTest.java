@@ -1,6 +1,5 @@
 package com.lautung.lingshu.oa.security;
 
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
 import com.lautung.lingshu.oa.security.revocation.RedisTokenRevocation;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -35,7 +34,7 @@ public class RedisTokenRevocationTest {
         ArgumentCaptor<Duration> retention = ArgumentCaptor.forClass(Duration.class);
         verify(values).set(key.capture(), eq("1"), retention.capture());
         assertTrue(key.getValue().endsWith("session-1"));
-        assertEquals(Duration.ofMillis(JwtHelper.REFRESH_TOKEN_LIFETIME_MILLIS), retention.getValue());
+        assertEquals(Duration.ofDays(7), retention.getValue());
     }
 
     @Test

@@ -37,7 +37,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 
 import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.not;
@@ -133,7 +133,7 @@ class FlywayMigrationContractTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @AfterEach
     void clearBackofficeGrantFixtures() {
@@ -332,7 +332,7 @@ class FlywayMigrationContractTest {
     @Test
     void adminInfoCarriesSeededPermissionsAndAbsoluteMenusOnTheNewContract() throws Exception {
         mockMvc.perform(get("/admin/system/index/info")
-                        .header("token", jwtHelper.createTokenPair(1L, "admin", 0L).token()))
+                        .header("token", authTokens.token(1L, "admin")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.roles", hasItem("super_admin")))
                 .andExpect(jsonPath("$.data.permissions", hasItems(BUTTON_PERMS.toArray(new String[0]))))
@@ -639,7 +639,7 @@ class FlywayMigrationContractTest {
                 "SELECT id FROM sys_menu WHERE path = '/system' AND parent_id = 0", Integer.class);
 
         mockMvc.perform(post("/admin/system/sysMenu/save")
-                        .header("token", jwtHelper.createTokenPair(1L, "admin", 0L).token())
+                        .header("token", authTokens.token(1L, "admin"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"测试按钮\",\"parentId\":" + userPageId
                                 + ",\"type\":2,\"path\":\"\",\"component\":\"\",\"perms\":\"system:user:test\"}"))
@@ -649,7 +649,7 @@ class FlywayMigrationContractTest {
         jdbcTemplate.update("DELETE FROM sys_menu WHERE perms = 'system:user:test'");
 
         mockMvc.perform(post("/admin/system/sysMenu/save")
-                        .header("token", jwtHelper.createTokenPair(1L, "admin", 0L).token())
+                        .header("token", authTokens.token(1L, "admin"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"按钮挂目录\",\"parentId\":" + systemRootId
                                 + ",\"type\":2,\"path\":\"\",\"component\":\"\",\"perms\":\"system:user:test\"}"))
@@ -659,7 +659,7 @@ class FlywayMigrationContractTest {
         assertEquals(0, count("SELECT COUNT(*) FROM sys_menu WHERE perms = 'system:user:test'"));
 
         mockMvc.perform(post("/admin/system/sysMenu/save")
-                        .header("token", jwtHelper.createTokenPair(1L, "admin", 0L).token())
+                        .header("token", authTokens.token(1L, "admin"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"按钮缺标识\",\"parentId\":" + userPageId
                                 + ",\"type\":2,\"path\":\"\",\"component\":\"\"}"))
@@ -735,17 +735,17 @@ class FlywayMigrationContractTest {
                 "INSERT INTO sys_role_menu (id, role_id, menu_id, is_deleted) VALUES (1009, 103, ?, 0)", menuRemoveId);
 
         mockMvc.perform(get("/admin/system/sysRole/1/10")
-                        .header("token", jwtHelper.createTokenPair(1L, "admin", 0L).token()))
+                        .header("token", authTokens.token(1L, "admin")))
                 .andExpect(status().isOk());
         mockMvc.perform(get("/admin/system/sysRole/1/10")
-                        .header("token", jwtHelper.createTokenPair(2L, "user", 0L).token()))
+                        .header("token", authTokens.token(2L, "user")))
                 .andExpect(status().isOk());
         mockMvc.perform(get("/admin/system/sysMenu/toAssign/1")
-                        .header("token", jwtHelper.createTokenPair(2L, "user", 0L).token()))
+                        .header("token", authTokens.token(2L, "user")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200));
         mockMvc.perform(post("/admin/system/sysMenu/doAssign")
-                        .header("token", jwtHelper.createTokenPair(2L, "user", 0L).token())
+                        .header("token", authTokens.token(2L, "user"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"roleId\":101,\"menuIdList\":[" + roleMenuId + "," + processTypeMenuId
                                 + ",1000," + roleAssignAuthId + "]}"))
@@ -757,7 +757,7 @@ class FlywayMigrationContractTest {
         assertEquals(1, count("SELECT COUNT(*) FROM sys_role_menu WHERE role_id = 101 AND menu_id = 1000 AND is_deleted = 0"));
         assertEquals(0, count("SELECT COUNT(*) FROM sys_role_menu WHERE role_id = 101 AND menu_id = 901 AND is_deleted = 0"));
         mockMvc.perform(post("/admin/system/sysMenu/doAssign")
-                        .header("token", jwtHelper.createTokenPair(2L, "user", 0L).token())
+                        .header("token", authTokens.token(2L, "user"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"roleId\":101,\"menuIdList\":[" + roleMenuId + "," + processTypeMenuId + ",1000,902]}"))
                 .andExpect(status().isOk())
@@ -767,7 +767,7 @@ class FlywayMigrationContractTest {
         assertEquals(1, count("SELECT COUNT(*) FROM sys_role_menu WHERE role_id = 101 AND menu_id = " + processTypeMenuId + " AND is_deleted = 0"));
         assertEquals(1, count("SELECT COUNT(*) FROM sys_role_menu WHERE role_id = 101 AND menu_id = 1000 AND is_deleted = 0"));
         mockMvc.perform(post("/admin/system/sysMenu/doAssign")
-                        .header("token", jwtHelper.createTokenPair(2L, "user", 0L).token())
+                        .header("token", authTokens.token(2L, "user"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"roleId\":101,\"menuIdList\":[" + roleMenuId + "," + processTypeMenuId + ",902]}"))
                 .andExpect(status().isOk())
@@ -776,36 +776,36 @@ class FlywayMigrationContractTest {
         assertEquals(1, count("SELECT COUNT(*) FROM sys_role_menu WHERE role_id = 101 AND menu_id = " + roleMenuId + " AND is_deleted = 0"));
         assertEquals(1, count("SELECT COUNT(*) FROM sys_role_menu WHERE role_id = 101 AND menu_id = " + processTypeMenuId + " AND is_deleted = 0"));
         mockMvc.perform(get("/admin/system/sysMenu/toAssign/1")
-                        .header("token", jwtHelper.createTokenPair(3L, "user-manager", 0L).token()))
+                        .header("token", authTokens.token(3L, "user-manager")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(205));
         mockMvc.perform(post("/admin/system/sysMenu/doAssign")
-                        .header("token", jwtHelper.createTokenPair(3L, "user-manager", 0L).token())
+                        .header("token", authTokens.token(3L, "user-manager"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"roleId\":101,\"menuIdList\":[]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(205));
         mockMvc.perform(get("/admin/system/sysMenu/toAssign/1")
-                        .header("token", jwtHelper.createTokenPair(5L, "no-config", 0L).token()))
+                        .header("token", authTokens.token(5L, "no-config")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(205));
         mockMvc.perform(post("/admin/system/sysMenu/doAssign")
-                        .header("token", jwtHelper.createTokenPair(5L, "no-config", 0L).token())
+                        .header("token", authTokens.token(5L, "no-config"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"roleId\":101,\"menuIdList\":[]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(205));
         assertEquals(1, count("SELECT COUNT(*) FROM sys_role_menu WHERE role_id = 101 AND menu_id = " + roleMenuId + " AND is_deleted = 0"));
         mockMvc.perform(get("/admin/system/sysMenu/findNodes")
-                        .header("token", jwtHelper.createTokenPair(2L, "user", 0L).token()))
+                        .header("token", authTokens.token(2L, "user")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(205));
         mockMvc.perform(get("/admin/system/sysMenu/findNodes")
-                        .header("token", jwtHelper.createTokenPair(6L, "menu-manager", 0L).token()))
+                        .header("token", authTokens.token(6L, "menu-manager")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200));
         mockMvc.perform(put("/admin/system/sysMenu/update")
-                        .header("token", jwtHelper.createTokenPair(6L, "menu-manager", 0L).token())
+                        .header("token", authTokens.token(6L, "menu-manager"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"id\":" + menuAdminMenuId + ",\"name\":\"角色管理\",\"parentId\":" + systemRootId
                                 + ",\"type\":1,\"path\":\"/system/sysRole\"}"))
@@ -814,7 +814,7 @@ class FlywayMigrationContractTest {
                 .andExpect(jsonPath("$.message").value("菜单路由不可重定义"));
         // 配置入口不能改成办事路径：保护路由的身份变更先于任何目录规则拒绝。
         mockMvc.perform(put("/admin/system/sysMenu/update")
-                        .header("token", jwtHelper.createTokenPair(6L, "menu-manager", 0L).token())
+                        .header("token", authTokens.token(6L, "menu-manager"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"id\":" + systemRootId + ",\"name\":\"系统管理\",\"parentId\":0,\"type\":0,\"path\":\"/work\"}"))
                 .andExpect(status().isOk())
@@ -823,7 +823,7 @@ class FlywayMigrationContractTest {
         assertEquals(1, count("SELECT COUNT(*) FROM sys_menu WHERE id = " + systemRootId + " AND path = '/system' AND is_deleted = 0"));
         // 保护路由本身不能改名：换到受保护页面路径也仍是「不可重定义」。
         mockMvc.perform(put("/admin/system/sysMenu/update")
-                        .header("token", jwtHelper.createTokenPair(6L, "menu-manager", 0L).token())
+                        .header("token", authTokens.token(6L, "menu-manager"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"id\":" + systemRootId + ",\"name\":\"系统管理\",\"parentId\":0,\"type\":0,\"path\":\"/system/sysUser\"}"))
                 .andExpect(status().isOk())
@@ -831,7 +831,7 @@ class FlywayMigrationContractTest {
                 .andExpect(jsonPath("$.message").value("菜单路由不可重定义"));
         assertEquals(1, count("SELECT COUNT(*) FROM sys_menu WHERE id = " + systemRootId + " AND path = '/system' AND is_deleted = 0"));
         mockMvc.perform(put("/admin/system/sysMenu/update")
-                        .header("token", jwtHelper.createTokenPair(6L, "menu-manager", 0L).token())
+                        .header("token", authTokens.token(6L, "menu-manager"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"id\":" + systemRootId
                                 + ",\"name\":\"系统管理\",\"parentId\":0,\"type\":0,\"path\":\"/system\",\"status\":0}"))
@@ -840,7 +840,7 @@ class FlywayMigrationContractTest {
                 .andExpect(jsonPath("$.message").value("菜单路由不可重定义"));
         assertEquals(1, count("SELECT COUNT(*) FROM sys_menu WHERE id = " + systemRootId + " AND status = 1 AND is_deleted = 0"));
         mockMvc.perform(put("/admin/system/sysMenu/update")
-                        .header("token", jwtHelper.createTokenPair(6L, "menu-manager", 0L).token())
+                        .header("token", authTokens.token(6L, "menu-manager"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"id\":" + menuAdminMenuId + ",\"name\":\"菜单管理\",\"parentId\":" + systemRootId
                                 + ",\"type\":1,\"path\":\"/system/sysMenu\",\"status\":0}"))
@@ -849,7 +849,7 @@ class FlywayMigrationContractTest {
                 .andExpect(jsonPath("$.message").value("菜单路由不可重定义"));
         assertEquals(1, count("SELECT COUNT(*) FROM sys_menu WHERE id = " + menuAdminMenuId + " AND status = 1 AND is_deleted = 0"));
         mockMvc.perform(post("/admin/system/sysMenu/save")
-                        .header("token", jwtHelper.createTokenPair(6L, "menu-manager", 0L).token())
+                        .header("token", authTokens.token(6L, "menu-manager"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"角色管理\",\"parentId\":" + systemRootId
                                 + ",\"type\":1,\"path\":\"/system/sysRole\",\"component\":\"system/sysRole/list\"}"))
@@ -857,14 +857,14 @@ class FlywayMigrationContractTest {
                 .andExpect(jsonPath("$.code").value(201))
                 .andExpect(jsonPath("$.message").value("菜单路由不可重定义"));
         mockMvc.perform(delete("/admin/system/sysMenu/remove/" + menuAdminMenuId)
-                        .header("token", jwtHelper.createTokenPair(6L, "menu-manager", 0L).token()))
+                        .header("token", authTokens.token(6L, "menu-manager")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(201))
                 .andExpect(jsonPath("$.message").value("配置菜单入口不能删除"));
         assertEquals(1, count("SELECT COUNT(*) FROM sys_menu WHERE id = " + menuAdminMenuId + " AND is_deleted = 0"));
         // 未授权的判据用良构请求体：畸形体会在校验期就 201 返回，那样这条用例就不再证明 gate 拦住了谁（ADR 0034）。
         mockMvc.perform(post("/admin/system/sysMenu/save")
-                        .header("token", jwtHelper.createTokenPair(5L, "no-config", 0L).token())
+                        .header("token", authTokens.token(5L, "no-config"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"审计\",\"parentId\":" + systemRootId
                                 + ",\"type\":1,\"path\":\"audit\",\"component\":\"system/audit/list\"}"))
@@ -872,7 +872,7 @@ class FlywayMigrationContractTest {
                 .andExpect(jsonPath("$.code").value(205));
         // 祖先不存在的目录不是后台菜单：type 合法且体良构，save 以「只能维护配置菜单」拒绝。
         mockMvc.perform(post("/admin/system/sysMenu/save")
-                        .header("token", jwtHelper.createTokenPair(6L, "menu-manager", 0L).token())
+                        .header("token", authTokens.token(6L, "menu-manager"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"孤儿页\",\"parentId\":999999,\"type\":1,\"path\":\"orphanChild\","
                                 + "\"component\":\"system/audit/list\"}"))
@@ -880,14 +880,14 @@ class FlywayMigrationContractTest {
                 .andExpect(jsonPath("$.code").value(201))
                 .andExpect(jsonPath("$.message").value("只能维护配置菜单"));
         mockMvc.perform(put("/admin/system/sysMenu/update")
-                        .header("token", jwtHelper.createTokenPair(5L, "no-config", 0L).token())
+                        .header("token", authTokens.token(5L, "no-config"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"id\":" + menuAdminMenuId + ",\"name\":\"菜单管理\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(205));
         // 顺序契约：校验先于配置 gate，所以空体对未授权用户也是字段文案的 201（ADR 0034）。
         mockMvc.perform(post("/admin/system/sysMenu/save")
-                        .header("token", jwtHelper.createTokenPair(5L, "no-config", 0L).token())
+                        .header("token", authTokens.token(5L, "no-config"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isOk())
@@ -898,7 +898,7 @@ class FlywayMigrationContractTest {
                 "INSERT INTO sys_menu (id, parent_id, name, type, path, component, status, is_deleted) VALUES (1001, ?, '报表目录', 0, 'reports', '', 1, 0)",
                 systemRootId);
         mockMvc.perform(put("/admin/system/sysMenu/update")
-                        .header("token", jwtHelper.createTokenPair(6L, "menu-manager", 0L).token())
+                        .header("token", authTokens.token(6L, "menu-manager"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"id\":1001,\"parentId\":" + systemRootId
                                 + ",\"type\":1,\"name\":\"报表页\",\"path\":\"reports\"}"))
@@ -907,48 +907,48 @@ class FlywayMigrationContractTest {
                 .andExpect(jsonPath("$.message").value("类型为菜单时组件路径不能为空"));
         assertEquals(1, count("SELECT COUNT(*) FROM sys_menu WHERE id = 1001 AND type = 0 AND is_deleted = 0"));
         mockMvc.perform(delete("/admin/system/sysMenu/remove/999")
-                        .header("token", jwtHelper.createTokenPair(5L, "no-config", 0L).token()))
+                        .header("token", authTokens.token(5L, "no-config")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(205));
         mockMvc.perform(get("/admin/system/sysRole/toAssign/4")
-                        .header("token", jwtHelper.createTokenPair(2L, "user", 0L).token()))
+                        .header("token", authTokens.token(2L, "user")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(205));
         mockMvc.perform(post("/admin/system/sysRole/doAssign")
-                        .header("token", jwtHelper.createTokenPair(2L, "user", 0L).token())
+                        .header("token", authTokens.token(2L, "user"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"userId\":4,\"roleIdList\":[101]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(205));
 
         mockMvc.perform(get("/admin/system/sysRole/1/10")
-                        .header("token", jwtHelper.createTokenPair(3L, "user-manager", 0L).token()))
+                        .header("token", authTokens.token(3L, "user-manager")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(205));
         mockMvc.perform(get("/admin/system/sysRole/toAssign/4")
-                        .header("token", jwtHelper.createTokenPair(3L, "user-manager", 0L).token()))
+                        .header("token", authTokens.token(3L, "user-manager")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200));
         mockMvc.perform(post("/admin/system/sysRole/doAssign")
-                        .header("token", jwtHelper.createTokenPair(3L, "user-manager", 0L).token())
+                        .header("token", authTokens.token(3L, "user-manager"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"userId\":4,\"roleIdList\":[101]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200));
         mockMvc.perform(get("/admin/system/sysRole/findAll")
-                        .header("token", jwtHelper.createTokenPair(3L, "user-manager", 0L).token()))
+                        .header("token", authTokens.token(3L, "user-manager")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(205));
         mockMvc.perform(get("/admin/system/sysRole/1/10")
-                        .header("token", jwtHelper.createTokenPair(5L, "no-config", 0L).token()))
+                        .header("token", authTokens.token(5L, "no-config")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(205));
         mockMvc.perform(get("/admin/system/sysRole/toAssign/4")
-                        .header("token", jwtHelper.createTokenPair(5L, "no-config", 0L).token()))
+                        .header("token", authTokens.token(5L, "no-config")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(205));
         mockMvc.perform(post("/admin/system/sysRole/doAssign")
-                        .header("token", jwtHelper.createTokenPair(5L, "no-config", 0L).token())
+                        .header("token", authTokens.token(5L, "no-config"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"userId\":4,\"roleIdList\":[101]}"))
                 .andExpect(status().isOk())
@@ -956,7 +956,7 @@ class FlywayMigrationContractTest {
         assertEquals(0, count("SELECT COUNT(*) FROM sys_user_role WHERE user_id = 5"));
         assertEquals(1, count("SELECT COUNT(*) FROM sys_user_role WHERE user_id = 4 AND role_id = 101"));
         mockMvc.perform(get("/admin/system/sysRole/1/10")
-                        .header("token", jwtHelper.createTokenPair(4L, "ordinary", 0L).token()))
+                        .header("token", authTokens.token(4L, "ordinary")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200));
         jdbcTemplate.update("DELETE FROM sys_menu WHERE id IN (1000, 900, 901, 902, 1001)");
@@ -981,7 +981,7 @@ class FlywayMigrationContractTest {
 
         // 授予用户：空列表不是幂等无操作，由 service 明确拒绝并给出命名文案（#156，ADR 0040）。
         mockMvc.perform(delete("/admin/system/sysRole/batchRemove")
-                        .header("token", jwtHelper.createTokenPair(2L, "user", 0L).token())
+                        .header("token", authTokens.token(2L, "user"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("[]"))
                 .andExpect(status().isOk())
@@ -992,7 +992,7 @@ class FlywayMigrationContractTest {
         jdbcTemplate.update(
                 "INSERT INTO sys_user (id, username, password, name, status, is_deleted) VALUES (5, 'no-config', '', '无配置用户', 1, 0)");
         mockMvc.perform(delete("/admin/system/sysRole/batchRemove")
-                        .header("token", jwtHelper.createTokenPair(5L, "no-config", 0L).token())
+                        .header("token", authTokens.token(5L, "no-config"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("[]"))
                 .andExpect(status().isOk())

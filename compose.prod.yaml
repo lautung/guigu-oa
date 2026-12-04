@@ -134,7 +134,6 @@ services:
       # 首次启动需要 Flowable 建 ACT_/FLW_ 引擎表，建好后可改 false 交给 DBA 管理。
       FLOWABLE_DATABASE_SCHEMA_UPDATE: ${FLOWABLE_DATABASE_SCHEMA_UPDATE:-true}
       LINGSHU_OA_PROCESS_DEFINITION_DIR: /var/lib/lingshu-oa/process-definitions
-      JWT_SECRET: ${JWT_SECRET:?生产环境必须设置至少 64 字节的 JWT_SECRET}
       LINGSHU_OA_SQL_SLOW_SQL_ENABLED: ${LINGSHU_OA_SQL_SLOW_SQL_ENABLED:-false}
       S3_ENDPOINT: http://minio:9000
       S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:?生产环境必须设置浏览器可访问的对象存储地址}

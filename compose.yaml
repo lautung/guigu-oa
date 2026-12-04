@@ -96,8 +96,6 @@ services:
       # 只信 client 容器的固定地址（/32）。宿主直连 8800 的对端是网桥网关，即使它与
       # client 同网段也不在 /32 里，伪造头无效；写整个子网会把网关一起信进来。
       TRUSTED_PROXIES: ${DEMO_CLIENT_IP:-172.31.250.10}/32
-      # 本地演示的 JWT 弱默认值只用于演示栈；生产编排要求显式注入强密钥。
-      JWT_SECRET: ${JWT_SECRET:-local-development-jwt-secret-not-for-production-00000000000000000000000000000000}
       LINGSHU_OA_SQL_SLOW_SQL_ENABLED: ${LINGSHU_OA_SQL_SLOW_SQL_ENABLED:-true}
       S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
       S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:9000}

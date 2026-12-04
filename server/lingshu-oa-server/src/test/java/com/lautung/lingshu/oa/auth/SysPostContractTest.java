@@ -1,7 +1,7 @@
 package com.lautung.lingshu.oa.auth;
 
 import com.jayway.jsonpath.JsonPath;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,7 +45,7 @@ class SysPostContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @AfterEach
     void cleanFixtures() {
@@ -240,7 +240,7 @@ class SysPostContractTest {
         long userId = insertUser("t248-page");
         joinRole(roleId, userId);
         grantMenu(roleId, menuIdByPath("/system/sysPost"));
-        String pageToken = jwtHelper.createTokenPair(userId, "t248-page", 0L).token();
+        String pageToken = authTokens.token(userId, "t248-page");
 
         mockMvc.perform(get("/admin/system/sysPost/1/10").header("token", pageToken))
                 .andExpect(status().isOk())

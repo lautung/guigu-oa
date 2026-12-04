@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.core.annotation.Order;
 import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.security.authorization.method.AuthorizationInterceptorsOrder;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import tools.jackson.databind.ObjectMapper;
@@ -176,13 +175,11 @@ class OperLogAspectTest {
     }
 
     /**
-     * 顺序即语义：{@code @PreAuthorize} 与 {@code @BackofficeCheck} 的 205 都在 order 200 处拒绝，
+     * 顺序即语义：{@code @BackofficeCheck} 的 205 在 order 200 处拒绝，
      * 切面必须更靠内（值更大），否则被拒绝的调用也会留下审计行。合同测试另有一条真实 205 请求零行的用例。
      */
     @Test
     void runsInsideMethodSecurity() {
-        assertTrue(OperLogAspect.ORDER > AuthorizationInterceptorsOrder.PRE_AUTHORIZE.getOrder(),
-                "aspect order must be larger (inner) than PRE_AUTHORIZE");
         assertTrue(OperLogAspect.ORDER > BackofficeAuthorizeAspect.ORDER,
                 "aspect order must be larger (inner) than BackofficeAuthorizeAspect");
         assertEquals(OperLogAspect.ORDER, OperLogAspect.class.getAnnotation(Order.class).value());

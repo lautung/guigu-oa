@@ -18,9 +18,6 @@ spring:
 
 lingshu:
   oa:
-    jwt:
-      # 无弱默认：缺失直接启动失败；长度不足 64 字节由 JwtHelper 拒绝。
-      secret: ${JWT_SECRET}
     attachments:
       # 生产没有本地 MinIO 默认值：五个必填项缺失即启动失败，交给部署编排校验。
       endpoint: ${S3_ENDPOINT}

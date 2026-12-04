@@ -28,7 +28,11 @@ public final class AuthenticationRejections {
 
     /** MVC 控制器按结果返回不同状态时用（ADR 0037 的续期端点形状）。 */
     public static ResponseEntity<Result> entity(AuthenticationFailure failure) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(result(failure, null));
+        return entity(failure, null);
+    }
+
+    public static ResponseEntity<Result> entity(AuthenticationFailure failure, String messageOverride) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(result(failure, messageOverride));
     }
 
     private static Result<Object> result(AuthenticationFailure failure, String messageOverride) {

@@ -1,9 +1,11 @@
 package com.lautung.lingshu.oa.framework.config.exception;
 
+import cn.dev33.satoken.exception.DisableServiceException;
+import cn.dev33.satoken.exception.NotLoginException;
 import com.lautung.lingshu.oa.common.exception.BackofficeAccessDeniedException;
 import com.lautung.lingshu.oa.common.result.Result;
+import com.lautung.lingshu.oa.common.result.ResultCodeEnum;
 import com.lautung.lingshu.oa.common.validation.ValidationMessages;
-import org.springframework.security.access.AccessDeniedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
@@ -91,14 +93,25 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * spring security异常
-     * @param e
-     * @return
+     * Sa-Token 未登录 / 凭证无效异常（HTTP 401 + code 208）
      */
-    @ExceptionHandler(AccessDeniedException.class)
+    @ExceptionHandler(NotLoginException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
     @ResponseBody
-    public Result error(AccessDeniedException e) throws AccessDeniedException {
-        return Result.fail().code(205).message("没有操作权限");
+    public Result error(NotLoginException e) {
+        log.info("Authentication rejected: type={}", e.getType());
+        return Result.build(null, ResultCodeEnum.LOGIN_ERROR);
+    }
+
+    /**
+     * Sa-Token 账号封禁 / 停用异常（HTTP 401 + code 209）
+     */
+    @ExceptionHandler(DisableServiceException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    @ResponseBody
+    public Result error(DisableServiceException e) {
+        log.info("Disabled account rejected: loginId={}", e.getLoginId());
+        return Result.build(null, ResultCodeEnum.ACCOUNT_DISABLED);
     }
 
     /**
