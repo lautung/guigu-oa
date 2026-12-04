@@ -2,9 +2,10 @@ package com.lautung.lingshu.oa.framework.config.exception;
 
 import cn.dev33.satoken.exception.DisableServiceException;
 import cn.dev33.satoken.exception.NotLoginException;
+import cn.dev33.satoken.exception.NotSafeException;
 import com.lautung.lingshu.oa.common.exception.BackofficeAccessDeniedException;
+import com.lautung.lingshu.oa.common.result.AuthFailureSemantics;
 import com.lautung.lingshu.oa.common.result.Result;
-import com.lautung.lingshu.oa.common.result.ResultCodeEnum;
 import com.lautung.lingshu.oa.common.validation.ValidationMessages;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -93,25 +94,36 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Sa-Token 未登录 / 凭证无效异常（HTTP 401 + code 208）
+     * Sa-Token 未登录 / 凭证无效 / 顶号 / 强退异常（HTTP 401 + code 208 + data.reason）
      */
     @ExceptionHandler(NotLoginException.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     @ResponseBody
     public Result error(NotLoginException e) {
         log.info("Authentication rejected: type={}", e.getType());
-        return Result.build(null, ResultCodeEnum.LOGIN_ERROR);
+        return AuthFailureSemantics.forNotLoginType(e.getType()).toResult(null);
     }
 
     /**
-     * Sa-Token 账号封禁 / 停用异常（HTTP 401 + code 209）
+     * Sa-Token 账号封禁 / 停用异常（HTTP 401 + code 209 + data.reason）
      */
     @ExceptionHandler(DisableServiceException.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     @ResponseBody
     public Result error(DisableServiceException e) {
-        log.info("Disabled account rejected: loginId={}", e.getLoginId());
-        return Result.build(null, ResultCodeEnum.ACCOUNT_DISABLED);
+        log.info("Disabled account rejected: loginId={}, disableTime={}", e.getLoginId(), e.getDisableTime());
+        return AuthFailureSemantics.forDisableTime(e.getDisableTime()).toResult(null);
+    }
+
+    /**
+     * Sa-Token 二级认证未通过异常（HTTP 200 + code 210 + data.reason/service）
+     */
+    @ExceptionHandler(NotSafeException.class)
+    @ResponseBody
+    public Result error(NotSafeException e) {
+        String service = e.getService() == null ? null : String.valueOf(e.getService());
+        log.info("Secondary safe authentication required: service={}", service);
+        return AuthFailureSemantics.safeAuthRequired(service);
     }
 
     /**

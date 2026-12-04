@@ -65,9 +65,9 @@ public class SaTokenAuthFilter extends OncePerRequestFilter {
 
             filterChain.doFilter(request, response);
         } catch (NotLoginException e) {
-            AuthenticationRejections.write(response, AuthenticationFailure.INVALID_TOKEN);
+            AuthenticationRejections.write(response, AuthenticationFailure.fromNotLoginType(e.getType()));
         } catch (DisableServiceException e) {
-            AuthenticationRejections.write(response, AuthenticationFailure.ACCOUNT_DISABLED);
+            AuthenticationRejections.write(response, AuthenticationFailure.fromDisableTime(e.getDisableTime()));
         }
     }
 

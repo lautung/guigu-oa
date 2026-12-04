@@ -6,6 +6,7 @@ import cn.dev33.satoken.session.SaSession;
 import cn.dev33.satoken.stp.StpUtil;
 import cn.dev33.satoken.stp.parameter.SaLoginParameter;
 import cn.dev33.satoken.temp.SaTempUtil;
+import com.lautung.lingshu.oa.common.result.AuthFailureSemantics;
 import com.lautung.lingshu.oa.model.monitor.OnlineSession;
 import com.lautung.lingshu.oa.model.monitor.SessionTime;
 import com.lautung.lingshu.oa.security.login.UserAgentParser;
@@ -35,6 +36,8 @@ import java.util.UUID;
 public class TokenSessionService {
 
     public static final long REFRESH_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60L;
+    public static final String DEFAULT_SAFE_SERVICE = AuthFailureSemantics.DEFAULT_SAFE_SERVICE;
+    public static final long DEFAULT_SAFE_TIMEOUT_SECONDS = 120L;
     static final long TOUCH_THROTTLE_MILLIS = 60_000L;
 
     public static final String KEY_SESSION_ID = "sessionId";
@@ -114,6 +117,10 @@ public class TokenSessionService {
 
     public boolean isDisabled(Long userId) {
         return userId != null && StpUtil.isDisable(userId);
+    }
+
+    public long getDisableTime(Long userId) {
+        return userId == null ? -2L : StpUtil.getDisableTime(userId);
     }
 
     public TokenPair refresh(
@@ -320,6 +327,25 @@ public class TokenSessionService {
         if (userId != null) {
             StpUtil.untieDisable(userId);
         }
+    }
+
+    public static String normalizeSafeService(String service) {
+        return StringUtils.hasText(service) ? service.trim() : DEFAULT_SAFE_SERVICE;
+    }
+
+    public String openSafe(String service, long timeoutSeconds) {
+        String resolvedService = normalizeSafeService(service);
+        long resolvedTimeout = timeoutSeconds > 0 ? timeoutSeconds : DEFAULT_SAFE_TIMEOUT_SECONDS;
+        StpUtil.openSafe(resolvedService, resolvedTimeout);
+        return resolvedService;
+    }
+
+    public boolean isSafe(String service) {
+        return StpUtil.isSafe(normalizeSafeService(service));
+    }
+
+    public void checkSafe(String service) {
+        StpUtil.checkSafe(normalizeSafeService(service));
     }
 
     public void deleteRefreshToken(String refreshToken) {

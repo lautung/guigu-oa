@@ -6,6 +6,7 @@ import {
   RequestFailure,
   businessEnvelope,
   businessFailure,
+  isNonRenewableAuthFailure,
   refreshRefusal,
   rejectRequest,
   transportFailure,
@@ -93,11 +94,13 @@ export function createRenewal(recognition: Recognition, resend: RenewalResend) {
   function onExpired(
     config: RenewableRequestConfig,
     context: RequestContext,
+    response?: Partial<ApiResponse<unknown>>,
   ): Promise<ApiResponse<unknown>> | null {
     if (
       isAuthentication(config.url) ||
       config._authRefreshRetried ||
-      config._isRelevant?.() === false
+      config._isRelevant?.() === false ||
+      isNonRenewableAuthFailure(response)
     )
       return null
     config._authRefreshRetried = true

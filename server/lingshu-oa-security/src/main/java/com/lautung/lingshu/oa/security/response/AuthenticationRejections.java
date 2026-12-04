@@ -35,8 +35,7 @@ public final class AuthenticationRejections {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(result(failure, messageOverride));
     }
 
-    private static Result<Object> result(AuthenticationFailure failure, String messageOverride) {
-        Result<Object> result = Result.build(null, failure.code());
-        return messageOverride == null ? result : result.message(messageOverride);
+    private static Result<?> result(AuthenticationFailure failure, String messageOverride) {
+        return failure.semantics().toResult(messageOverride);
     }
 }

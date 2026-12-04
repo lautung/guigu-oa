@@ -25,6 +25,7 @@ import com.lautung.lingshu.oa.security.response.AuthenticationRejections;
 import com.lautung.lingshu.oa.security.session.TokenSessionService;
 import com.lautung.lingshu.oa.vo.system.BackofficeMenuVo;
 import com.lautung.lingshu.oa.vo.system.LoginVo;
+import com.lautung.lingshu.oa.vo.system.OpenSafeVo;
 import com.lautung.lingshu.oa.vo.system.RefreshTokenVo;
 import com.lautung.lingshu.oa.vo.system.RegisterVo;
 import com.lautung.lingshu.oa.vo.system.VerifyPasswordVo;
@@ -156,7 +157,8 @@ public class IndexController {
         if (tokenSessionService.isDisabled(user.getId())) {
             loginAudit.record(new LoginEvent(
                     LoginEventType.FAILURE, username, sourceAddress, userAgent, "账号已封禁"));
-            return AuthenticationRejections.entity(AuthenticationFailure.ACCOUNT_DISABLED);
+            return AuthenticationRejections.entity(
+                    AuthenticationFailure.fromDisableTime(tokenSessionService.getDisableTime(user.getId())));
         }
 
         if (passwordCodec.upgradeEncoding(user.getPassword())) {
@@ -327,6 +329,33 @@ public class IndexController {
     }
 
     /**
+     * 敏感操作二级认证（#354）：校验当前用户密码并在当前会话开启 Sa-Token 二级认证窗口；
+     * 错密走业务 201 且不计入登录限流与登录审计。
+     */
+    @PostMapping("openSafe")
+    public Result openSafe(@Valid @RequestBody OpenSafeVo openSafeVo) {
+        SysUser sysUser = sysUserService.getById(LoginUserInfoHelper.getUserId());
+        if (sysUser == null || !passwordCodec.matches(openSafeVo.getPassword(), sysUser.getPassword())) {
+            throw new BusinessException(201, "密码错误");
+        }
+        String resolvedService = tokenSessionService.openSafe(
+                openSafeVo.getService(),
+                TokenSessionService.DEFAULT_SAFE_TIMEOUT_SECONDS);
+        return Result.ok(Map.of("safe", true, "service", resolvedService));
+    }
+
+    /**
+     * 查询当前会话是否已通过指定业务的二级认证（#354）。
+     */
+    @GetMapping("isSafe")
+    public Result isSafe(@RequestParam(required = false) String service) {
+        String resolvedService = TokenSessionService.normalizeSafeService(service);
+        return Result.ok(Map.of(
+                "safe", tokenSessionService.isSafe(resolvedService),
+                "service", resolvedService));
+    }
+
+    /**
      * Anonymous on purpose: an idle client's access token may already be expired, and refusing
      * that request would leave its still-valid refresh token usable. The client turns in both,
      * and any token that parses revokes the session it belongs to.
@@ -355,7 +384,8 @@ public class IndexController {
             return AuthenticationRejections.entity(AuthenticationFailure.INVALID_TOKEN);
         }
         if (tokenSessionService.isDisabled(userId)) {
-            return AuthenticationRejections.entity(AuthenticationFailure.ACCOUNT_DISABLED);
+            return AuthenticationRejections.entity(
+                    AuthenticationFailure.fromDisableTime(tokenSessionService.getDisableTime(userId)));
         }
         SysUser user = sysUserService.getById(userId);
         if (user == null) {
