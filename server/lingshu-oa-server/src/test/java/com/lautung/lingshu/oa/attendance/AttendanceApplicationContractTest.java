@@ -1,7 +1,7 @@
 package com.lautung.lingshu.oa.attendance;
 
 import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import com.lautung.lingshu.oa.model.process.ProcessTemplate;
 import com.lautung.lingshu.oa.model.attendance.AttendanceApplyStatus;
 import com.lautung.lingshu.oa.model.system.SysUser;
@@ -90,7 +90,7 @@ class AttendanceApplicationContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @Autowired
     private ApprovalTemplate approvalTemplate;
@@ -655,7 +655,7 @@ class AttendanceApplicationContractTest {
     private String tokenOf(long userId) {
         String username = jdbcTemplate.queryForObject(
                 "SELECT username FROM sys_user WHERE id = ?", String.class, userId);
-        return jwtHelper.createTokenPair(userId, username, 0L).token();
+        return authTokens.token(userId, username);
     }
 
     private void insertUser(long id, String username, String name) {

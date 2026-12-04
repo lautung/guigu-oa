@@ -3,6 +3,7 @@ package com.lautung.lingshu.oa.auth.service.impl;
 import com.lautung.lingshu.oa.auth.mapper.SysUserMapper;
 import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
 import com.lautung.lingshu.oa.model.system.SysUser;
+import com.lautung.lingshu.oa.security.session.TokenSessionService;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
@@ -104,5 +105,31 @@ class SysUserServiceImplTest {
         // 先让位（置空用户名的 UPDATE）再软删，两步同事务由 @Transactional 保证。
         verify(mapper).update(isNull(), any());
         verify(mapper).deleteById(7L);
+    }
+
+    @Test
+    void changePasswordInvalidatesAllTokensForUser() {
+        TokenSessionService tokenSessionService = mock(TokenSessionService.class);
+        ReflectionTestUtils.setField(service, "tokenSessionService", tokenSessionService);
+
+        service.changePassword(7L, "$2a$10$hash");
+
+        verify(mapper).changePassword(7L, "$2a$10$hash");
+        verify(tokenSessionService).invalidateAllForUser(7L);
+    }
+
+    @Test
+    void updateStatusSyncsSaTokenDisableState() {
+        TokenSessionService tokenSessionService = mock(TokenSessionService.class);
+        ReflectionTestUtils.setField(service, "tokenSessionService", tokenSessionService);
+        SysUser user = new SysUser();
+        user.setId(7L);
+        when(mapper.selectById(7L)).thenReturn(user);
+
+        service.updateStatus(7L, 0);
+        verify(tokenSessionService).disableUser(7L);
+
+        service.updateStatus(7L, 1);
+        verify(tokenSessionService).enableUser(7L);
     }
 }

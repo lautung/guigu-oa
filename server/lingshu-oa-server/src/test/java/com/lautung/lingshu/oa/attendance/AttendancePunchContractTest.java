@@ -2,7 +2,7 @@ package com.lautung.lingshu.oa.attendance;
 
 import com.lautung.lingshu.oa.attendance.service.AttendanceClock;
 import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -91,7 +91,7 @@ class AttendancePunchContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @Autowired
     private MutablePunchClock punchClock;
@@ -418,7 +418,7 @@ class AttendancePunchContractTest {
     private String tokenOf(long userId) {
         String username = jdbcTemplate.queryForObject(
                 "SELECT username FROM sys_user WHERE id = ?", String.class, userId);
-        return jwtHelper.createTokenPair(userId, username, 0L).token();
+        return authTokens.token(userId, username);
     }
 
     private void insertDept(long id, long parentId, String ancestors, String name) {

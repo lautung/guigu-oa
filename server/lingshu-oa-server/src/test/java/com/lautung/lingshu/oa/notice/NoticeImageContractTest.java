@@ -2,7 +2,7 @@ package com.lautung.lingshu.oa.notice;
 
 import com.jayway.jsonpath.JsonPath;
 import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import com.lautung.lingshu.oa.notice.image.NoticeImageStore;
 import com.lautung.lingshu.oa.notice.service.NoticeImageService;
 import org.junit.jupiter.api.AfterEach;
@@ -74,7 +74,7 @@ class NoticeImageContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @Autowired
     private NoticeImageService imageService;
@@ -412,11 +412,11 @@ class NoticeImageContractTest {
     }
 
     private String adminToken() {
-        return jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        return authTokens.token(1L, "admin");
     }
 
     private String token(long userId, String username) {
-        return jwtHelper.createTokenPair(userId, username, 0L).token();
+        return authTokens.token(userId, username);
     }
 
     private void insertUser(long id, String username) {

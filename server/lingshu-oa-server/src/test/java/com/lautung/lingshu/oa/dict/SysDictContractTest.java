@@ -2,7 +2,7 @@ package com.lautung.lingshu.oa.dict;
 
 import com.jayway.jsonpath.JsonPath;
 import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import com.lautung.lingshu.oa.support.InMemoryRedisTemplate;
 import db.migration.V130__SysDictSchemaAndMenu;
 import org.flywaydb.core.api.migration.Context;
@@ -62,7 +62,7 @@ class SysDictContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @Autowired
     private RedisTemplate<String, String> redisTemplate;
@@ -421,7 +421,7 @@ class SysDictContractTest {
                 .andExpect(jsonPath("$.message").value("没有操作权限"));
 
         insertPageOnlyPrincipal();
-        String pageToken = jwtHelper.createTokenPair(PAGE_ONLY_USER_ID, "t251-page", 0L).token();
+        String pageToken = authTokens.token(PAGE_ONLY_USER_ID, "t251-page");
         mockMvc.perform(get("/admin/system/dict/type/1/10").header("token", pageToken))
                 .andExpect(jsonPath("$.code").value(200));
         mockMvc.perform(get("/admin/system/dict/data/1/10?dictType=t251_type")
@@ -529,13 +529,13 @@ class SysDictContractTest {
     }
 
     private String adminToken() {
-        return jwtHelper.createTokenPair(1L, "admin", 0L).token();
+        return authTokens.token(1L, "admin");
     }
 
     private String userToken() {
         long userId = jdbcTemplate.queryForObject(
                 "SELECT id FROM sys_user WHERE username = 'user'", Long.class);
-        return jwtHelper.createTokenPair(userId, "user", 0L).token();
+        return authTokens.token(userId, "user");
     }
 
     private InMemoryRedisTemplate redis() {

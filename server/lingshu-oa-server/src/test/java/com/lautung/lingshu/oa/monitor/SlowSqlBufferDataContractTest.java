@@ -2,7 +2,7 @@ package com.lautung.lingshu.oa.monitor;
 
 import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
 import com.lautung.lingshu.oa.auth.mapper.SysUserMapper;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import com.lautung.lingshu.oa.support.ContractFixtures;
 import com.lautung.lingshu.oa.support.InMemoryRedisTemplate;
 import org.junit.jupiter.api.AfterEach;
@@ -51,7 +51,7 @@ class SlowSqlBufferDataContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @Autowired
     private RedisTemplate<String, String> redisTemplate;
@@ -71,7 +71,7 @@ class SlowSqlBufferDataContractTest {
         sysUserMapper.selectById(1L);
 
         String body = mockMvc.perform(get("/admin/monitor/data")
-                        .header("token", jwtHelper.createTokenPair(1L, "admin", 0L).token()))
+                        .header("token", authTokens.token(1L, "admin")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.slowSql.enabled").value(true))
@@ -108,7 +108,7 @@ class SlowSqlBufferDataContractTest {
         }
 
         String body = mockMvc.perform(get("/admin/monitor/data")
-                        .header("token", jwtHelper.createTokenPair(1L, "admin", 0L).token()))
+                        .header("token", authTokens.token(1L, "admin")))
                 .andExpect(status().isOk())
                 .andReturn()
                 .getResponse()

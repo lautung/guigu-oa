@@ -1,6 +1,5 @@
 package com.lautung.lingshu.oa.security.session;
 
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
 import com.lautung.lingshu.oa.model.monitor.OnlineSession;
 import com.lautung.lingshu.oa.model.monitor.SessionTime;
 import com.lautung.lingshu.oa.security.revocation.TokenRevocation;
@@ -74,7 +73,7 @@ class RedisOnlineSessionRegistryTest {
         assertTime(written.get("loginTime"));
         assertEquals(written.get("loginTime"), written.get("lastActive"));
         // 会话寿命只由 refresh 令牌决定（ADR 0060）：与吊销键同寿，7 天。
-        verify(redisTemplate).expire(HASH_KEY, Duration.ofMillis(JwtHelper.REFRESH_TOKEN_LIFETIME_MILLIS));
+        verify(redisTemplate).expire(HASH_KEY, Duration.ofDays(7));
     }
 
     @Test

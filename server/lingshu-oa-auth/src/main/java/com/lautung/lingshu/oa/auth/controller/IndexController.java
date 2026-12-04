@@ -5,7 +5,6 @@ import com.lautung.lingshu.oa.auth.register.RegisterAttemptLimiter;
 import com.lautung.lingshu.oa.auth.service.ProfileService;
 import com.lautung.lingshu.oa.auth.service.SysRoleService;
 import com.lautung.lingshu.oa.auth.service.SysUserService;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
 import com.lautung.lingshu.oa.common.result.Result;
 import com.lautung.lingshu.oa.common.validation.ValidationMessages;
 import com.lautung.lingshu.oa.config.service.ConfigReader;
@@ -13,17 +12,19 @@ import com.lautung.lingshu.oa.framework.config.exception.BusinessException;
 import com.lautung.lingshu.oa.model.system.SysUser;
 import com.lautung.lingshu.oa.security.address.ClientAddressResolver;
 import com.lautung.lingshu.oa.security.cache.PermissionCacheKey;
+import com.lautung.lingshu.oa.security.custom.AccountStatus;
 import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
+import com.lautung.lingshu.oa.security.login.LoginAttemptLimiter;
 import com.lautung.lingshu.oa.security.login.LoginAudit;
 import com.lautung.lingshu.oa.security.login.LoginEvent;
 import com.lautung.lingshu.oa.security.login.LoginEventKind;
 import com.lautung.lingshu.oa.security.login.LoginEventType;
 import com.lautung.lingshu.oa.security.password.PasswordCodec;
+import com.lautung.lingshu.oa.security.response.AuthenticationFailure;
 import com.lautung.lingshu.oa.security.response.AuthenticationRejections;
-import com.lautung.lingshu.oa.security.revocation.TokenRevocation;
-import com.lautung.lingshu.oa.security.session.OnlineSessionRegistry;
-import com.lautung.lingshu.oa.security.session.SessionVerifier;
+import com.lautung.lingshu.oa.security.session.TokenSessionService;
 import com.lautung.lingshu.oa.vo.system.BackofficeMenuVo;
+import com.lautung.lingshu.oa.vo.system.LoginVo;
 import com.lautung.lingshu.oa.vo.system.RefreshTokenVo;
 import com.lautung.lingshu.oa.vo.system.RegisterVo;
 import com.lautung.lingshu.oa.vo.system.VerifyPasswordVo;
@@ -37,11 +38,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
+import java.io.IOException;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -59,6 +61,9 @@ public class IndexController {
     static final String REGISTER_PASSWORD_MISMATCH_MESSAGE = "两次输入的密码不一致";
     static final String REGISTER_SUCCESS_MESSAGE = "注册成功";
 
+    private static final String LOGIN_TOO_FREQUENT_MESSAGE = "登录尝试过于频繁，请稍后再试";
+    private static final String LOGIN_INVALID_INPUT_MESSAGE = "请输入用户名和密码";
+
     @Autowired
     private SysUserService sysUserService;
 
@@ -72,16 +77,10 @@ public class IndexController {
     private RedisTemplate<String, String> redisTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TokenSessionService tokenSessionService;
 
     @Autowired
-    private TokenRevocation tokenRevocation;
-
-    @Autowired
-    private SessionVerifier sessionVerifier;
-
-    @Autowired
-    private OnlineSessionRegistry onlineSessionRegistry;
+    private LoginAttemptLimiter loginAttemptLimiter;
 
     @Autowired
     private PasswordCodec passwordCodec;
@@ -102,6 +101,91 @@ public class IndexController {
     private ClientAddressResolver clientAddressResolver;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    /**
+     * 登录认证（#352 切至 Sa-Token 双令牌）：沿用入参校验（不入限流）、来源解析、失败限流、
+     * 历史 MD5 透明升级至 BCrypt、停用态判定（401 + 209）与登录审计（ADR 0023/0054/0064）。
+     */
+    @PostMapping("login")
+    public ResponseEntity<Result> login(HttpServletRequest request) {
+        LoginVo loginVo;
+        try {
+            loginVo = objectMapper.readValue(request.getInputStream(), LoginVo.class);
+            if (loginVo == null) {
+                loginVo = new LoginVo();
+            }
+        } catch (IOException | JacksonException e) {
+            return AuthenticationRejections.entity(
+                    AuthenticationFailure.INVALID_TOKEN, LOGIN_INVALID_INPUT_MESSAGE);
+        }
+
+        String loginFieldError = loginFieldMessage(loginVo);
+        if (loginFieldError != null) {
+            return AuthenticationRejections.entity(AuthenticationFailure.INVALID_TOKEN, loginFieldError);
+        }
+
+        String username = loginVo.getUsername();
+        String sourceAddress = clientAddressResolver.resolve(request);
+        String userAgent = request.getHeader("User-Agent");
+        if (loginAttemptLimiter.isBlocked(username, sourceAddress)) {
+            loginAudit.recordLogOnly(new LoginEvent(
+                    LoginEventType.LOCKED, username, sourceAddress, userAgent, "登录尝试过于频繁，未校验密码"));
+            return AuthenticationRejections.entity(
+                    AuthenticationFailure.INVALID_TOKEN, LOGIN_TOO_FREQUENT_MESSAGE);
+        }
+
+        SysUser user = sysUserService.getUserByUserName(username);
+        if (user == null || !passwordCodec.matches(loginVo.getPassword(), user.getPassword())) {
+            loginAttemptLimiter.recordFailure(username, sourceAddress, userAgent);
+            return AuthenticationRejections.entity(AuthenticationFailure.INVALID_TOKEN);
+        }
+
+        if (loginAttemptLimiter.isBlocked(username, sourceAddress)) {
+            loginAudit.recordLogOnly(new LoginEvent(
+                    LoginEventType.LOCKED, username, sourceAddress, userAgent, "登录尝试过于频繁，未签发令牌"));
+            return AuthenticationRejections.entity(
+                    AuthenticationFailure.INVALID_TOKEN, LOGIN_TOO_FREQUENT_MESSAGE);
+        }
+
+        if (!AccountStatus.isEnabled(user.getStatus())) {
+            loginAudit.record(new LoginEvent(
+                    LoginEventType.FAILURE, username, sourceAddress, userAgent, "账号已停用"));
+            return AuthenticationRejections.entity(AuthenticationFailure.ACCOUNT_DISABLED);
+        }
+
+        if (passwordCodec.upgradeEncoding(user.getPassword())) {
+            SysUser upgraded = new SysUser();
+            upgraded.setId(user.getId());
+            upgraded.setPassword(passwordCodec.encode(loginVo.getPassword()));
+            sysUserService.updateById(upgraded);
+        }
+
+        loginAttemptLimiter.recordSuccess(username, sourceAddress);
+        TokenSessionService.TokenPair tokenPair = tokenSessionService.issueTokens(
+                user.getId(),
+                user.getUsername(),
+                user.getName(),
+                sourceAddress,
+                userAgent,
+                user.tokenVersionOrDefault());
+        loginAudit.record(new LoginEvent(LoginEventType.SUCCESS, username, sourceAddress, userAgent, null));
+
+        Map<String, Object> map = new HashMap<>();
+        map.put("token", tokenPair.token());
+        map.put("refreshToken", tokenPair.refreshToken());
+        return ResponseEntity.ok(Result.ok(map));
+    }
+
+    private String loginFieldMessage(LoginVo loginVo) {
+        Set<ConstraintViolation<LoginVo>> violations = validator.validate(loginVo);
+        if (violations.isEmpty()) {
+            return null;
+        }
+        return ValidationMessages.join(violations.stream()
+                .sorted(Comparator.comparing(violation -> violation.getPropertyPath().toString()))
+                .map(ConstraintViolation::getMessage)
+                .toList());
+    }
 
     /**
      * 注册开关的匿名探测（#253）：登录页据此决定是否显示注册入口，注册页据此决定整页状态。
@@ -246,22 +330,10 @@ public class IndexController {
     public Result logout(
             HttpServletRequest request,
             @RequestBody(required = false) RefreshTokenVo refreshTokenVo) {
-        Set<String> sessionIds = new LinkedHashSet<>();
-        collectSessionId(sessionIds, jwtHelper.readAccessToken(request.getHeader("token")));
-        collectSessionId(sessionIds, jwtHelper.readRefreshToken(
-                refreshTokenVo == null ? null : refreshTokenVo.getRefreshToken()));
-        // 退出与强退都走「吊销 + 注销」（ADR 0060）；同一 sessionId 的两张令牌只处理一次。
-        sessionIds.forEach(sessionId -> {
-            tokenRevocation.revoke(sessionId);
-            onlineSessionRegistry.remove(sessionId);
-        });
+        tokenSessionService.logout(
+                request.getHeader("token"),
+                refreshTokenVo == null ? null : refreshTokenVo.getRefreshToken());
         return Result.ok();
-    }
-
-    private static void collectSessionId(Set<String> sessionIds, JwtHelper.TokenClaims claims) {
-        if (claims != null && StringUtils.hasText(claims.sessionId())) {
-            sessionIds.add(claims.sessionId());
-        }
     }
 
     /**
@@ -273,20 +345,32 @@ public class IndexController {
     @PostMapping("refresh")
     public ResponseEntity<Result> refresh(@RequestBody(required = false) RefreshTokenVo refreshTokenVo) {
         String refreshToken = refreshTokenVo == null ? null : refreshTokenVo.getRefreshToken();
-        SessionVerifier.Outcome outcome = sessionVerifier.verify(SessionVerifier.TokenKind.REFRESH, refreshToken);
-        if (outcome instanceof SessionVerifier.Outcome.Rejected rejected) {
-            return AuthenticationRejections.entity(rejected.failure());
+        Long userId = tokenSessionService.parseRefreshTokenUserId(refreshToken);
+        if (userId == null) {
+            return AuthenticationRejections.entity(AuthenticationFailure.INVALID_TOKEN);
         }
-        SessionVerifier.Outcome.Recognized recognized = (SessionVerifier.Outcome.Recognized) outcome;
-        JwtHelper.TokenClaims claims = recognized.claims();
-        SysUser user = recognized.user();
+        if (tokenSessionService.isDisabled(userId)) {
+            return AuthenticationRejections.entity(AuthenticationFailure.ACCOUNT_DISABLED);
+        }
+        SysUser user = sysUserService.getById(userId);
+        if (user == null) {
+            tokenSessionService.deleteRefreshToken(refreshToken);
+            return AuthenticationRejections.entity(AuthenticationFailure.INVALID_TOKEN);
+        }
+        if (!AccountStatus.isEnabled(user.getStatus())) {
+            return AuthenticationRejections.entity(AuthenticationFailure.ACCOUNT_DISABLED);
+        }
 
-        String accessToken = jwtHelper.createAccessToken(
-                claims.userId(), claims.username(), claims.sessionId(), user.tokenVersionOrDefault());
+        TokenSessionService.TokenPair refreshed = tokenSessionService.refresh(
+                refreshToken,
+                user.getId(),
+                user.getUsername(),
+                user.getName(),
+                user.tokenVersionOrDefault());
         Map<String, Object> tokenMap = new HashMap<>();
-        tokenMap.put("token", accessToken);
+        tokenMap.put("token", refreshed.token());
         // Keep the refresh token's original 7-day expiry instead of extending it on each refresh.
-        tokenMap.put("refreshToken", refreshToken);
+        tokenMap.put("refreshToken", refreshed.refreshToken());
         return ResponseEntity.ok(Result.ok(tokenMap));
     }
 

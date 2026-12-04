@@ -1,6 +1,5 @@
 package com.lautung.lingshu.oa.security.session;
 
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
 import com.lautung.lingshu.oa.model.monitor.OnlineSession;
 import com.lautung.lingshu.oa.model.monitor.SessionTime;
 import com.lautung.lingshu.oa.security.login.UserAgentParser;
@@ -29,7 +28,7 @@ public class RedisOnlineSessionRegistry implements OnlineSessionRegistry {
 
     static final String KEY_PREFIX = "login:session:";
     static final String ACTIVE_KEY_PREFIX = "login:session:active:";
-    private static final Duration RETENTION = Duration.ofMillis(JwtHelper.REFRESH_TOKEN_LIFETIME_MILLIS);
+    private static final Duration RETENTION = Duration.ofDays(7);
     private static final Duration ACTIVE_THROTTLE = Duration.ofSeconds(60);
 
     private static final String FIELD_USER_ID = "userId";

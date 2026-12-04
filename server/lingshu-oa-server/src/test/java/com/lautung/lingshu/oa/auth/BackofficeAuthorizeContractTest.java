@@ -1,6 +1,6 @@
 package com.lautung.lingshu.oa.auth;
 
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import com.lautung.lingshu.oa.common.result.Result;
 import com.lautung.lingshu.oa.framework.operlog.BusinessType;
 import com.lautung.lingshu.oa.framework.operlog.OperLog;
@@ -51,7 +51,7 @@ class BackofficeAuthorizeContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @BeforeEach
     void clearLogs() {
@@ -70,7 +70,7 @@ class BackofficeAuthorizeContractTest {
     @Test
     void validationRunsBeforeBackofficeCheckAndLeavesZeroOperLogs() throws Exception {
         mockMvc.perform(post("/test/backoffice-check/write")
-                        .header("token", jwtHelper.createTokenPair(2L, "user", 0L).token())
+                        .header("token", authTokens.token(2L, "user"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isOk())
@@ -87,7 +87,7 @@ class BackofficeAuthorizeContractTest {
                 .andExpect(jsonPath("$.code").value(208));
 
         mockMvc.perform(get("/test/backoffice-check/read")
-                        .header("token", jwtHelper.createTokenPair(2L, "user", 0L).token()))
+                        .header("token", authTokens.token(2L, "user")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(205))
                 .andExpect(jsonPath("$.message").value("没有操作权限"));
@@ -163,7 +163,7 @@ class BackofficeAuthorizeContractTest {
     }
 
     private String tokenOf(long userId, String username) {
-        return jwtHelper.createTokenPair(userId, username, 0L).token();
+        return authTokens.token(userId, username);
     }
 
     private int operLogCount() {

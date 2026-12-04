@@ -9,6 +9,7 @@ import com.lautung.lingshu.oa.auth.service.SysPostService;
 import com.lautung.lingshu.oa.auth.service.SysUserPostService;
 import com.lautung.lingshu.oa.auth.service.SysUserService;
 import com.lautung.lingshu.oa.security.custom.LoginUserInfoHelper;
+import com.lautung.lingshu.oa.security.session.TokenSessionService;
 import com.lautung.lingshu.oa.vo.system.SysUserDetailVo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -42,6 +43,9 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     @Autowired
     private SysDeptMapper sysDeptMapper;
 
+    @Autowired(required = false)
+    private TokenSessionService tokenSessionService;
+
     //更新状态
     @Override
     public void updateStatus(Long id, Integer status) {
@@ -51,12 +55,22 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         sysUser.setStatus(status);
         //调用方法进行修改
         baseMapper.updateById(sysUser);
+        if (tokenSessionService != null && status != null) {
+            if (status == 0) {
+                tokenSessionService.disableUser(id);
+            } else if (status == 1) {
+                tokenSessionService.enableUser(id);
+            }
+        }
     }
 
-    //改密：写入新哈希并递增令牌版本
+    //改密：写入新哈希并递增令牌版本，同时作废全部在线 Access/Refresh 令牌
     @Override
     public void changePassword(Long id, String encodedPassword) {
         baseMapper.changePassword(id, encodedPassword);
+        if (tokenSessionService != null) {
+            tokenSessionService.invalidateAllForUser(id);
+        }
     }
 
     //头像对象键只写 head_url 列，走实体更新让公共字段处理器刷新 update_time（ADR 0031）。

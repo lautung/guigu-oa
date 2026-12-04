@@ -1,10 +1,10 @@
 package com.lautung.lingshu.oa.attendance;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.lautung.lingshu.oa.attendance.service.AttendanceClock;
 import com.lautung.lingshu.oa.auth.LoginAuthContractTest;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -96,7 +96,7 @@ class AttendanceStatContractTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -441,14 +441,14 @@ class AttendanceStatContractTest {
     private Map<String, Integer> leaveTypeDays(JsonNode row) {
         Map<String, Integer> days = new HashMap<>();
         for (JsonNode leave : row.path("leaveDays")) {
-            days.put(leave.path("leaveTypeName").asText(), leave.path("days").asInt());
+            days.put(leave.path("leaveTypeName").asString(), leave.path("days").asInt());
         }
         return days;
     }
 
     private boolean hasUsername(JsonNode page, String username) {
         for (JsonNode row : page.path("data").path("records")) {
-            if (username.equals(row.path("username").asText())) {
+            if (username.equals(row.path("username").asString())) {
                 return true;
             }
         }
@@ -476,7 +476,7 @@ class AttendanceStatContractTest {
     private String tokenOf(long userId) {
         String username = jdbcTemplate.queryForObject(
                 "SELECT username FROM sys_user WHERE id = ?", String.class, userId);
-        return jwtHelper.createTokenPair(userId, username, 0L).token();
+        return authTokens.token(userId, username);
     }
 
     private void resetFixtures() {

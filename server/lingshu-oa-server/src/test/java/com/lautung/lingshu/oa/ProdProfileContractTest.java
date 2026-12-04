@@ -23,13 +23,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class ProdProfileContractTest {
 
+    private final Map<String, Object> base = load("application.yml");
     private final Map<String, Object> prod = load("application-prod.yml");
 
     @Test
-    void jwtSecretHasNoWeakDefault() {
-        Map<String, Object> oa = nested(nested(prod, "lingshu"), "oa");
-        assertEquals("${JWT_SECRET}", nested(oa, "jwt").get("secret"),
-                "prod 的 JWT 密钥必须无默认值，缺失时启动失败");
+    void saTokenEnforcesHeaderOnlyNonSharedTwoHourTokens() {
+        Map<String, Object> saToken = nested(base, "sa-token");
+        assertEquals("token", saToken.get("token-name"));
+        assertEquals(false, saToken.get("is-read-cookie"));
+        assertEquals(false, saToken.get("is-read-body"));
+        assertEquals(true, saToken.get("is-read-header"));
+        assertEquals(false, saToken.get("is-share"));
+        assertEquals(7200, ((Number) saToken.get("timeout")).intValue());
     }
 
     @Test

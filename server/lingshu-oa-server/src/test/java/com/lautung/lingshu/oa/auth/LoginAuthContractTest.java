@@ -18,23 +18,19 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import com.lautung.lingshu.oa.auth.service.SysUserService;
 import com.lautung.lingshu.oa.model.system.SysUser;
 import com.lautung.lingshu.oa.security.password.PasswordCodec;
+import com.lautung.lingshu.oa.support.InMemoryRedisTemplate;
+import com.lautung.lingshu.oa.support.TestAuthTokens;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
-import com.lautung.lingshu.oa.common.jwt.JwtHelper;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 
 import com.jayway.jsonpath.JsonPath;
 
-import javax.crypto.SecretKey;
-import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
-import java.util.Date;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -63,14 +59,18 @@ public class LoginAuthContractTest {
     private PasswordCodec passwordCodec;
 
     @Autowired
-    private JwtHelper jwtHelper;
+    private TestAuthTokens authTokens;
 
     @Autowired
     private MutableLoginClock loginClock;
 
+    @Autowired
+    private RedisTemplate<String, String> redisTemplate;
+
     @BeforeEach
     public void resetLoginClock() {
         loginClock.useSystemTime();
+        ((InMemoryRedisTemplate) redisTemplate).clear();
     }
 
     @AfterEach
@@ -394,11 +394,12 @@ public class LoginAuthContractTest {
     @Test
     public void logoutStillRevokesTheSessionWhenTheAccessTokenHasExpired() throws Exception {
         String loginBody = loginAndReturnBody();
+        String accessToken = JsonPath.read(loginBody, "$.data.token");
         String refreshToken = JsonPath.read(loginBody, "$.data.refreshToken");
-        String sessionId = jwtHelper.readRefreshToken(refreshToken).sessionId();
+        authTokens.expireAccessToken(accessToken);
 
         mockMvc.perform(post("/admin/system/index/logout")
-                        .header("token", expiredToken("access", sessionId))
+                        .header("token", accessToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"refreshToken\":\"" + refreshToken + "\"}"))
                 .andExpect(status().isOk())
@@ -412,17 +413,17 @@ public class LoginAuthContractTest {
     }
 
     @Test
-    public void malformedExpiredWrongTypeAndIdentityInconsistentRefreshTokensAreRejected() throws Exception {
-        String accessToken = jwtHelper.createTokenPair(1L, "admin", 0L).token();
-        String identityInconsistent = jwtHelper.createTokenPair(1L, "disabled_user", 0L).refreshToken();
-        String identityInconsistentAccess = jwtHelper.createTokenPair(1L, "disabled_user", 0L).token();
+    public void malformedExpiredWrongTypeAndMissingUserRefreshTokensAreRejected() throws Exception {
+        String loginBody = loginAndReturnBody();
+        String accessToken = JsonPath.read(loginBody, "$.data.token");
+        String missingUserRefresh = authTokens.expiredRefreshToken(999_999L);
 
-        assertRefreshRejected("not-a-jwt");
-        assertRefreshRejected(expiredRefreshToken());
+        assertRefreshRejected("not-a-token");
+        assertRefreshRejected(authTokens.expiredRefreshToken(1L));
         assertRefreshRejected(accessToken);
-        assertRefreshRejected(identityInconsistent);
+        assertRefreshRejected(missingUserRefresh);
 
-        mockMvc.perform(get("/admin/system/index/info").header("token", identityInconsistentAccess))
+        mockMvc.perform(get("/admin/system/index/info").header("token", "unknown-or-tampered-token"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(208));
     }
@@ -719,27 +720,6 @@ public class LoginAuthContractTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(208))
                 .andExpect(jsonPath("$.message").value("认证失败"));
-    }
-
-    private String expiredRefreshToken() {
-        return expiredToken("refresh", "expired-session");
-    }
-
-    private String expiredToken(String tokenType, String sessionId) {
-        byte[] secret = "test-jwt-secret-for-contract-tests-0000000000000000000000000000000000000000"
-                .getBytes(StandardCharsets.UTF_8);
-        SecretKey key = Keys.hmacShaKeyFor(secret);
-        long now = System.currentTimeMillis();
-        return Jwts.builder()
-                .subject("AUTH-USER")
-                .issuedAt(new Date(now - 120_000))
-                .expiration(new Date(now - 60_000))
-                .claim("userId", 1L)
-                .claim("username", "admin")
-                .claim("tokenType", tokenType)
-                .claim("sessionId", sessionId)
-                .signWith(key)
-                .compact();
     }
 
     @TestConfiguration
